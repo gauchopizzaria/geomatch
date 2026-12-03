@@ -13,6 +13,8 @@ export function formatDuration(seconds) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
+import { keepAwake, allowSleep } from "./keep_awake"
+
 export function createAudioPlayer({ onError } = {}) {
   const audio = new Audio();
   audio.preload = "auto";
@@ -95,6 +97,7 @@ export function createAudioPlayer({ onError } = {}) {
   }
 
   function stop() {
+    allowSleep("playback")
     if (!current) return;
     const el = current;
     current = null;
@@ -104,14 +107,16 @@ export function createAudioPlayer({ onError } = {}) {
     reset(el);
   }
 
-  audio.addEventListener("play", () => { if (current) { setPlaying(current, true); loop(); } });
-  audio.addEventListener("pause", () => { if (current) setPlaying(current, false); });
+  // Tocando: a tela não apaga no meio de um áudio longo (ver keep_awake.js)
+  audio.addEventListener("play", () => { if (current) { setPlaying(current, true); loop(); keepAwake("playback") } });
+  audio.addEventListener("pause", () => { allowSleep("playback"); if (current) setPlaying(current, false) });
   audio.addEventListener("timeupdate", paintProgress); // aba em segundo plano não roda o rAF
   audio.addEventListener("loadedmetadata", () => {
     if (current && pendingSeek !== null) applySeek(pendingSeek);
     pendingSeek = null;
   });
   audio.addEventListener("ended", () => {
+    allowSleep("playback")
     const el = current;
     current = null;
     cancelAnimationFrame(frame);
@@ -132,6 +137,7 @@ export function createAudioPlayer({ onError } = {}) {
     const el = current;
     current = null;
     cancelAnimationFrame(frame);
+    allowSleep("playback");
     reset(el);
     if (onError) onError();
   });

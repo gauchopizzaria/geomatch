@@ -16,6 +16,7 @@
 
 import { formatDuration } from "./audio_player";
 import { haptic, setupTapHaptics } from "./haptics";
+import { keepAwake, allowSleep } from "./keep_awake";
 
 // Em ordem de preferência. AAC em mp4 toca em qualquer aparelho; webm/opus é o que os
 // navegadores sem mp4 gravam (o servidor converte na entrega quando precisa).
@@ -216,6 +217,10 @@ export function createVoiceRecorder({ composer, micButton, onSend, onNotice, onS
 
   async function begin(mode) {
     if (state !== "idle") return;
+    // Tela acesa do primeiro toque até enviar ou cancelar: com a tela apagada (bloqueio
+    // automático do iPhone, 30 s) a página vai para o segundo plano e a gravação para.
+    // Pedido aqui, ainda dentro do toque — o iOS só libera o vídeo de reserva num gesto.
+    keepAwake("recording");
     if (!voiceRecordingSupported()) {
       notice("Não dá para gravar áudio neste navegador.", true);
       return;
@@ -340,6 +345,7 @@ export function createVoiceRecorder({ composer, micButton, onSend, onNotice, onS
 
   // Encerra sem enviar (cancelar, erro, saiu da conversa)
   function abandon() {
+    allowSleep("recording");
     const recording = session;
     session = null;
     releasePointer();
@@ -356,6 +362,7 @@ export function createVoiceRecorder({ composer, micButton, onSend, onNotice, onS
   }
 
   function finish() {
+    allowSleep("recording");
     const recording = session;
     if (!recording || !recording.recorder) { abandon(); return; }
 
