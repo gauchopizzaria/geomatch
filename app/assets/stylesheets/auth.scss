@@ -349,20 +349,105 @@ body.turbo-native .au-main {
 }
 
 /* ---------------- Entrar (devise/sessions/new) ---------------- */
+// Tela cheia, sem o cabeçalho e o rodapé das outras telas de conta (:auth_fullscreen).
+// Medidas do mockup de 390×844. Cores próprias em --li-*, com versão escura no fim do arquivo.
+body:has(.li-screen) {
+  --li-glow: #f0e0c2;                 // brilho dourado do canto de cima
+  --li-deco: #c9a052;                 // ícones decorativos
+  --li-ring: #f2e4ca;                 // anel em volta do campo em foco
+  --li-btn-bg: #1c1c1e;
+  --li-btn-text: #fff;
+  --li-btn-arrow: #e6c682;
+  --li-btn-shadow: rgba(28, 28, 30, 0.2);
+  --li-check-mark: #e6c682;           // visto dourado na caixa preta
+  --li-underline: #d6a855;
+
+  background:
+    radial-gradient(90% 46% at 100% 0%, var(--li-glow) 0%, transparent 100%) no-repeat,
+    var(--au-bg);
+}
+
+.au-main:has(.li-screen) { background: transparent; }
+
+.su-page.li-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 24px
+           max(30px, calc(env(safe-area-inset-bottom, 0px) + 14px));
+  overflow: hidden;
+  box-sizing: border-box;
+  letter-spacing: -0.015em; // o mockup tem o Inter um pouco mais apertado
+}
+
+// No app nativo o .au-main já desce o conteúdo pela área segura
+body.turbo-native .su-page.li-screen {
+  min-height: calc(100dvh - max(env(safe-area-inset-top, 0px), 24px));
+  padding-top: 10px;
+}
+
+.li-deco {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 2px);
+  right: 0;
+  width: 190px;
+  height: 260px;
+  pointer-events: none;
+  opacity: 0.4;
+
+  .su-page & { stroke: var(--li-deco); stroke-width: 1.3; }
+}
+
+.li-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+}
+
+.li-back {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: -8px;
+  border-radius: 50%;
+  color: var(--au-text);
+
+  svg { width: 22px; height: 22px; stroke-width: 2.2; }
+  &:hover { color: var(--au-text); filter: none; transform: none; }
+}
+
+.li-brand { display: block; line-height: 0; }
+
+// O PNG da marca puxa para o rosé; o mockup é mais dourado
+.li-brand-logo {
+  width: auto;
+  height: 35px;
+  filter: sepia(0.55) saturate(1.7) hue-rotate(-6deg) brightness(0.92);
+}
+
 // "Ao vivo agora · gente perto de você"
 .li-live {
+  position: relative;
+  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 29px;
-  margin: 0 0 0 5px;
-  padding: 0 12px 0 9px;
+  height: 30px;
+  margin: 39px 0 0;
+  padding: 0 14px 0 10px;
   border: 1px solid var(--au-border);
   border-radius: 999px;
   background: var(--au-surface);
   color: var(--au-text);
   font-size: 12.5px;
   font-weight: 700;
+  box-shadow: 0 2px 8px rgba(80, 60, 30, 0.04);
 
   i {
     width: 9px;
@@ -382,36 +467,184 @@ body.turbo-native .au-main {
   .li-live i { animation: none; }
 }
 
-.su-title.li-title {
-  max-width: 260px;
-  margin-top: 17px;
-  font-size: 30px;
-  line-height: 34px;
+.li-title {
+  position: relative;
+  margin: 12px 0 0;
+  color: var(--au-text);
+  font-family: inherit;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 37px;
+  letter-spacing: -1.8px;
+
+  span {
+    display: block;
+    width: fit-content;
+    background: linear-gradient(180deg, var(--au-gold-1), var(--au-gold-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
 }
 
-.li-subtitle { margin-top: 10px; font-size: 15px; }
+.li-subtitle {
+  position: relative;
+  margin: 10px 0 0;
+  color: var(--au-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
 
-.su-card.li-card { margin-top: 24px; padding-top: 21px; }
+.li-form {
+  position: relative;
+  margin: 30px 0 40px; // 40px: espaço mínimo até a linha de baixo quando a tela é baixa
+
+  .su-field + .su-field { margin-top: 18px; }
+
+  .su-label {
+    margin-bottom: 8px;
+    font-size: 13.5px;
+    line-height: 18px;
+  }
+
+  .su-input {
+    height: 56px;
+    border: 1px solid var(--au-border);
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(80, 60, 30, 0.04);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:focus-within {
+      border-color: var(--au-text);
+      box-shadow: 0 0 0 4px var(--li-ring);
+    }
+
+    > svg { width: 18px; height: 18px; margin-left: 17px; }
+
+    // Vence o input[type=…] global (profile.scss, devise.scss)
+    input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      margin: 0;
+      padding: 0 12px 0 13px;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      color: var(--au-text);
+      font: inherit;
+      font-size: 16px;
+      outline: none;
+
+      &::placeholder { color: var(--au-placeholder); opacity: 1; }
+      &:focus { border: 0; box-shadow: none; }
+    }
+
+    input[type="password"] { font-size: 18px; letter-spacing: 1.5px; }
+  }
+
+  .su-eye { margin-right: 5px; }
+  .su-eye svg { width: 21px; height: 21px; }
+}
 
 .li-row {
   display: flex;
   align-items: center;
-  gap: 25px;
-  margin-top: 16px;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 28px;
 }
 
-.li-remember { flex: 0 0 auto; font-size: 14.5px; }
+.su-check.li-remember {
+  flex: 0 0 auto;
+  color: var(--au-text);
+  font-size: 14.5px;
+  gap: 11px;
+
+  input { width: 22px; height: 22px; }
+
+  .su-box {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+
+    svg { width: 13px; height: 13px; color: var(--li-check-mark); }
+  }
+}
 
 .li-forgot {
-  max-width: 88px;
   color: var(--au-link);
   font-size: 14px;
   font-weight: 700;
-  line-height: 18px;
+  line-height: 20px;
+  text-align: right;
   text-decoration: none;
+
+  &:hover { color: var(--au-link); filter: none; }
 }
 
-.li-card .su-submit { margin-top: 22px; height: 54px; }
+.li-form .li-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 56px;
+  margin-top: 31px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: var(--li-btn-bg);
+  box-shadow: 0 12px 24px -6px var(--li-btn-shadow);
+  color: var(--li-btn-text);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+  text-transform: none;
+  cursor: pointer;
+
+  svg { width: 19px; height: 19px; stroke: var(--li-btn-arrow); stroke-width: 2.2; }
+
+  &:active { transform: scale(0.98); }
+  &:hover { filter: none; background: var(--li-btn-bg); box-shadow: 0 12px 24px -6px var(--li-btn-shadow); }
+  &:focus-visible { outline: 2px solid #c9a052; outline-offset: 3px; }
+}
+
+.li-privacy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 17px 0 0;
+  color: var(--au-faint);
+  font-size: 12.5px;
+  line-height: 16px;
+
+  svg { width: 14px; height: 14px; stroke-width: 1.9; }
+}
+
+// "Novo por aqui? Criar conta" no pé da tela, depois da linha
+.li-signup {
+  margin: auto 0 0;
+  padding-top: 15px;
+  border-top: 1px solid var(--au-border);
+  color: var(--au-muted);
+  font-size: 15px;
+  line-height: 22px;
+  text-align: center;
+
+  a {
+    padding-bottom: 1px;
+    border-bottom: 2.5px solid var(--li-underline);
+    color: var(--au-text);
+    font-weight: 800;
+    text-decoration: none;
+
+    &:hover { color: var(--au-text); filter: none; }
+  }
+}
 
 /* ---------------- Esqueceu a senha? (devise/passwords/new) ---------------- */
 .su-page.fp-page { padding-top: 16px; }
@@ -683,4 +916,17 @@ html.dark:not(.light-mode) body:has(.au-main) {
   --au-link: #e0bd77;
   --au-ok: #4ade80;
   --au-footer-bg: #1b1b1d;
+}
+
+.dark-mode body:has(.li-screen),
+html.dark:not(.light-mode) body:has(.li-screen) {
+  --li-glow: rgba(201, 160, 82, 0.14);
+  --li-deco: #d6b26a;
+  --li-ring: rgba(224, 189, 119, 0.18);
+  --li-btn-bg: #e0bd77;
+  --li-btn-text: #1e1e20;
+  --li-btn-arrow: #1e1e20;
+  --li-btn-shadow: rgba(0, 0, 0, 0.45);
+  --li-check-mark: #1e1e20;
+  --li-underline: #c9a052;
 }

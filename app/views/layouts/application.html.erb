@@ -113,8 +113,9 @@
     <% else %>
       <!-- Estrutura para usuários não autenticados (com header e footer ) -->
       <% if content_for?(:auth_chrome) && !turbo_native_app? %>
-        <%# Telas de conta com cabeçalho/rodapé do mockup (Criar conta) %>
-        <%= render "shared/auth_header" %>
+        <%# Telas de conta com cabeçalho/rodapé do mockup (Criar conta). :auth_fullscreen
+            (Entrar) traz o próprio cabeçalho e não tem rodapé. %>
+        <%= render "shared/auth_header" unless content_for?(:auth_fullscreen) %>
       <% elsif !turbo_native_app? && !content_for?(:bare_page) %>
         <header class="site-header">
           <div class="container header-inner">
@@ -136,7 +137,7 @@
     <% end %>
 
     <% if content_for?(:auth_chrome) && !user_signed_in? && !turbo_native_app? %>
-      <%= render "shared/auth_footer" %>
+      <%= render "shared/auth_footer" unless content_for?(:auth_fullscreen) %>
     <% elsif !(user_signed_in? || turbo_native_app? || @hide_layout_footer || content_for?(:bare_page)) %>
       <!-- O Footer só é renderizado para usuários não autenticados -->
        <footer class="site-footer">
