@@ -1561,36 +1561,77 @@ document.addEventListener("turbo:load", () => {
     // "Ver Gold" do aviso: abre o mesmo modal de upgrade de antes
     const openInvisibleUpgrade = () => openUpgradeModal("invisible");
 
-    toggleVisibilityBtn.addEventListener("click", async () => {
-      pingFab(toggleVisibilityBtn);
+    // Imediato: o botão (e o "hiddenFromOthers" do próprio mapa) muda NO CLIQUE; o
+    // servidor é avisado em seguida com o estado desejado — e, ao ficar visível, com a
+    // posição atual, para reaparecer na hora para quem está perto (UsersController
+    // #toggle_visibility). Se o servidor recusar, volta ao último estado confirmado.
+    // Cliques rápidos: um pedido por vez, sempre com o último estado escolhido.
+    const canInvisible = !userData || userData.dataset.canInvisible !== "false";
+    let confirmedInvisible = initialInvisible;
+    let wantedInvisible = initialInvisible;
+    let syncing = false;
+
+    const applyInvisible = (isInvisible) => {
+      updateVisibilityUI(isInvisible);
+      if (userData) userData.dataset.invisible = String(isInvisible);
+    };
+
+    const syncInvisible = async () => {
+      if (syncing) return;
+      syncing = true;
+      const target = wantedInvisible;
+
       try {
         const token = document.querySelector('meta[name="csrf-token"]').content;
+        const body = { invisible: target };
+        if (!target && fixedUserLat && fixedUserLng) {
+          body.latitude = fixedUserLat;
+          body.longitude = fixedUserLng;
+        }
         const response = await fetch('/users/toggle_visibility', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-Token': token
-          }
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': token },
+          body: JSON.stringify(body)
         });
 
         if (response.status === 403) {
-          const data = await response.json();
-          if (data.upgrade_required) {
-            showMapToast({ ...MAP_TOASTS.goldOnly, action: { label: "Ver Gold", onClick: openInvisibleUpgrade } });
-            pingFab(toggleVisibilityBtn, MAP_TOASTS.goldOnly.duration); // halo junto com o aviso
-          }
+          wantedInvisible = confirmedInvisible;
+          applyInvisible(confirmedInvisible);
+          showMapToast({ ...MAP_TOASTS.goldOnly, action: { label: "Ver Gold", onClick: openInvisibleUpgrade } });
+          pingFab(toggleVisibilityBtn, MAP_TOASTS.goldOnly.duration);
           return;
         }
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-        if (!response.ok) throw new Error("Erro ao salvar no servidor");
         const data = await response.json();
-        updateVisibilityUI(data.invisible);
-        if (userData) userData.dataset.invisible = String(data.invisible);
-        showMapToast(data.invisible ? MAP_TOASTS.hiddenOn : MAP_TOASTS.hiddenOff);
+        confirmedInvisible = data.invisible;
       } catch (error) {
         console.error("Erro ao alternar visibilidade:", error);
+        // Não salvou: a tela volta ao que vale de verdade
+        wantedInvisible = confirmedInvisible;
+        applyInvisible(confirmedInvisible);
         showMapToast({ icon: "eye", tone: "sand", title: "Não deu para mudar o modo oculto", text: "Verifique a conexão e tente de novo." });
+      } finally {
+        syncing = false;
+        // Clicou de novo enquanto salvava: manda o último estado escolhido
+        if (wantedInvisible !== confirmedInvisible) syncInvisible();
       }
+    };
+
+    toggleVisibilityBtn.addEventListener("click", () => {
+      pingFab(toggleVisibilityBtn);
+
+      // Sem Gold: o aviso aparece na hora, sem ir ao servidor
+      if (!canInvisible) {
+        showMapToast({ ...MAP_TOASTS.goldOnly, action: { label: "Ver Gold", onClick: openInvisibleUpgrade } });
+        pingFab(toggleVisibilityBtn, MAP_TOASTS.goldOnly.duration);
+        return;
+      }
+
+      wantedInvisible = !wantedInvisible;
+      applyInvisible(wantedInvisible);
+      showMapToast(wantedInvisible ? MAP_TOASTS.hiddenOn : MAP_TOASTS.hiddenOff);
+      syncInvisible();
     });
   }
 

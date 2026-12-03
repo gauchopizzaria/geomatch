@@ -61,7 +61,8 @@ class Discover3dController < ApplicationController
       return render json: { error: "Recurso indisponível no momento." }, status: :service_unavailable
     end
 
-    hidden = !current_user.hidden_from_city_search?
+    # hidden: estado desejado (o botão já mudou na tela); sem ele, inverte
+    hidden = params.key?(:hidden) ? ActiveModel::Type::Boolean.new.cast(params[:hidden]) : !current_user.hidden_from_city_search?
     current_user.update_column(:hidden_from_city_search, hidden)
     render json: { hidden: hidden }
   end

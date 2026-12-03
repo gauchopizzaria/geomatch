@@ -54,22 +54,43 @@ class UsersController < ApplicationController
   end
 
  # Ação para o botão de "Modo Invisível" no Mapa
+  # POST /users/toggle_visibility — modo oculto do mapa (Gold).
+  # Params opcionais: invisible (estado desejado; sem ele, inverte) e latitude/longitude
+  # (posição atual, para reaparecer já no lugar certo).
+  #
+  # Tem que ser imediato:
+  #   - update_columns: só grava a coluna. O update completo rodava validações e
+  #     callbacks — entre eles o geocode do endereço (Nominatim, até 5 s de espera) —
+  #     e a resposta (e o "sumir" para os outros) só saía depois disso;
+  #   - ao ficar visível, avisa na hora quem está por perto (antes ninguém era avisado:
+  #     a pessoa só reaparecia para os outros quando andasse 5 m e o celular mandasse
+  #     uma posição nova);
+  #   - ao ficar oculto, o "leave" tira o marcador do mapa dos outros na hora.
   def toggle_visibility
-    # 1. VERIFICAÇÃO: Só Gold pode usar
     unless current_user.can_use_invisible_mode?
-      # Retorna um erro 403 (Proibido) com uma flag para o JS abrir o modal
-      return render json: { upgrade_required: true, plan: 'Gold' }, status: :forbidden
+      # 403 com a flag para o JS abrir o aviso do Gold
+      return render json: { upgrade_required: true, plan: "Gold" }, status: :forbidden
     end
 
-    # 2. Executa a troca se for Gold
-    new_status = !current_user.invisible
-    
-    if current_user.update(invisible: new_status)
-      broadcast_map_leave(current_user) if new_status
-      render json: { invisible: new_status, message: "Visibilidade alterada" }, status: :ok
-    else
-      render json: { error: "Erro ao atualizar" }, status: :unprocessable_entity
+    invisible = params.key?(:invisible) ? ActiveModel::Type::Boolean.new.cast(params[:invisible]) : !current_user.invisible
+    now = Time.current
+    attrs = { invisible: invisible, updated_at: now }
+
+    lat = params[:latitude].to_f
+    lng = params[:longitude].to_f
+    if !invisible && !(lat.zero? && lng.zero?)
+      attrs.merge!(latitude: lat, longitude: lng, last_seen_at: now, last_location_updated_at: now)
     end
+
+    current_user.update_columns(attrs)
+
+    if invisible
+      broadcast_map_leave(current_user)
+    elsif current_user.latitude.present? && current_user.longitude.present?
+      broadcast_map_presence(current_user, current_user.latitude, current_user.longitude)
+    end
+
+    render json: { invisible: invisible, message: "Visibilidade alterada" }, status: :ok
   end
 
   def update_location

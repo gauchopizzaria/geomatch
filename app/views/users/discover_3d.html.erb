@@ -11,6 +11,7 @@
      style="display: none;"></div>
 
 <div id="current-user-data" data-invisible="<%= current_user.invisible %>" data-sharing-location="<%= current_user.sharing_location? %>"
+     data-can-invisible="<%= current_user.can_use_invisible_mode? %>"
      data-hobbies="<%= current_user.hobbies_list.map { |h| h.strip.downcase }.to_json %>"></div>
 
 <div class="discover-fullscreen-container">

@@ -139,6 +139,26 @@ RSpec.describe "Explorar cidades (/discover_3d/gallery)", type: :request do
       expect(me.reload.hidden_from_city_search).to be(false)
     end
 
+    it "recebe o estado desejado (o olho já mudou na tela): repetir não inverte" do
+      me.update!(plan: gold)
+
+      post "/discover_3d/gallery/visibility", params: { hidden: true }, as: :json
+      post "/discover_3d/gallery/visibility", params: { hidden: true }, as: :json
+      expect(me.reload.hidden_from_city_search).to be(true)
+
+      post "/discover_3d/gallery/visibility", params: { hidden: false }, as: :json
+      expect(me.reload.hidden_from_city_search).to be(false)
+    end
+
+    it "o olho sabe se a pessoa pode usar (aviso do Gold sem esperar o servidor)" do
+      get "/discover_3d/gallery"
+      expect(Nokogiri::HTML(response.body).at_css(".ce-eye")["data-city-visibility-allowed-value"]).to eq("false")
+
+      me.update!(plan: gold)
+      get "/discover_3d/gallery"
+      expect(Nokogiri::HTML(response.body).at_css(".ce-eye")["data-city-visibility-allowed-value"]).to eq("true")
+    end
+
     it "sem a coluna nova em produção, responde 503 e a galeria continua abrindo" do
       me.update!(plan: gold)
       allow(User).to receive(:city_search_hiding?).and_return(false)
