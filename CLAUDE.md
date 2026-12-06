@@ -281,6 +281,20 @@ SMS_PROVIDER_API_KEY                 # Bearer token do provedor de SMS — MimoI
 
 ---
 
+## Escritório Virtual (agentes)
+
+Guia completo: `docs/ESCRITORIO_VIRTUAL.md`. Agentes em `.claude/agents/`, comandos em `.claude/commands/`.
+
+- Pedido de desenvolvimento com mais de um arquivo → começar pelo `gm-tech-lead`
+- Qualquer mudança em pagamento/Mimos/carteira/Pix → `gm-pagamentos` obrigatório
+- Toda entrega → `gm-qa-rspec` + `gm-revisor-seguranca` + `gm-documentador`
+- Trello: boards "GeoMatch — Desenvolvimento" e "GeoMatch — Marketing" (conector Trello)
+- Branch `card/<id-curto>-<slug>`, commit `[#<id-curto>] resumo`, nunca commit direto na `main`
+- Changelog em `docs/CHANGELOG.md`
+- Comandos: `/card`, `/daily`, `/revisar`, `/lancamento`, `/escritorio`
+
+---
+
 ## Lacunas de Documentação Identificadas
 
 Itens presentes no código mas **sem documentação no vault**:
