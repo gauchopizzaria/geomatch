@@ -1,0 +1,77 @@
+// =================================================================
+// Folha "Novidade" — aviso em massa do painel admin (shared/_announcement_sheet.html.erb).
+// Base visual: as folhas de Meu Perfil (.ls-backdrop, .ls-sheet, .ls-title, .ls-text,
+// .ls-stay em profile_sheets.scss, que já tem o modo escuro).
+// =================================================================
+
+.an-sheet {
+  max-height: min(86vh, 720px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.an-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 23px auto 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #e6c682 0%, #c99c4f 100%);
+  box-shadow: 0 10px 22px rgba(201, 156, 79, 0.28);
+  color: #1e1e20;
+
+  svg { width: 28px; height: 28px; stroke-width: 1.8; }
+}
+
+.an-kicker {
+  display: inline-block;
+  margin-top: 16px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--ls-icon-bg);
+  color: #8a6532;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  line-height: 16px;
+  text-transform: uppercase;
+}
+
+.an-title {
+  margin-top: 12px !important;
+  overflow-wrap: anywhere;
+}
+
+.an-body {
+  max-width: 360px !important;
+  margin-top: 9px !important;
+  white-space: pre-line; // as quebras de linha que o admin digitou
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.an-link {
+  display: grid;
+  place-items: center;
+  height: 54px;
+  margin-top: 26px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e6c682 0%, #c99c4f 100%);
+  box-shadow: 0 10px 22px rgba(201, 156, 79, 0.28);
+  color: #1e1e20;
+  font-size: 16px;
+  font-weight: 800;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &[hidden] { display: none; }
+  &:hover { color: #1e1e20; }
+  &:active { transform: scale(0.98); }
+
+  // Com o botão do link, "Entendi" fica logo abaixo
+  & + .an-ok { margin-top: 10px; }
+}
+
+.dark-mode .an-kicker,
+html.dark:not(.light-mode) .an-kicker { color: #e0bd77; }

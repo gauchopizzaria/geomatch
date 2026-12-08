@@ -150,3 +150,6 @@ application.register("prompt-slots", PromptSlotsController)
 
 import PhotoCropController from "./photo_crop_controller"
 application.register("photo-crop", PhotoCropController)
+
+import AnnouncementSheetController from "./announcement_sheet_controller"
+application.register("announcement-sheet", AnnouncementSheetController)

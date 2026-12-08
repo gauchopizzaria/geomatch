@@ -228,6 +228,10 @@ Rails.application.routes.draw do
     resources :blog_posts, only: [:index, :new, :create, :edit, :update, :destroy]
     resources :coupons
     # Saques da carteira (Mimos): aprovar, recusar, dar baixa e reenviar o Pix
+    # Avisos em massa (ex.: nova atualização): push + folha "Novidade" para todas as contas
+    resources :announcements, path: "avisos", only: [ :index, :create ] do
+      post :test, on: :collection
+    end
     resources :withdrawals, path: "saques", only: [ :index ] do
       member do
         patch :approve
@@ -250,6 +254,9 @@ Rails.application.routes.draw do
   end
 
   resources :reports, only: [:create]
+
+  # Folha "Novidade" (aviso em massa do admin) fechada: não aparece de novo
+  post "/novidades/:id/visto", to: "announcement_views#create", as: :announcement_seen
 
   # Rota exclusiva para receber a localização do app nativo Android
   namespace :api do

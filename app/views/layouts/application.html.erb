@@ -243,6 +243,8 @@
     <%# Modal de bloqueio — último elemento do DOM para garantir z-index máximo %>
     <% if user_signed_in? %>
       <%= render "shared/block_confirm_modal" %>
+      <%# Folha "Novidade": aviso em massa do painel admin (/admin/avisos) %>
+      <%= render "shared/announcement_sheet", announcement: Announcement.pending_for(current_user) %>
     <% end %>
   </body>
 </html>

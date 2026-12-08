@@ -1,0 +1,215 @@
+<% content_for :page_title, "Avisos" %>
+<%# Avisos em massa (Admin::AnnouncementsController). Form sem Turbo: "Enviar teste para mim"
+    responde renderizando esta mesma página com os campos preenchidos. A prévia ao lado
+    acompanha o que é digitado (script no fim). %>
+<% channel_names = { web_push: "Navegador (Web Push)", apns: "iPhone (APNs)", fcm: "Android (FCM)" } %>
+<% count_label = ->(n) { pluralize(n, "conta", plural: "contas") } %>
+
+<div class="max-w-6xl">
+
+  <div class="mb-5">
+    <h2 class="text-lg font-bold text-white">Avisos para todos os usuários</h2>
+    <p class="text-sm text-slate-500 mt-0.5">Mande uma mensagem para todas as contas, por exemplo quando lançar uma atualização. Ela chega como notificação no celular e aparece no app como a folha “Novidade”, uma vez para cada pessoa.</p>
+  </div>
+
+  <%# Canais de push configurados no servidor %>
+  <div class="mb-5 flex flex-wrap gap-2 text-xs">
+    <% @channels.each do |key, on| %>
+      <span class="px-2.5 py-1 rounded-full border <%= on ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30' : 'text-red-300 bg-red-500/10 border-red-500/30' %>">
+        <%= on ? "✓" : "✕" %> <%= channel_names[key] %><%= " — não configurado" unless on %>
+      </span>
+    <% end %>
+  </div>
+
+  <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] mb-8">
+
+    <%= form_with model: @announcement, url: admin_announcements_path, data: { turbo: false },
+                  id: "announcement-form",
+                  class: "bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4" do |f| %>
+
+      <div>
+        <div class="flex items-baseline justify-between">
+          <%= f.label :title, "Título", class: "block text-sm font-semibold text-slate-200" %>
+          <span class="text-xs text-slate-500"><span data-count-for="announcement_title">0</span>/<%= Announcement::TITLE_MAX %></span>
+        </div>
+        <%= f.text_field :title, maxlength: Announcement::TITLE_MAX, required: true,
+              placeholder: "Ex.: Chegou o áudio no chat 🎙️",
+              class: "mt-1.5 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-amber-500" %>
+      </div>
+
+      <div>
+        <div class="flex items-baseline justify-between">
+          <%= f.label :body, "Mensagem", class: "block text-sm font-semibold text-slate-200" %>
+          <span class="text-xs text-slate-500"><span data-count-for="announcement_body">0</span>/<%= Announcement::BODY_MAX %></span>
+        </div>
+        <%= f.text_area :body, rows: 5, maxlength: Announcement::BODY_MAX, required: true,
+              placeholder: "Conte o que mudou. No push aparecem só as primeiras linhas; a mensagem inteira aparece no app.",
+              class: "mt-1.5 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-amber-500" %>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
+        <div>
+          <%= f.label :link_url, "Link do botão (opcional)", class: "block text-sm font-semibold text-slate-200" %>
+          <%= f.text_field :link_url, placeholder: "/plans  ou  https://...",
+                class: "mt-1.5 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-amber-500" %>
+          <p class="mt-1 text-xs text-slate-500">Página do GeoMatch (começando com /) ou endereço https://. Sem link, a folha só tem “Entendi”.</p>
+        </div>
+        <div>
+          <%= f.label :link_label, "Texto do botão", class: "block text-sm font-semibold text-slate-200" %>
+          <%= f.text_field :link_label, maxlength: Announcement::LABEL_MAX, placeholder: "Ver novidade",
+                class: "mt-1.5 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-amber-500" %>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-x-6 gap-y-2 pt-1">
+        <label class="inline-flex items-center gap-2 text-sm text-slate-200">
+          <%= f.check_box :send_push, class: "w-4 h-4 accent-amber-500" %>
+          Notificação no celular (push)
+        </label>
+        <label class="inline-flex items-center gap-2 text-sm text-slate-200">
+          <%= f.check_box :show_in_app, class: "w-4 h-4 accent-amber-500" %>
+          Folha “Novidade” no app
+        </label>
+      </div>
+
+      <div class="rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm text-slate-300">
+        Vai para <strong class="text-white"><%= count_label.(@audience_count) %></strong>
+        (todas, menos banidas e congeladas).
+        <strong class="text-white"><%= count_label.(@push_count) %></strong> <%= @push_count == 1 ? "tem" : "têm" %> push ativo em algum aparelho.
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 pt-1">
+        <%= f.button "Enviar teste para mim", type: "submit", formaction: test_admin_announcements_path,
+              class: "px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-200 border border-slate-700 hover:bg-slate-800" %>
+        <%= f.button type: "submit", id: "announcement-send-all",
+              onclick: "return confirm('Enviar este aviso para #{count_label.(@audience_count)}? Não dá para desfazer.')",
+              class: "px-5 py-2.5 rounded-xl text-sm font-bold text-slate-900",
+              style: "background:linear-gradient(135deg,#f59e0b,#d97706)" do %>
+          Enviar para todos (<%= count_label.(@audience_count) %>)
+        <% end %>
+        <span class="text-xs text-slate-500">
+          Teste vai só para você<%= @my_devices.any? ? " (#{@my_devices.to_sentence(last_word_connector: ' e ', two_words_connector: ' e ')})" : " — você não tem push ativo em nenhum aparelho; abra o app para ver a folha" %>.
+        </span>
+      </div>
+    <% end %>
+
+    <%# Prévia: push e folha "Novidade" %>
+    <div class="space-y-4">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Notificação no celular</p>
+        <div class="rounded-2xl bg-slate-200/95 text-slate-900 px-3.5 py-3 shadow-lg">
+          <div class="flex items-center gap-2 text-[11px] text-slate-600">
+            <span class="w-4 h-4 rounded flex items-center justify-center text-[9px] font-black text-white" style="background:#d97706">G</span>
+            GEOMATCH · agora
+          </div>
+          <p class="mt-1 text-sm font-semibold leading-snug" data-preview="title">Título do aviso</p>
+          <p class="text-sm leading-snug text-slate-700 line-clamp-3" data-preview="push-body">A mensagem aparece aqui.</p>
+        </div>
+      </div>
+
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Folha “Novidade” no app</p>
+        <div class="rounded-t-[26px] bg-white text-center text-[#161616] px-5 pt-3 pb-6 shadow-lg">
+          <span class="block w-10 h-1 rounded-full mx-auto" style="background:#e6dccb"></span>
+          <span class="mt-4 inline-block px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider" style="background:#f4eee4;color:#8a6532">Novidade</span>
+          <p class="mt-3 text-lg font-extrabold leading-snug" data-preview="title">Título do aviso</p>
+          <p class="mt-1.5 text-sm leading-relaxed whitespace-pre-line" style="color:#5c5955" data-preview="body">A mensagem aparece aqui.</p>
+          <span class="mt-5 hidden h-11 rounded-full items-center justify-center text-sm font-extrabold" style="background:linear-gradient(180deg,#e6c682,#c99c4f);color:#1e1e20" data-preview="link">Ver novidade</span>
+          <span class="mt-3 flex h-11 rounded-full items-center justify-center text-sm font-bold text-white" style="background:#1e1e20" data-preview="ok">Entendi</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%# Histórico %>
+  <h3 class="text-sm font-bold text-white mb-3">Avisos enviados</h3>
+  <% if @announcements.any? %>
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-slate-800 text-left text-xs text-slate-500 uppercase tracking-wide">
+            <th class="px-4 py-3 font-semibold">Enviado em</th>
+            <th class="px-4 py-3 font-semibold">Aviso</th>
+            <th class="px-4 py-3 font-semibold">Contas</th>
+            <th class="px-4 py-3 font-semibold">Push</th>
+            <th class="px-4 py-3 font-semibold">Viram no app</th>
+            <th class="px-4 py-3 font-semibold">Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @announcements.each do |announcement| %>
+            <tr class="border-b border-slate-800/70 last:border-0 align-top" id="<%= dom_id(announcement) %>">
+              <td class="px-4 py-3 whitespace-nowrap text-slate-300">
+                <%= l(announcement.sent_at, format: "%d/%m/%Y %H:%M") if announcement.sent_at %>
+                <div class="text-xs text-slate-500"><%= announcement.sent_by&.display_name || "—" %></div>
+              </td>
+              <td class="px-4 py-3 max-w-md">
+                <div class="font-semibold text-white"><%= announcement.title %></div>
+                <div class="text-xs text-slate-400 line-clamp-2"><%= announcement.body %></div>
+                <% if announcement.link_url.present? %>
+                  <div class="text-xs text-amber-400 mt-1 truncate">🔗 <%= announcement.button_label %> → <%= announcement.link_url %></div>
+                <% end %>
+              </td>
+              <td class="px-4 py-3 text-slate-300"><%= announcement.recipients_count %></td>
+              <td class="px-4 py-3 text-slate-300 whitespace-nowrap">
+                <% if announcement.send_push %>
+                  <span class="text-emerald-300"><%= announcement.push_delivered_count %> entregues</span>
+                  <% if announcement.push_failed_count.positive? %>
+                    · <span class="text-red-300"><%= announcement.push_failed_count %> falharam</span>
+                  <% end %>
+                  <div class="text-xs text-slate-500">de <%= count_label.(announcement.push_recipients_count) %> com aparelho</div>
+                <% else %>
+                  <span class="text-slate-500">sem push</span>
+                <% end %>
+              </td>
+              <td class="px-4 py-3 text-slate-300">
+                <%= announcement.show_in_app ? @views_by_id[announcement.id].to_i : "—" %>
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <% if announcement.sent? %>
+                  <span class="px-2 py-0.5 rounded-full text-xs border text-emerald-300 bg-emerald-500/10 border-emerald-500/30">Enviado</span>
+                <% else %>
+                  <span class="px-2 py-0.5 rounded-full text-xs border text-sky-300 bg-sky-500/10 border-sky-500/30">
+                    Enviando<%= " (#{announcement.push_batches_done}/#{announcement.push_batches_total} lotes)" if announcement.push_batches_total.positive? %>
+                  </span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="text-sm text-slate-500">Nenhum aviso enviado ainda.</p>
+  <% end %>
+</div>
+
+<script>
+  (function () {
+    const form = document.getElementById("announcement-form")
+    if (!form) return
+    const field = (name) => form.querySelector(`[name="announcement[${name}]"]`)
+    const set = (key, text) => document.querySelectorAll(`[data-preview="${key}"]`).forEach((el) => { el.textContent = text })
+
+    function update() {
+      const title = field("title").value.trim() || "Título do aviso"
+      const body = field("body").value.trim() || "A mensagem aparece aqui."
+      set("title", title)
+      set("body", body)
+      set("push-body", body.replace(/\s+/g, " "))
+
+      const link = document.querySelector('[data-preview="link"]')
+      const hasLink = field("link_url").value.trim() !== ""
+      link.textContent = field("link_label").value.trim() || "Ver novidade"
+      link.classList.toggle("hidden", !hasLink)
+      link.classList.toggle("flex", hasLink)
+
+      document.querySelectorAll("[data-count-for]").forEach((counter) => {
+        counter.textContent = document.getElementById(counter.dataset.countFor).value.length
+      })
+    }
+
+    form.addEventListener("input", update)
+    update()
+  })()
+</script>

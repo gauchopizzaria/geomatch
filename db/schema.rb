@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -85,6 +85,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
     t.index ["admin_id"], name: "index_admin_logs_on_admin_id"
     t.index ["created_at"], name: "index_admin_logs_on_created_at"
     t.index ["target_type", "target_id"], name: "index_admin_logs_on_target_type_and_target_id"
+  end
+
+  create_table "announcement_views", force: :cascade do |t|
+    t.bigint "announcement_id", null: false
+    t.datetime "created_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["announcement_id"], name: "index_announcement_views_on_announcement_id"
+    t.index ["user_id", "announcement_id"], name: "index_announcement_views_on_user_id_and_announcement_id", unique: true
+    t.index ["user_id"], name: "index_announcement_views_on_user_id"
+  end
+
+  create_table "announcements", force: :cascade do |t|
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.datetime "finished_at"
+    t.string "link_label"
+    t.string "link_url"
+    t.integer "push_batches_done", default: 0, null: false
+    t.integer "push_batches_total", default: 0, null: false
+    t.integer "push_delivered_count", default: 0, null: false
+    t.integer "push_failed_count", default: 0, null: false
+    t.integer "push_recipients_count", default: 0, null: false
+    t.integer "recipients_count", default: 0, null: false
+    t.boolean "send_push", default: true, null: false
+    t.datetime "sent_at"
+    t.bigint "sent_by_id"
+    t.boolean "show_in_app", default: true, null: false
+    t.string "status", default: "sending", null: false
+    t.string "title", null: false
+    t.datetime "updated_at", null: false
+    t.index ["sent_at"], name: "index_announcements_on_sent_at"
+    t.index ["sent_by_id"], name: "index_announcements_on_sent_by_id"
   end
 
   create_table "blocks", force: :cascade do |t|
@@ -689,6 +721,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_100000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "announcement_views", "announcements", on_delete: :cascade
+  add_foreign_key "announcement_views", "users", on_delete: :cascade
+  add_foreign_key "announcements", "users", column: "sent_by_id", on_delete: :nullify
   add_foreign_key "blocks", "users", column: "blocked_id"
   add_foreign_key "blocks", "users", column: "blocker_id"
   add_foreign_key "blog_posts", "blog_categories"
