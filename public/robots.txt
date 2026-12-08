@@ -7,7 +7,7 @@ Allow: /
 Allow: /plans
 Allow: /safety_center
 Allow: /discover_3d
-Allow: /termos-de-uso
+Allow: /termos
 Allow: /politica-de-privacidade
 Allow: /suporte
 

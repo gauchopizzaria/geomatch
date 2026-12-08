@@ -340,3 +340,52 @@ html.dark:not(.light-mode) .lg-page {
 
 .dark-mode body:has(.lg-page),
 html.dark:not(.light-mode) body:has(.lg-page) { background: var(--color-background, #121212); }
+
+// =================================================================
+// Termos de Uso (pages/terms.html.erb, .lg-page.lg-terms) — mesmo visual da política,
+// com subtítulos (h3) e listas seguidas de parágrafo. Só aqui, para não mexer na política.
+// =================================================================
+.lg-terms {
+  .lg-intro a { color: #e6c27e; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+  .lg-card {
+    > .lg-kicker + p,
+    > .lg-list + p,
+    > p + .lg-list { margin-top: 10px; }
+    > .lg-list + p { margin-top: 14px; }
+  }
+
+  .lg-operator { margin-top: 14px !important; color: var(--lg-faint); font-size: 13px; line-height: 19px; }
+
+  // Textos longos (e-mail, URL) não estouram a largura no celular
+  .lg-card { overflow-wrap: anywhere; }
+}
+
+// Versão para impressão: só o texto, em preto no branco, sem botões
+@media print {
+  body:has(.lg-terms) { background: #fff !important; }
+  body:has(.lg-terms) :is(.site-header, .site-footer, .au-header, .au-footer, .sidebar) { display: none !important; }
+
+  .lg-terms {
+    --lg-bg: #fff;
+    --lg-text: #000;
+    --lg-text-2: #222;
+    --lg-surface: #fff;
+    --lg-soft: #fff;
+    max-width: none;
+    min-height: 0;
+    padding: 0;
+
+    .lg-back, .lg-done { display: none !important; }
+    .lg-title { background: none; color: #000; -webkit-text-fill-color: #000; }
+    .lg-intro { background: #fff; color: #000; box-shadow: none; border: 1px solid #ccc; }
+    .lg-intro strong, .lg-intro a, .lg-intro-note { color: #000; }
+    .lg-card { border: 0; border-radius: 0; padding: 0; margin-top: 18px; break-inside: auto; }
+    .lg-h { break-after: avoid; }
+    .lg-h span { background: none; color: #000; border: 1px solid #000; }
+    .lg-toc a { background: none; border: 1px solid #ccc; }
+    .lg-contact { background: none; padding: 0; }
+    .lg-contact-icon { display: none; }
+    a { color: #000 !important; }
+  }
+}

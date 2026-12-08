@@ -1,85 +1,250 @@
-<div class="legal-container">
-  <div class="legal-content">
-    <h1>Termos de Uso do Aplicativo GeoMatch</h1>
-    <p class="last-updated">Data da última atualização: <%= Time.current.strftime("%d/%m/%Y") %></p>
+<%# Termos de Uso (/termos) — URL pública informada no Google Play Console (declaração de
+    comerciante). Precisa abrir sem login, sem JavaScript e no mundo todo: todo o texto está
+    neste HTML. /termos-de-uso e /terms redirecionam (301) para cá.
+    Visual da Política de privacidade (.lg-* em legal.scss). Logado (app/web): sem navegação,
+    como a política; sem login: com o cabeçalho e o rodapé do site.
+    A data é fixa: muda só quando o texto dos Termos mudar. %>
+<% provide :bare_page, "1" if user_signed_in? %>
+<% updated_on    = Date.new(2026, 12, 8) %>
+<% support_email = "suporte@geomatchbr.com" %>
+<% back_path     = user_signed_in? ? my_profile_path : root_path %>
+<% sections = [
+     [ "aceite",         "Aceite" ],
+     [ "o-que-e",        "O que é o GeoMatch" ],
+     [ "conta",          "Elegibilidade e conta" ],
+     [ "verificacao",    "Verificação" ],
+     [ "conduta",        "Regras de conduta" ],
+     [ "conteudo",       "Seu conteúdo" ],
+     [ "seguranca",      "Segurança e encontros" ],
+     [ "gold",           "Gold e pagamentos" ],
+     [ "reembolsos",     "Reembolsos" ],
+     [ "privacidade",    "Privacidade" ],
+     [ "moderacao",      "Moderação e exclusão" ],
+     [ "protecao-infantil", "Tolerância zero" ],
+     [ "propriedade",    "Propriedade intelectual" ],
+     [ "responsabilidade", "Responsabilidade" ],
+     [ "comerciante",    "Comerciante (EEE/Reino Unido)" ],
+     [ "alteracoes",     "Alterações" ],
+     [ "lei",            "Lei e foro" ],
+     [ "contato",        "Contato" ]
+   ] %>
+<% number = ->(id) { sections.index { |key, _| key == id } + 1 } %>
 
-    <p>Bem-vindo(a) ao <strong>GeoMatch</strong>! Estes Termos de Uso ("Termos") regem o acesso e o uso do nosso aplicativo e serviços relacionados. Ao criar uma conta, acessar ou usar o GeoMatch, você concorda em cumprir e estar vinculado(a) a estes Termos, bem como à nossa Política de Privacidade. Por favor, leia-os atentamente.</p>
-
-    <h2>1. Aceitação dos Termos</h2>
-    <p>Ao clicar em "Aceito" ou ao usar o aplicativo, você declara que leu, compreendeu e concordou com estes Termos de Uso, bem como com a Política de Privacidade do GeoMatch. Caso não concorde com qualquer parte destes Termos ou da Política de Privacidade, você não deve usar o aplicativo.</p>
-
-    <h2>2. Elegibilidade</h2>
-    <p>Para utilizar o GeoMatch, você deve:</p>
-    <ul>
-      <li>Ter pelo menos 18 (dezoito) anos de idade, ou a idade legal de maioridade em sua jurisdição, se for superior a 18 anos.</li>
-      <li>Ter plena capacidade legal para celebrar um contrato vinculativo conosco.</li>
-    </ul>
-    <p>Ao utilizar o aplicativo, você declara e garante que é maior de idade e que possui capacidade legal para aceitar estes Termos.</p>
-
-    <h2>3. Registro e Conta</h2>
-    <p>Para usar os recursos interativos do GeoMatch, você precisará criar uma conta, fornecendo informações precisas e completas, incluindo, mas não se limitando a, seu nome, data de nascimento, gênero e fotos de perfil. Você é o único(a) responsável por manter a confidencialidade de suas credenciais de login e por todas as atividades que ocorrem em sua conta.</p>
-
-    <h2>4. Uso do Aplicativo e Interações</h2>
-    <p>O GeoMatch é uma plataforma social e de encontros que utiliza a sua localização em tempo real para conectar você com outros usuários em um raio de até 300 metros.</p>
-    <ul>
-      <li><strong>Funcionalidade de GeoMatch:</strong> O aplicativo exibirá um mapa onde você poderá ver perfis de outros usuários que estejam fisicamente dentro de um raio de 300 metros da sua localização atual.</li>
-      <li><strong>Interação em Tempo Real:</strong> Você poderá interagir e enviar mensagens para usuários visíveis no mapa em tempo real.</li>
-      <li><strong>Responsabilidade do Usuário:</strong> Você é o(a) único(a) responsável por suas interações com outros usuários do aplicativo, tanto online quanto offline. O GeoMatch não faz verificações de antecedentes criminais ou de histórico dos usuários e não se responsabiliza por suas condutas. Use o bom senso e tome precauções ao interagir com outras pessoas.</li>
-    </ul>
-
-    <h2>5. Conteúdo do Usuário</h2>
-    <p>Você é o(a) único(a) responsável por todo o conteúdo que publica ou exibe no aplicativo, incluindo textos, fotos, vídeos e outros materiais ("Conteúdo do Usuário"). Você concede ao GeoMatch uma licença global, não exclusiva, livre de royalties, sublicenciável e transferível para usar, reproduzir, distribuir, criar obras derivadas, exibir e executar o Conteúdo do Usuário em conexão com a operação do aplicativo e a promoção dos nossos serviços.</p>
-    <p>Você concorda em não publicar Conteúdo do Usuário que:</p>
-    <ul>
-      <li>Seja difamatório, obsceno, abusivo, sexualmente explícito, ameaçador, assediador, ofensivo, preconceituoso ou incite ódio.</li>
-      <li>Viole direitos de propriedade intelectual, privacidade ou publicidade de terceiros.</li>
-      <li>Contenha spam, vírus ou qualquer outro código malicioso.</li>
-      <li>Promova atividades ilegais.</li>
-    </ul>
-    <p>O GeoMatch reserva-se o direito de remover qualquer Conteúdo do Usuário que viole estes Termos, a nosso exclusivo critério, sem aviso prévio.</p>
-
-    <h2>6. Conduta Proibida</h2>
-    <p>Você concorda em não:</p>
-    <ul>
-      <li>Usar o aplicativo para qualquer finalidade ilegal ou não autorizada.</li>
-      <li>Assediar, perseguir, intimidar ou difamar outros usuários.</li>
-      <li>Solicitar senhas ou informações de identificação pessoal de outros usuários.</li>
-      <li>Usar o aplicativo para fins comerciais ou spam.</li>
-      <li>Interferir ou interromper a integridade ou o desempenho do aplicativo ou dos dados nele contidos.</li>
-      <li>Tentar obter acesso não autorizado ao aplicativo, sistemas ou redes.</li>
-    </ul>
-
-    <h2>7. Direitos de Propriedade Intelectual</h2>
-    <p>Todo o conteúdo e materiais disponíveis no GeoMatch, exceto o Conteúdo do Usuário, incluindo, mas não se limitando a, texto, gráficos, logotipos, ícones, imagens, software e design, são de propriedade do GeoMatch ou de seus licenciadores e são protegidos por leis de propriedade intelectual.</p>
-
-    <div class="legal-footer">
-      <%= link_to "Voltar para o Cadastro", new_user_registration_path, class: "btn-back" %>
+<div class="lg-page lg-terms">
+  <header class="lg-head">
+    <%= link_to back_path, class: "lg-back", aria: { label: "Voltar" } do %>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    <% end %>
+    <div>
+      <h1 class="lg-title">Termos de Uso</h1>
+      <p class="lg-updated">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+        <span>Atualizada em <time datetime="<%= updated_on.iso8601 %>">8 de dezembro de 2026</time></span>
+      </p>
     </div>
-  </div>
-</div>
+  </header>
 
-<style>
-  .legal-container {
-    padding: 40px 20px;
-    background-color: var(--color-background);
-    min-height: 100vh;
-    color: var(--color-text);
-  }
-  .legal-content {
-    max-width: 800px;
-    margin: 0 auto;
-    background: var(--color-section-light);
-    padding: 40px;
-    border-radius: 12px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-  }
-  .legal-content h1 { font-size: 2rem; margin-bottom: 10px; color: var(--color-primary); }
-  .legal-content h2 { font-size: 1.4rem; margin-top: 30px; margin-bottom: 15px; color: var(--color-text); border-bottom: 1px solid var(--color-border); padding-bottom: 5px;}
-  .legal-content p, .legal-content li { line-height: 1.6; color: var(--color-text-secondary); margin-bottom: 15px; }
-  .legal-content ul { padding-left: 20px; margin-bottom: 20px; }
-  .legal-content li { margin-bottom: 8px; }
-  .last-updated { font-style: italic; font-size: 0.9rem; color: #888; }
-  .legal-footer { margin-top: 40px; text-align: center; }
-  .btn-back { background: var(--color-primary); color: #000; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold; }
-  .btn-back:hover { opacity: 0.9; }
-</style>
+  <section class="lg-intro">
+    <p>Estes Termos de Uso regem o uso do aplicativo e do site <strong>GeoMatch</strong>, operados pela <strong>GeoMatch Tecnologia LTDA</strong>, CNPJ 64.653.020/0001-44.</p>
+    <p class="lg-intro-note">Vigentes desde 8 de dezembro de 2026. Leia com atenção. Ao criar uma conta ou usar o GeoMatch, você concorda com estes Termos e com a nossa <%= link_to "Política de Privacidade", privacy_path %>.</p>
+  </section>
+
+  <nav class="lg-toc" aria-labelledby="lg-toc-title">
+    <h2 class="lg-kicker" id="lg-toc-title">Nesta página</h2>
+    <ul>
+      <% sections.each_with_index do |(id, label), i| %>
+        <li><a href="#<%= id %>"><span><%= i + 1 %></span> <%= label %></a></li>
+      <% end %>
+    </ul>
+  </nav>
+
+  <section class="lg-card" id="aceite">
+    <h2 class="lg-h"><span><%= number.("aceite") %></span>Identificação e aceite</h2>
+    <p>O aplicativo GeoMatch e o site <a class="lg-mail" href="https://geomatchbr.com/">geomatchbr.com</a> são operados pela <strong>GeoMatch Tecnologia LTDA</strong>, inscrita no CNPJ sob o nº <strong>64.653.020/0001-44</strong> ("GeoMatch", "nós").</p>
+    <p>Ao criar uma conta, baixar ou usar o GeoMatch, você declara que leu, entendeu e aceita estes Termos de Uso e a <%= link_to "Política de Privacidade", privacy_path, class: "lg-mail" %>. Se você não concordar com eles, não use o app.</p>
+  </section>
+
+  <section class="lg-card" id="o-que-e">
+    <h2 class="lg-h"><span><%= number.("o-que-e") %></span>O que é o GeoMatch</h2>
+    <p>O GeoMatch é um app social de conexão por proximidade. Ele mostra, em tempo real e num mapa, pessoas reais que estão a até 300 metros de você. Com ele, você pode:</p>
+    <ul class="lg-list">
+      <li>ver no mapa quem está perto de você agora;</li>
+      <li>mandar mensagem direta sem precisar esperar um "match", respeitando os limites do seu plano;</li>
+      <li>buscar pessoas por cidade e estado;</li>
+      <li>conversar pelo chat;</li>
+      <li>verificar sua identidade e receber o selo de verificado;</li>
+      <li>usar as ferramentas de segurança: bloqueio definitivo, denúncia e Central de Segurança.</li>
+    </ul>
+    <p>O GeoMatch é uma plataforma de conexão. Não garantimos encontros, respostas nem nenhum resultado específico.</p>
+  </section>
+
+  <section class="lg-card" id="conta">
+    <h2 class="lg-h"><span><%= number.("conta") %></span>Elegibilidade e conta</h2>
+    <ul class="lg-list">
+      <li>O GeoMatch é <strong>apenas para maiores de 18 anos</strong>.</li>
+      <li>Sua conta é pessoal e intransferível, e é de sua responsabilidade.</li>
+      <li>Você deve informar dados verdadeiros e mantê-los atualizados.</li>
+      <li>É proibido criar conta para outra pessoa, criar conta com dados falsos ou criar conta se você tiver menos de 18 anos.</li>
+      <li>Você deve manter sua senha e seus dados de acesso em sigilo. Tudo o que for feito na sua conta é de sua responsabilidade.</li>
+    </ul>
+  </section>
+
+  <section class="lg-card" id="verificacao">
+    <h2 class="lg-h"><span><%= number.("verificacao") %></span>Verificação de identidade</h2>
+    <p>Para se verificar, você envia fotos da frente e do verso de um documento de identificação e uma selfie segurando esse documento. Nossa equipe analisa o envio. Se ele for aprovado, seu perfil passa a mostrar o <strong>selo de verificado</strong>.</p>
+    <p>A verificação reduz o risco de perfis falsos, mas não o elimina. Continue tomando os cuidados da seção <a class="lg-mail" href="#seguranca">Segurança e encontros</a>.</p>
+    <p>O GeoMatch pode pedir uma nova verificação, recusar uma verificação ou suspender o selo a qualquer momento, por exemplo se houver indício de fraude ou se as fotos do perfil não corresponderem ao documento.</p>
+  </section>
+
+  <section class="lg-card" id="conduta">
+    <h2 class="lg-h"><span><%= number.("conduta") %></span>Regras de uso e conduta</h2>
+    <p>O GeoMatch concede a você uma licença limitada, pessoal, não exclusiva, intransferível e revogável para usar o app conforme estes Termos.</p>
+    <p>É proibido usar o GeoMatch para:</p>
+    <ul class="lg-list">
+      <li>assediar, perseguir, ameaçar, intimidar ou praticar violência contra qualquer pessoa;</li>
+      <li>discriminar por raça, cor, etnia, religião, origem, gênero, orientação sexual, deficiência ou qualquer outra condição;</li>
+      <li>enviar ou divulgar conteúdo sexual sem o consentimento de quem aparece nele ou de quem o recebe;</li>
+      <li>explorar outras pessoas, inclusive exploração sexual, tráfico de pessoas ou oferta de serviços sexuais;</li>
+      <li>tentar contato com menores de 18 anos;</li>
+      <li>criar perfis falsos ou se passar por outra pessoa;</li>
+      <li>usar bots, automações ou contas em massa;</li>
+      <li>enviar spam, correntes ou publicidade não autorizada;</li>
+      <li>aplicar golpes, pedir dinheiro ou dados bancários, ou praticar qualquer fraude;</li>
+      <li>coletar dados de outras pessoas, fazer scraping ou copiar o conteúdo do app de forma automatizada;</li>
+      <li>fazer engenharia reversa, descompilar ou tentar burlar a segurança, a localização ou a moderação do app;</li>
+      <li>usar o app comercialmente sem autorização escrita do GeoMatch;</li>
+      <li>qualquer finalidade ilegal.</li>
+    </ul>
+  </section>
+
+  <section class="lg-card" id="conteudo">
+    <h2 class="lg-h"><span><%= number.("conteudo") %></span>Conteúdo do usuário</h2>
+    <p>Fotos, bio, mensagens, áudios e qualquer outro conteúdo que você enviar ao GeoMatch são de sua responsabilidade. Você deve ter o direito de usar esse conteúdo, e ele não pode violar estes Termos nem direitos de outras pessoas.</p>
+    <p>Você continua dono do seu conteúdo. Ao enviá-lo, você dá ao GeoMatch uma licença não exclusiva e gratuita para armazenar e exibir esse conteúdo dentro do app para outros usuários, conforme o funcionamento do serviço. A licença vale enquanto o conteúdo estiver no app.</p>
+    <p>O GeoMatch pode moderar, ocultar ou remover, sem aviso prévio, qualquer conteúdo que viole estes Termos.</p>
+  </section>
+
+  <section class="lg-card" id="seguranca">
+    <h2 class="lg-h"><span><%= number.("seguranca") %></span>Segurança, localização e encontros presenciais</h2>
+    <p>O GeoMatch tem as seguintes proteções:</p>
+    <ul class="lg-list">
+      <li><strong>Localização aproximada:</strong> sua posição exata nunca é mostrada. O mapa exibe um ponto aproximado, que muda de tempos em tempos.</li>
+      <li><strong>Visibilidade por proximidade:</strong> no mapa, você só aparece para quem está a até 300 metros.</li>
+      <li><strong>Bloqueio definitivo:</strong> quem você bloqueia deixa de ver você e de falar com você.</li>
+      <li><strong>Denúncia:</strong> você pode denunciar perfis e mensagens dentro do app.</li>
+      <li><strong>Central de Segurança:</strong> reúne o Modo Pânico, o compartilhamento da sua localização com quem você confia e um atalho para ligar 190.</li>
+    </ul>
+    <p>Encontrar alguém pessoalmente é uma decisão sua, sob sua responsabilidade. Recomendamos marcar em local público e movimentado e avisar alguém de confiança sobre onde e com quem você vai estar.</p>
+    <p>O GeoMatch não se responsabiliza pela conduta de outros usuários fora do app.</p>
+  </section>
+
+  <section class="lg-card" id="gold">
+    <h2 class="lg-h"><span><%= number.("gold") %></span>GeoMatch Gold: assinatura e pagamentos</h2>
+    <p>O <strong>GeoMatch Gold</strong> é o plano pago do app. Ele oferece:</p>
+    <ul class="lg-list">
+      <li>interação ilimitada no mapa;</li>
+      <li>mensagens ilimitadas;</li>
+      <li>lista de quem curtiu você e de quem você curtiu;</li>
+      <li>modo oculto, para navegar sem aparecer no mapa;</li>
+      <li>opção de ocultar sua idade;</li>
+      <li>voltar a um perfil que você não curtiu;</li>
+      <li>uso sem anúncios;</li>
+      <li>badge Gold exclusivo.</li>
+    </ul>
+    <h3 class="lg-kicker">Preço</h3>
+    <p>O Gold é pago. Vale o preço exibido no momento da compra, na tela de pagamento ou na loja de aplicativos.</p>
+    <h3 class="lg-kicker">Compra pela loja (Google Play / App Store)</h3>
+    <p>A cobrança e a renovação automática são feitas pela loja. Para cancelar, use as configurações de assinaturas da loja. Depois do cancelamento, o Gold continua ativo até o fim do período que você já pagou.</p>
+    <h3 class="lg-kicker">Compra pelo site ou pelo app via Mercado Pago</h3>
+    <p>O pagamento é processado pelo Mercado Pago e libera o Gold pelo período informado na compra. Esse pagamento não se renova sozinho: quando o período termina, sua conta volta ao plano gratuito, a menos que você contrate de novo.</p>
+    <h3 class="lg-kicker">Outros itens pagos</h3>
+    <p>O app também pode oferecer compras avulsas, como créditos de mensagem, e Mimos, que são presentes virtuais enviados a outros usuários. O preço, a taxa de serviço e as regras de uso e de saque de cada item são mostrados no app antes da compra ou do saque.</p>
+  </section>
+
+  <section class="lg-card" id="reembolsos">
+    <h2 class="lg-h"><span><%= number.("reembolsos") %></span>Reembolsos</h2>
+    <p>Compras feitas pela Google Play ou pela App Store seguem a política de reembolso da loja onde a compra foi feita. O GeoMatch não processa reembolso direto dessas compras: peça à loja.</p>
+    <p>Para compras feitas pelo Mercado Pago, peça o reembolso pelo e-mail <%= mail_to support_email, nil, class: "lg-mail" %>. Respeitamos o direito de arrependimento do art. 49 do Código de Defesa do Consumidor, quando aplicável.</p>
+  </section>
+
+  <section class="lg-card" id="privacidade">
+    <h2 class="lg-h"><span><%= number.("privacidade") %></span>Privacidade e proteção de dados</h2>
+    <p>Tratamos seus dados pessoais conforme a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018). Isso vale também para os dados de localização e para os documentos e a selfie enviados na verificação de identidade.</p>
+    <p>A <%= link_to "Política de Privacidade", privacy_path, class: "lg-mail" %> explica quais dados coletamos, por que coletamos e com quem compartilhamos. Lá também estão os canais para você exercer seus direitos de titular: acesso, correção, eliminação, portabilidade e revogação do consentimento.</p>
+  </section>
+
+  <section class="lg-card" id="moderacao">
+    <h2 class="lg-h"><span><%= number.("moderacao") %></span>Moderação, suspensão e encerramento</h2>
+    <p>O GeoMatch pode advertir, suspender ou encerrar e banir contas que violem estes Termos, inclusive quando uma denúncia for confirmada. Em casos graves, isso pode acontecer sem aviso prévio.</p>
+    <p>Você pode excluir sua conta quando quiser:</p>
+    <ul class="lg-list">
+      <li><strong>No app:</strong> Perfil › Configurações › Encerrar conta.</li>
+      <li><strong>Pela web:</strong> na página <%= link_to "Exclusão de conta e dados", account_deletion_path, class: "lg-mail" %>.</li>
+    </ul>
+    <p>A exclusão é processada em até 30 dias. Alguns dados, como os de pagamento, podem ser mantidos pelo prazo exigido por lei.</p>
+  </section>
+
+  <section class="lg-card" id="protecao-infantil">
+    <h2 class="lg-h"><span><%= number.("protecao-infantil") %></span>Tolerância zero a abuso e exploração infantil</h2>
+    <p>O GeoMatch tem <strong>tolerância zero</strong> a material e a condutas de abuso e exploração sexual infantil (CSAM/CSAE), conforme os Padrões de Segurança Infantil (Child Safety Standards) do Google Play e a lei brasileira.</p>
+    <p>Qualquer conteúdo ou conta envolvida é removido imediatamente e banido, e o caso é denunciado às autoridades competentes e às plataformas responsáveis. Se você vir algo assim, denuncie pelo app ou escreva para <%= mail_to support_email, nil, class: "lg-mail" %>.</p>
+  </section>
+
+  <section class="lg-card" id="propriedade">
+    <h2 class="lg-h"><span><%= number.("propriedade") %></span>Propriedade intelectual</h2>
+    <p>A marca, o nome, o logotipo, o design, os textos e o código do GeoMatch pertencem à GeoMatch Tecnologia LTDA ou a seus licenciadores. É proibido copiá-los, reproduzi-los, distribuí-los ou usar a marca sem autorização por escrito.</p>
+  </section>
+
+  <section class="lg-card" id="responsabilidade">
+    <h2 class="lg-h"><span><%= number.("responsabilidade") %></span>Disponibilidade, alterações do serviço e responsabilidade</h2>
+    <p>O GeoMatch é oferecido "como está". O serviço pode passar por manutenção, e funcionalidades podem ser alteradas ou descontinuadas.</p>
+    <p>Dentro do que permite o Código de Defesa do Consumidor (Lei nº 8.078/1990), o GeoMatch não se responsabiliza:</p>
+    <ul class="lg-list">
+      <li>pela conduta de outros usuários;</li>
+      <li>por encontros presenciais;</li>
+      <li>por indisponibilidade temporária do serviço.</li>
+    </ul>
+    <p>Nada nestes Termos exclui ou limita os direitos que a lei garante a você como consumidor.</p>
+  </section>
+
+  <section class="lg-card" id="comerciante">
+    <h2 class="lg-h"><span><%= number.("comerciante") %></span>Declaração de comerciante (usuários do EEE e do Reino Unido)</h2>
+    <p>Comerciante (<em>trader</em>) responsável pelo app GeoMatch:</p>
+    <ul class="lg-list">
+      <li><strong>Razão social:</strong> GeoMatch Tecnologia LTDA</li>
+      <li><strong>CNPJ:</strong> 64.653.020/0001-44</li>
+      <li><strong>Site:</strong> <a class="lg-mail" href="https://geomatchbr.com/">https://geomatchbr.com/</a></li>
+      <li><strong>E-mail:</strong> <%= mail_to support_email, nil, class: "lg-mail" %></li>
+    </ul>
+    <p>A GeoMatch Tecnologia LTDA declara que é comerciante e se compromete a oferecer somente produtos e serviços que cumprem a legislação aplicável, incluindo a da União Europeia e a do Reino Unido.</p>
+  </section>
+
+  <section class="lg-card" id="alteracoes">
+    <h2 class="lg-h"><span><%= number.("alteracoes") %></span>Alterações destes Termos</h2>
+    <p>O GeoMatch pode atualizar estes Termos. Avisaremos as mudanças relevantes no app ou no site, e a data de atualização no topo desta página será alterada.</p>
+    <p>Se você continuar usando o GeoMatch depois de uma atualização, você estará aceitando os novos Termos.</p>
+  </section>
+
+  <section class="lg-card" id="lei">
+    <h2 class="lg-h"><span><%= number.("lei") %></span>Lei aplicável e foro</h2>
+    <p>Estes Termos são regidos pelas leis da República Federativa do Brasil, em especial:</p>
+    <ul class="lg-list">
+      <li>Código de Defesa do Consumidor (Lei nº 8.078/1990);</li>
+      <li>Marco Civil da Internet (Lei nº 12.965/2014);</li>
+      <li>Lei Geral de Proteção de Dados (Lei nº 13.709/2018).</li>
+    </ul>
+    <p>Fica eleito o foro da comarca de Itabuna (BA). Isso não tira seu direito, como consumidor, de propor ação no foro do seu domicílio.</p>
+  </section>
+
+  <section class="lg-card" id="contato">
+    <h2 class="lg-h"><span><%= number.("contato") %></span>Contato</h2>
+    <p>Dúvidas sobre estes Termos? Fale com a gente:</p>
+    <%= mail_to support_email, class: "lg-contact" do %>
+      <span class="lg-contact-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4 7l8 6 8-6"/></svg></span>
+      <span><strong>GeoMatch Suporte</strong><small><%= support_email %></small></span>
+    <% end %>
+    <p class="lg-operator">GeoMatch Tecnologia LTDA · CNPJ 64.653.020/0001-44 · <a class="lg-mail" href="https://geomatchbr.com/">geomatchbr.com</a></p>
+  </section>
+
+  <%= link_to "Entendi", back_path, class: "lg-done" %>
+</div>

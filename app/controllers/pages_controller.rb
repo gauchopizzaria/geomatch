@@ -8,7 +8,21 @@ class PagesController < ApplicationController
     @hide_layout_footer = true
   end
 
+  # Termos de Uso (/termos) — URL pública do Google Play Console: abre sem login
+  TERMS_URL = "https://geomatchbr.com/termos".freeze
+
   def terms
+    description = "Termos de Uso do app GeoMatch: regras de uso, conta, verificação de identidade, "                   "segurança, GeoMatch Gold, pagamentos, reembolsos e privacidade. "                   "GeoMatch Tecnologia LTDA, CNPJ 64.653.020/0001-44."
+    @seo_tags.merge!(
+      title:          "Termos de Uso — GeoMatch",
+      description:    description,
+      url:            TERMS_URL,
+      og_title:       "Termos de Uso — GeoMatch",
+      og_description: description,
+      og_type:        "website",
+      tw_title:       "Termos de Uso — GeoMatch",
+      tw_description: description
+    )
   end
 
   def privacy

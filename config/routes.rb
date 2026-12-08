@@ -22,7 +22,10 @@ Rails.application.routes.draw do
 
   # --- NOVAS ROTAS (Termos e Privacidade para o Cadastro) ---
   # Estas rotas apontam para o PagesController criado para o formulário
-  get 'termos-de-uso', to: 'pages#terms', as: 'terms'
+  # Termos de Uso: /termos é a URL informada no Google Play Console. Os endereços antigos
+  # redirecionam (301) para não existir conteúdo duplicado.
+  get 'termos', to: 'pages#terms', as: 'terms'
+  get 'termos-de-uso', to: redirect('/termos', status: 301)
   get 'politica-de-privacidade', to: 'pages#privacy', as: 'privacy'
   get '/suporte', to: 'pages#suporte', as: 'suporte'
   get '/instalar', to: 'pages#testflight_guide', as: 'testflight_guide'
@@ -39,7 +42,7 @@ Rails.application.routes.draw do
   get "/sitemap.xml", to: "sitemaps#index", format: :xml
 
   # Páginas estáticas existentes (Mantidas)
-  get "/terms",    to: "public#terms",   as: :terms_of_use
+  get "/terms",    to: redirect("/termos", status: 301) # antigo endereço dos Termos
   get "/privacy",  to: "public#privacy", as: :privacy_policy
   get "/profiles", to: "public#profiles", as: :public_profiles
   get "notifications/index"

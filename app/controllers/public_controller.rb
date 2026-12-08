@@ -3,10 +3,6 @@ class PublicController < ApplicationController
       redirect_to discover_3d_path if user_signed_in?
   end
 
-  def terms
-    # Renderiza os termos de uso
-  end
-
   def privacy
     # Renderiza a política de privacidade
   end
