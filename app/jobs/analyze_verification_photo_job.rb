@@ -24,7 +24,15 @@ class AnalyzeVerificationPhotoJob < ApplicationJob
 
     Rails.logger.info "[AnalyzeVerificationPhotoJob] User##{user_id} moderado: status=#{result[:status]} score=#{result[:score]}"
 
-    case result[:status]
+    status = result[:status]
+    # Central de administração: abaixo do limiar, vai para revisão manual
+    threshold = AppConfig.app(:kyc_ai_auto_approve_threshold).to_f
+    if status == :approved && result[:score].to_f < threshold
+      status = :manual_review
+      user.update_columns(ai_moderation_status: "manual_review")
+    end
+
+    case status
     when :approved
       user.update(verified: true)
       Rails.logger.info "[AnalyzeVerificationPhotoJob] User##{user_id} verificado automaticamente pela IA."

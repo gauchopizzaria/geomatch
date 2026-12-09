@@ -21,3 +21,25 @@ json.revenue do
   json.total_users     @revenue[:total_users]
   json.conversion_rate @revenue[:conversion_rate]
 end
+
+# Fila do Solid Queue (tarefas em segundo plano). Disponibilidade, p95 e erros dependem
+# de um monitor externo (Render/Sentry) e ficam vazios aqui.
+json.jobs do
+  begin
+    oldest = SolidQueue::ReadyExecution.minimum(:created_at)
+    json.queued     SolidQueue::ReadyExecution.count
+    json.failed_24h SolidQueue::FailedExecution.where(created_at: 24.hours.ago..).count
+    json.latency_s  oldest ? (Time.current - oldest).round(1) : 0
+  rescue StandardError
+    json.queued nil
+    json.failed_24h nil
+    json.latency_s nil
+  end
+end
+
+json.app do
+  json.uptime_pct nil
+  json.p95_ms     nil
+  json.errors_24h nil
+  json.version    ENV['RENDER_GIT_COMMIT'].to_s.first(7).presence
+end

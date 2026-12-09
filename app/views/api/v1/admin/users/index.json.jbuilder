@@ -29,4 +29,8 @@ json.users @users do |user|
   json.created_at   user.created_at.iso8601
   json.last_seen_at user.last_seen_at&.iso8601
   json.status       user.banned? ? 'banned' : 'active'
+  json.is_online    user.last_seen_at.present? && user.last_seen_at > 5.minutes.ago
+  json.gender       Api::V1::Admin::BaseController::GENDER_FROM_DB[user.gender.to_s.downcase.strip] || 'Não informado'
+  json.age          user.age
+  json.avatar_url   (user.has_real_avatar? ? user.avatar_url : nil rescue nil)
 end

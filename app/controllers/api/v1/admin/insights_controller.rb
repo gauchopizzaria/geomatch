@@ -33,22 +33,15 @@ module Api
 
         private
 
+        # Interesses = hobbies que as pessoas escolhem no perfil. (Antes vinha de
+        # political_interests — opinião política é dado sensível pela LGPD, art. 11, e
+        # não entra mais em relatório.) Só interesses com 50+ pessoas (k-anonimato).
         def compute_interests
-          result = ActiveRecord::Base.connection.execute(<<~SQL)
-            SELECT interest, COUNT(*) AS cnt
-            FROM users,
-                 jsonb_array_elements_text(
-                   CASE
-                     WHEN political_interests IS NULL                    THEN '[]'::jsonb
-                     WHEN jsonb_typeof(political_interests) = 'array'   THEN political_interests
-                     ELSE '[]'::jsonb
-                   END
-                 ) AS interest
-            GROUP BY interest
-            ORDER BY cnt DESC
-            LIMIT 15
-          SQL
-          result.map { |r| [r['interest'], r['cnt'].to_i] }.to_h
+          counts = Hash.new(0)
+          User.where.not(hobbies: [ nil, "" ]).pluck(:hobbies).each do |text|
+            text.split(",").map { |hobby| hobby.strip.capitalize }.reject(&:blank?).uniq.each { |hobby| counts[hobby] += 1 }
+          end
+          counts.select { |_hobby, total| total >= MarketReport::MIN_GROUP_SIZE }.sort_by { |_, total| -total }.first(15).to_h
         end
 
         def compute_age_ranges

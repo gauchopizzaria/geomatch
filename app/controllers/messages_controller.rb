@@ -128,6 +128,10 @@ class MessagesController < ApplicationController
     fields = ActionController::Parameters.new unless fields.is_a?(ActionController::Parameters)
 
     if fields[:audio].present?
+      unless AppConfig.app(:voice_messages_enabled) == true
+        message.errors.add(:base, "Mensagens de voz estão desligadas no momento.")
+        return false
+      end
       message.attach_voice(fields[:audio], duration: fields[:audio_duration], peaks: fields[:audio_peaks])
     elsif fields[:photo].present?
       message.attach_picture(fields[:photo], width: fields[:photo_width], height: fields[:photo_height])

@@ -8,7 +8,7 @@
 <% end %>
 
 <%
-  album        = @user.album_photos.to_a.first(User::ALBUM_PHOTOS_LIMIT)
+  album        = @user.album_photos.to_a.first(User.album_photos_limit)
   photos_count = album.size + (@user.has_real_avatar? ? 1 : 0)
   verification = profile_verification_state(@user)
   hobbies      = @user.hobbies_list
@@ -19,7 +19,7 @@
 <%# photo-crop: escolher uma foto abre o ajuste (users/_photo_crop_modal) antes de enviar %>
 <div class="pe-page" data-controller="photo-crop"
      data-photo-crop-avatar-url-value="<%= apply_crop_profile_path %>"
-     data-photo-crop-free-slots-value="<%= User::ALBUM_PHOTOS_LIMIT - album.size %>">
+     data-photo-crop-free-slots-value="<%= User.album_photos_limit - album.size %>">
 
   <%# Upload da foto principal — fora do form principal para evitar nesting inválido.
       turbo: false garante envio multipart nativo sem interferência do Turbo. %>
@@ -90,7 +90,7 @@
           </div>
         <% end %>
 
-        <% (User::ALBUM_PHOTOS_LIMIT - album.size).times do %>
+        <% (User.album_photos_limit - album.size).times do %>
           <label class="pe-photo pe-photo--add" for="user_album_photos" aria-label="Adicionar fotos">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           </label>

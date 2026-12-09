@@ -31,6 +31,9 @@ class WalletsController < ApplicationController
   # POST /wallet/withdraw
   # Params: amount_cents (obrigatório); pix_key/pix_key_type (opcionais — usa o
   # que estiver salvo na carteira se omitidos, ver #update_pix_key).
+  # Carteira desligada na Central de administração: sem depósito nem saque novos
+  before_action :require_wallet_enabled!, only: %i[withdraw deposit]
+
   def withdraw
     # ProcessWithdrawalJob só entra em cena quando um admin aprovar a solicitação
     # (ver WithdrawalService.approve!) — aqui ela nasce "pending", aguardando revisão.
@@ -51,7 +54,8 @@ class WalletsController < ApplicationController
   rescue WithdrawalService::MinimumAmountError,
          WithdrawalService::RateLimitedError,
          WithdrawalService::InsufficientBalanceError,
-         WithdrawalService::MissingPixKeyError => e
+         WithdrawalService::MissingPixKeyError,
+         WithdrawalService::IdentityRequiredError => e
     render json: { error: e.message }, status: :unprocessable_entity
   end
 
@@ -132,6 +136,12 @@ class WalletsController < ApplicationController
   end
 
   private
+
+  def require_wallet_enabled!
+    return if AppConfig.app(:wallet_enabled) == true
+
+    render json: { error: "A carteira está em manutenção. Tente de novo mais tarde." }, status: :service_unavailable
+  end
 
   def set_wallet
     @wallet = mobile_current_user.wallet || mobile_current_user.create_wallet!

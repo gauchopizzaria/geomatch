@@ -223,7 +223,8 @@ Rails.application.routes.draw do
   # 8. PAINEL ADMIN WEB (Devise auth + admin? check)
   # =================================================================
   namespace :admin do
-    root to: 'settings#index'
+    # /admin abre a Central (public/admin/index.html); as telas Rails continuam em /admin/...
+    root to: redirect('/admin/index.html')
     resources :settings, only: [:index, :edit, :update]
     resources :blog_posts, only: [:index, :new, :create, :edit, :update, :destroy]
     resources :coupons
@@ -260,6 +261,9 @@ Rails.application.routes.draw do
   get    "/assinatura/retorno", to: "subscriptions#callback", as: :subscription_callback
   delete "/assinatura",         to: "subscriptions#destroy"
 
+  # Central de Segurança: conta o uso (compartilhar local / Modo Pânico) para a tela Segurança do admin
+  post "/safety_events", to: "safety_events#create", as: :safety_events
+
   # Folha "Novidade" (aviso em massa do admin) fechada: não aparece de novo
   post "/novidades/:id/visto", to: "announcement_views#create", as: :announcement_seen
 
@@ -288,9 +292,9 @@ Rails.application.routes.draw do
         get :insights,    to: 'insights#show'
         get :bi_export,   to: 'bi_export#show'
         get :engagement,             to: 'engagement#show'
-        get :political_intelligence, to: 'political_intelligence#show'
+        # "Inteligência Política" removida: opinião política é dado pessoal sensível (LGPD, art. 11)
 
-        resources :users, only: [:index] do
+        resources :users, only: [:index, :show] do
           member do
             patch :ban
             patch :update_subscription
@@ -298,6 +302,49 @@ Rails.application.routes.draw do
         end
 
         resources :logs, only: [:index]
+
+        # ── Central de administração (public/admin/index.html, fonte em admin_central/) ──
+        get :activity,         to: 'activity#index'
+        get :funnel,           to: 'funnel#show'
+        get :feature_adoption, to: 'feature_adoption#show'
+        get :cities,           to: 'cities#index'
+        get :revenue,          to: 'revenue#show'
+        get :market_report,    to: 'market_report#show'
+        get   :app_settings,   to: 'app_settings#show'
+        patch :app_settings,   to: 'app_settings#update'
+        resources :team, only: [:index, :create]
+
+        scope :mimos, controller: :mimos, as: :mimos do
+          get    :catalog
+          get    :analytics
+          get    :transactions
+          post   'transactions/:id/refund', action: :refund, as: :refund
+          post   :items,          action: :create_item
+          patch  'items/:id',     action: :update_item, as: :item
+          delete 'items/:id',     action: :destroy_item
+          post   :categories,     action: :create_category
+          patch  'categories/:id', action: :update_category, as: :category
+          patch  :reorder
+          post   :bulk_price
+          patch  :settings,       action: :update_settings
+        end
+
+        get :wallet_summary, path: 'wallet/summary', to: 'wallet#summary'
+        get :wallet_ledger,  path: 'wallet/ledger',  to: 'wallet#ledger'
+        resources :payouts, only: [:index] do
+          member do
+            patch :approve
+            patch :reject
+            patch :mark_paid
+          end
+        end
+
+        resources :stories, only: [:index, :destroy]
+        get   :safety, to: 'safety#show'
+        patch 'safety/panic/:id/follow_up', to: 'safety#follow_up', as: :safety_follow_up
+        resources :prompts, only: [:index, :create, :update]
+        get  'broadcasts/estimate', to: 'broadcasts#estimate', as: :broadcasts_estimate
+        resources :broadcasts, only: [:index, :create]
 
         resources :reports, only: [:index] do
           member do

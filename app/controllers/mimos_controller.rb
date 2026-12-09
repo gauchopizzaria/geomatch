@@ -15,11 +15,11 @@ class MimosController < ApplicationController
 
   # GET /mimo_items/catalog
   def catalog
-    items = MimoItem.active.ordered
+    items = MimoItem.active.unarchived.ordered
 
     render json: {
       items: items.map { |item| catalog_item_json(item) },
-      categories: MimoItem::CATEGORIES
+      categories: MimoItem.categories
     }
   end
 

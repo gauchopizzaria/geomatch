@@ -31,6 +31,7 @@ class MimoWalletPaymentService
   end
 
   def call
+    MimoRules.check_send!(sender: sender, price_cents: selection.price_cents)
     validate!
 
     ActiveRecord::Base.transaction do

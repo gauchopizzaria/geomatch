@@ -28,8 +28,11 @@ class MimoRefundService
     raise InvalidStateError, "só é possível estornar um Mimo com status completed" unless mimo_transaction.may_refund?
 
     refund_at_mercado_pago!
-    reverse_wallet_credit!
-    mimo_transaction.refund!
+    ActiveRecord::Base.transaction do
+      reverse_wallet_credit!
+      credit_sender_wallet!
+      mimo_transaction.refund!
+    end
     mimo_transaction
   rescue ConfigurationError, ProviderError => e
     Rails.logger.error "[MimoRefundService] Falha ao estornar mimo_transaction=#{mimo_transaction.id}: #{e.class}: #{e.message}"
@@ -72,10 +75,22 @@ class MimoRefundService
     raise ProviderError, "Falha ao chamar o estorno no Mercado Pago: #{e.message}"
   end
 
+  # Mimo pago com o saldo da carteira (sem Payment do Mercado Pago): não há estorno
+  # externo — o valor volta para o saldo de quem enviou.
+  def credit_sender_wallet!
+    return if payment.present?
+
+    wallet = mimo_transaction.sender.wallet || mimo_transaction.sender.create_wallet!
+    wallet.with_lock do
+      wallet.update!(balance_cents: wallet.balance_cents + mimo_transaction.price_cents)
+    end
+  end
+
   # Debita da carteira o que for possível (nunca deixa o saldo negativo); o que
   # não puder ser recuperado (já sacado/gasto) vira um WalletReconciliation.
   def reverse_wallet_credit!
-    wallet = mimo_transaction.receiver.wallet
+    # Convite por celular ainda não resgatado: ninguém recebeu crédito na carteira
+    wallet = mimo_transaction.receiver&.wallet
     return unless wallet
 
     ActiveRecord::Base.transaction do

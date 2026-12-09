@@ -8,11 +8,16 @@ class WithdrawalService
   class RateLimitedError         < StandardError; end
   class InvalidStateError        < StandardError; end
   class MissingPixKeyError       < StandardError; end
+  class IdentityRequiredError    < StandardError; end
 
   # Regras da tela "Como funcionam os Mimos?": saque a partir de R$ 300, via Pix, para
   # uma chave no próprio CPF; mimo recebido só pode ser sacado 2 dias depois
   # (UserWallet::RECEIVED_MIMO_HOLD).
-  MINIMUM_AMOUNT_CENTS = 30_000 # R$ 300,00
+  MINIMUM_AMOUNT_CENTS = 30_000 # R$ 300,00 — padrão (a Central pode mudar: AppConfig)
+
+  def self.minimum_amount_cents
+    AppConfig.mimo(:min_withdrawal_cents).to_i
+  end
   COOLDOWN             = 24.hours
 
   # pix_key/pix_key_type são opcionais aqui: se omitidos, usa o que estiver
@@ -81,6 +86,7 @@ class WithdrawalService
   end
 
   def request!
+    validate_identity!
     validate_minimum!
     validate_rate_limit!
 
@@ -148,9 +154,17 @@ class WithdrawalService
     end
   end
 
+  # Central de administração: "exigir verificação de identidade para sacar"
+  def validate_identity!
+    return unless AppConfig.mimo(:kyc_required_to_withdraw) == true
+    return if user.verified?
+
+    raise IdentityRequiredError, "verifique sua identidade (documento e selfie) antes de sacar"
+  end
+
   def validate_minimum!
-    if amount_cents < MINIMUM_AMOUNT_CENTS
-      raise MinimumAmountError, "o valor mínimo para saque é #{Money.new(MINIMUM_AMOUNT_CENTS, 'BRL').format}"
+    if amount_cents < self.class.minimum_amount_cents
+      raise MinimumAmountError, "o valor mínimo para saque é #{Money.new(self.class.minimum_amount_cents, 'BRL').format}"
     end
   end
 

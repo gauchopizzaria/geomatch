@@ -386,7 +386,7 @@ class UsersController < ApplicationController
     # 3. Fotos novas, até completar as 6 posições (a principal + 5 no álbum)
     new_photos = Array(params[:user][:album_photos]).compact_blank
     if new_photos.any?
-      free_slots = User::ALBUM_PHOTOS_LIMIT - @user.album_photos.count
+      free_slots = User.album_photos_limit - @user.album_photos.count
       @user.album_photos.attach(new_photos.first(free_slots)) if free_slots.positive?
       flash[:alert] = "Você pode ter até 6 fotos. Remova uma para adicionar outra." if new_photos.size > free_slots
     end

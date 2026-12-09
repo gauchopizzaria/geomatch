@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -108,6 +108,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_110000) do
     t.integer "push_failed_count", default: 0, null: false
     t.integer "push_recipients_count", default: 0, null: false
     t.integer "recipients_count", default: 0, null: false
+    t.datetime "scheduled_at"
+    t.jsonb "segment", default: {}, null: false
     t.boolean "send_push", default: true, null: false
     t.datetime "sent_at"
     t.bigint "sent_by_id"
@@ -117,6 +119,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_110000) do
     t.datetime "updated_at", null: false
     t.index ["sent_at"], name: "index_announcements_on_sent_at"
     t.index ["sent_by_id"], name: "index_announcements_on_sent_by_id"
+  end
+
+  create_table "app_configs", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "key", null: false
+    t.datetime "updated_at", null: false
+    t.jsonb "value", default: {}, null: false
+    t.index ["key"], name: "index_app_configs_on_key", unique: true
   end
 
   create_table "blocks", force: :cascade do |t|
@@ -237,9 +247,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_110000) do
 
   create_table "mimo_items", force: :cascade do |t|
     t.boolean "active", default: true, null: false
+    t.datetime "archived_at"
     t.string "category"
     t.datetime "created_at", null: false
     t.text "description"
+    t.boolean "featured", default: false, null: false
     t.string "icon"
     t.string "name", null: false
     t.integer "position", default: 0, null: false
@@ -360,6 +372,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_110000) do
     t.index ["user_id"], name: "index_profile_prompts_on_user_id"
   end
 
+  create_table "profile_questions", force: :cascade do |t|
+    t.boolean "active", default: true, null: false
+    t.string "category", default: "Personalidade", null: false
+    t.datetime "created_at", null: false
+    t.boolean "gold_only", default: false, null: false
+    t.string "key", null: false
+    t.integer "position", default: 0, null: false
+    t.string "text", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_profile_questions_on_key", unique: true
+  end
+
   create_table "profiles", force: :cascade do |t|
     t.integer "age"
     t.text "bio"
@@ -409,6 +433,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_110000) do
     t.index ["reported_user_id"], name: "index_reports_on_reported_user_id"
     t.index ["reporter_id"], name: "index_reports_on_reporter_id"
     t.index ["resolved_at"], name: "index_reports_on_resolved_at"
+  end
+
+  create_table "safety_events", force: :cascade do |t|
+    t.string "city"
+    t.datetime "created_at", null: false
+    t.datetime "followed_up_at"
+    t.bigint "followed_up_by_id"
+    t.boolean "had_location", default: false, null: false
+    t.string "kind", null: false
+    t.bigint "user_id", null: false
+    t.index ["followed_up_by_id"], name: "index_safety_events_on_followed_up_by_id"
+    t.index ["kind", "created_at"], name: "index_safety_events_on_kind_and_created_at"
+    t.index ["user_id"], name: "index_safety_events_on_user_id"
   end
 
   create_table "settings", force: :cascade do |t|
@@ -781,6 +818,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_110000) do
   add_foreign_key "reactions", "messages"
   add_foreign_key "reactions", "users"
   add_foreign_key "reports", "users", column: "reporter_id"
+  add_foreign_key "safety_events", "users", column: "followed_up_by_id", on_delete: :nullify
+  add_foreign_key "safety_events", "users", on_delete: :cascade
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_failed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

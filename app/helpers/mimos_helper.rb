@@ -28,7 +28,8 @@ module MimosHelper
   # Regras da tela "Como funcionam os Mimos?" — lidas das constantes que o sistema aplica,
   # para o texto nunca dizer uma coisa e a regra fazer outra
   def mimo_fee_percent
-    "#{(MimoFeeCalculator::SERVICE_FEE_RATE * 100).to_i}%"
+    rate = MimoFeeCalculator.service_fee_rate * 100
+    "#{rate.frac.zero? ? rate.to_i : rate.round(2).to_s('F').tr('.', ',')}%"
   end
 
   def mimo_hold_days
@@ -36,6 +37,6 @@ module MimosHelper
   end
 
   def mimo_withdraw_minimum
-    mimo_money(WithdrawalService::MINIMUM_AMOUNT_CENTS).sub(",00", "")
+    mimo_money(WithdrawalService.minimum_amount_cents).sub(",00", "")
   end
 end

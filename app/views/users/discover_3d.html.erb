@@ -42,7 +42,7 @@
   <div class="radar-control-floating">
     <span class="radar-value"><strong id="range-value-text">150</strong>m</span>
     <div class="slider-track-container">
-      <input type="range" id="radar-range" min="1" max="300" value="150" step="1"
+      <input type="range" id="radar-range" min="1" max="<%= AppConfig.app(:map_radius_m).to_i %>" value="<%= [ 150, AppConfig.app(:map_radius_m).to_i ].min %>" step="1"
              class="range-slider-custom" aria-label="Raio da busca em metros">
     </div>
   </div>

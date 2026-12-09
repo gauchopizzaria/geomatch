@@ -43,6 +43,7 @@ class MimoPaymentService
   end
 
   def call
+    MimoRules.check_send!(sender: sender, price_cents: selection.price_cents, phone_gift: receiver.nil? && receiver_phone.present?)
     validate_recipients!
     create_records!
     create_mp_preference!

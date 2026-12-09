@@ -16,6 +16,7 @@ class MimoThanksController < ApplicationController
     sender = mimo.sender
     text   = params[:message].to_s.strip
 
+    return refuse("O agradecimento de mimos está desligado no momento.") unless AppConfig.mimo(:thanks_enabled) == true
     return refuse("Você já agradeceu este mimo.") if mimo.thanked?
     return refuse("Escreva uma mensagem de agradecimento.") if text.empty?
     return refuse("A mensagem pode ter até #{MESSAGE_MAX} caracteres.") if text.length > MESSAGE_MAX

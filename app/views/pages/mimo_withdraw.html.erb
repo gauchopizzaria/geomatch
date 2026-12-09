@@ -6,7 +6,7 @@
     no CPF, e mimo recebido nos últimos 2 dias ainda não entra no "Disponível". %>
 <% available_cents = @wallet ? @wallet.withdrawable_cents : 0 %>
 <% on_hold_cents   = @wallet ? @wallet.on_hold_cents : 0 %>
-<% minimum_cents   = WithdrawalService::MINIMUM_AMOUNT_CENTS %>
+<% minimum_cents   = WithdrawalService.minimum_amount_cents %>
 <% key_types = [ [ "cpf", "CPF", "000.000.000-00", "numeric" ] ] %>
 <% key_type = "cpf" %>
 <% current  = key_types.first %>

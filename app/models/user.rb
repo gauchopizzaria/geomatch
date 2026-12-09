@@ -94,7 +94,11 @@ class User < ApplicationRecord
   has_many :album_photos_blobs, through: :album_photos_attachments, class_name: "ActiveStorage::Blob", source: :blob
 
   # Editar Perfil tem 6 posições: a foto principal (avatar) + 5 no álbum
-  ALBUM_PHOTOS_LIMIT = 5
+  ALBUM_PHOTOS_LIMIT = 5 # padrão; em vigor: User.album_photos_limit (Central: fotos no perfil − a principal)
+
+  def self.album_photos_limit
+    [ AppConfig.app(:max_photos).to_i - 1, 1 ].max
+  end
   HOBBIES_LIMIT      = 8
 
   # Enum de escolaridade (coluna integer no banco)
@@ -239,7 +243,7 @@ class User < ApplicationRecord
 
     # --- REGRA 3: Free tem limite diário de 3 ---
     if plan.name == 'Free'
-      limit = 3
+      limit = AppConfig.app(:free_messages_per_day).to_i # Central de administração (padrão 3)
 
       if last_message_reset_at.nil? || Time.current > (last_message_reset_at + 24.hours)
         reset_messages_counter!

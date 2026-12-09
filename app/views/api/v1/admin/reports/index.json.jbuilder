@@ -2,6 +2,7 @@ json.stats do
   json.pending  @stats[:pending]
   json.resolved @stats[:resolved]
   json.banned   @stats[:banned]
+  json.median_response_hours @stats[:median_response_hours]
 end
 
 json.by_category @by_category
@@ -35,7 +36,16 @@ json.reports @reports do |r|
       json.id   reported.id
       json.name reported.display_name
     end
+    json.reported do
+      json.id            reported.id
+      json.name          reported.display_name
+      json.email         reported.email
+      json.banned        reported.banned?
+      json.reports_count @reports_against[reported.id].to_i
+    end
   else
     json.reported_user nil
+    json.reported nil
   end
+  json.photos r.photos.attached? ? r.photos.count : 0
 end

@@ -17,8 +17,8 @@
      data-mimo-custom-receiver-id-value="<%= @receiver&.id %>"
      data-mimo-custom-balance-value="<%= @balance %>"
      data-mimo-custom-done-url-value="<%= @done_path %>"
-     data-mimo-custom-min-value="<%= MimoSelection::CUSTOM_MIN_CENTS %>"
-     data-mimo-custom-max-value="<%= MimoSelection::CUSTOM_MAX_CENTS %>">
+     data-mimo-custom-min-value="<%= MimoSelection.custom_min_cents %>"
+     data-mimo-custom-max-value="<%= MimoSelection.custom_max_cents %>">
 
   <header class="ms-top">
     <%= link_to @back_path, class: "ms-back", aria: { label: "Voltar" } do %>
@@ -73,7 +73,7 @@
     <% end %>
   </div>
   <p class="ms-field-hint" data-mimo-custom-target="range">
-    De <%= mimo_money(MimoSelection::CUSTOM_MIN_CENTS) %> a <%= mimo_money(MimoSelection::CUSTOM_MAX_CENTS) %> · seu saldo: <%= mimo_money(@balance) %>
+    De <%= mimo_money(MimoSelection.custom_min_cents) %> a <%= mimo_money(MimoSelection.custom_max_cents) %> · seu saldo: <%= mimo_money(@balance) %>
   </p>
 
   <label class="ms-field-label" for="ms-custom-note">Recadinho <span>(opcional)</span></label>

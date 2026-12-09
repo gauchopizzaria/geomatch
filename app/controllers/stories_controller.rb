@@ -16,7 +16,7 @@ class StoriesController < ApplicationController
       # 2. Buscar stories próximos (ex: 50 km)
       # Excluir stories muito antigos (ex: 24 horas)
       @stories = Story.nearby(current_lat, current_lng, 50)
-                      .where('created_at >= ?', 24.hours.ago)
+                      .where('created_at >= ?', AppConfig.app(:stories_hours).to_i.hours.ago) # duração: Central
                       .includes(:user)
                       .distinct
                       .order(created_at: :desc)
@@ -33,6 +33,11 @@ class StoriesController < ApplicationController
   # POST /stories
   # Cria um novo story
   def create
+    # Stories desligados na Central de administração
+    unless AppConfig.app(:stories_enabled) == true
+      return render json: { error: 'Stories estão desligados no momento.' }, status: :forbidden
+    end
+
     # 1. Criar o story associado ao usuário logado
     @story = current_user.stories.new(story_params)
 

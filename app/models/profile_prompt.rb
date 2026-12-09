@@ -66,7 +66,8 @@ class ProfilePrompt < ApplicationRecord
 
   belongs_to :user
 
-  validates :question_key, inclusion: { in: QUESTIONS.keys }, uniqueness: { scope: :user_id }
+  # Perguntas fixas + as criadas na Central (ProfileQuestion)
+  validates :question_key, inclusion: { in: ->(_) { ProfilePrompt.question_keys } }, uniqueness: { scope: :user_id }
   validates :answer, presence: true, length: { maximum: ANSWER_MAX }
 
   default_scope { order(:position, :id) }
@@ -78,8 +79,18 @@ class ProfilePrompt < ApplicationRecord
     false
   end
 
+  # Todas as chaves válidas (inclusive perguntas desativadas: respostas antigas continuam)
+  def self.question_keys
+    ProfileQuestion.catalog.map { |question| question[:key] }
+  end
+
+  # Texto atual da pergunta (o da Central, se mudaram; senão o da lista fixa)
+  def self.template_for(key)
+    ProfileQuestion.catalog.find { |question| question[:key] == key.to_s }&.dig(:text)
+  end
+
   def self.question_text(key, city = nil)
-    template = QUESTIONS[key.to_s]
+    template = template_for(key)
     return nil unless template
     return NO_CITY.fetch(key.to_s, template) if template.include?("%{city}") && city.blank?
 
@@ -87,8 +98,15 @@ class ProfilePrompt < ApplicationRecord
   end
 
   # Opções do select do Editar perfil, com a cidade de quem edita
+  # Só as perguntas ativas; as "só Gold" aparecem para quem pode responder prompts (Gold)
   def self.options_for(user)
-    QUESTIONS.keys.map { |key| [ question_text(key, user.city), key ] }
+    gold = user.respond_to?(:can_reply_prompts?) && user.can_reply_prompts?
+    ProfileQuestion.catalog.filter_map do |question|
+      next unless question[:active]
+      next if question[:gold_only] && !gold
+
+      [ question_text(question[:key], user.city), question[:key] ]
+    end
   end
 
   # Salva as perguntas vindas do Editar perfil: [{ key:, answer: }, …] — ignora vazias,
@@ -98,7 +116,7 @@ class ProfilePrompt < ApplicationRecord
       row = row.to_h.with_indifferent_access
       key = row[:key].to_s
       answer = row[:answer].to_s.squish
-      next if QUESTIONS.exclude?(key) || answer.blank?
+      next if question_keys.exclude?(key) || answer.blank?
 
       { key: key, answer: answer.first(ANSWER_MAX) }
     end

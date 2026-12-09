@@ -12,8 +12,18 @@
 # Isolado para que a fórmula de taxas possa ser testada e ajustada num único
 # lugar, sem tocar em MimoPaymentService ou nos models.
 class MimoFeeCalculator
-  SERVICE_FEE_RATE = BigDecimal("0.12")   # 12% — o que a tela informa
+  SERVICE_FEE_RATE = BigDecimal("0.12")   # 12% — padrão (a Central pode mudar: AppConfig)
   MP_FEE_RATE      = BigDecimal("0.0499") # 4,99% — custo de processamento do Mercado Pago
+
+  # Taxas em vigor: as da Central de administração (AppConfig "mimo_settings", em pontos
+  # base) ou, sem nada gravado, as constantes acima
+  def self.service_fee_rate
+    BigDecimal(AppConfig.mimo(:service_fee_bp).to_s) / 10_000
+  end
+
+  def self.mp_fee_rate
+    BigDecimal(AppConfig.mimo(:gateway_fee_bp).to_s) / 10_000
+  end
 
   Breakdown = Struct.new(
     :gross_cents, :mp_fee_cents, :platform_fee_cents, :receiver_value_cents,
@@ -37,10 +47,10 @@ class MimoFeeCalculator
   def call
     raise ArgumentError, "gross_cents deve ser positivo" unless @gross_cents.positive?
 
-    service_fee  = round_cents(@gross_cents * SERVICE_FEE_RATE)
+    service_fee  = round_cents(@gross_cents * self.class.service_fee_rate)
     # Pagamento com saldo interno da carteira não passa pelo Mercado Pago —
     # não há taxa de processamento de cartão/Pix (ver MimoWalletPaymentService).
-    mp_fee       = @apply_mp_fee ? [ round_cents(@gross_cents * MP_FEE_RATE), service_fee ].min : 0
+    mp_fee       = @apply_mp_fee ? [ round_cents(@gross_cents * self.class.mp_fee_rate), service_fee ].min : 0
     platform_fee = service_fee - mp_fee
 
     Breakdown.new(

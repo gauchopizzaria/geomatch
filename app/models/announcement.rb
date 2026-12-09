@@ -18,7 +18,11 @@ class Announcement < ApplicationRecord
   # passou muito tempo sem abrir o app.
   SHOW_IN_APP_FOR = 30.days
 
-  STATUSES = %w[sending sent].freeze
+  STATUSES = %w[scheduled sending sent].freeze
+  # Segmento da tela "Comunicação" da Central: { city, plan, gender, inactive_days }
+  SEGMENT_KEYS = %w[city plan gender inactive_days].freeze
+  GENDER_DB = { "male" => %w[Homem homem Masculino], "female" => %w[Mulher mulher Feminino],
+                "non_binary" => [ "Não Binário", "Não binário", "não binário" ] }.freeze
 
   belongs_to :sent_by, class_name: "User", optional: true
   has_many :views, class_name: "AnnouncementView", dependent: :delete_all
@@ -47,6 +51,31 @@ class Announcement < ApplicationRecord
             .or(audience.where.not(fcm_token: [ nil, "" ]))
   end
 
+  # Contas deste aviso: todas (sem segmento) ou só as do segmento
+  def audience_scope
+    scope = self.class.audience
+    filters = (segment || {}).to_h.stringify_keys.slice(*SEGMENT_KEYS).compact_blank
+    scope = scope.where(city: filters["city"]) if filters["city"]
+    scope = scope.joins(:plan).where(plans: { name: filters["plan"] }) if filters["plan"]
+    scope = scope.where(gender: GENDER_DB.fetch(filters["gender"], [ filters["gender"] ])) if filters["gender"]
+    if filters["inactive_days"].to_i.positive?
+      scope = scope.where("users.last_seen_at IS NULL OR users.last_seen_at < ?", filters["inactive_days"].to_i.days.ago)
+    end
+    scope
+  end
+
+  def push_audience_scope
+    self.class.push_audience.where(id: audience_scope.select(:id))
+  end
+
+  def segmented?
+    (segment || {}).to_h.stringify_keys.slice(*SEGMENT_KEYS).compact_blank.any?
+  end
+
+  def scheduled?
+    status == "scheduled"
+  end
+
   # O aviso mais recente que esta pessoa ainda não viu (folha "Novidade" do layout)
   def self.pending_for(user)
     return nil unless user
@@ -55,11 +84,11 @@ class Announcement < ApplicationRecord
     return nil unless table_exists?
 
     since = [ user.created_at, SHOW_IN_APP_FOR.ago ].compact.max
-    where(show_in_app: true)
+    where(show_in_app: true).where.not(status: "scheduled")
       .where("sent_at >= ?", since)
       .where.not(id: AnnouncementView.where(user_id: user.id).select(:announcement_id))
-      .order(sent_at: :desc)
-      .first
+      .order(sent_at: :desc).limit(10)
+      .find { |announcement| !announcement.segmented? || announcement.audience_scope.exists?(user.id) }
   end
 
   def sending? = status == "sending"

@@ -6,6 +6,17 @@ module Api
       # Controller para gestão de planos de assinatura (SaaS)
       # Herda autenticação JWT e verificação de admin de BaseController
       class PlansController < Api::V1::Admin::BaseController
+        # recurso na Central => chave em plans.features que o app consulta
+        FEATURE_KEYS = {
+          "unlimited_map"      => "likes_right_unlimited",
+          "see_who_liked"      => "see_who_liked_me",
+          "see_my_likes"       => "see_who_i_liked",
+          "unlimited_messages" => "unlimited_messages",
+          "hide_age"           => "hide_age",
+          "explore_cities"     => "search_by_distance",
+          "rewind"             => "rewind_profile"
+        }.freeze
+
         before_action :set_plan, only: [:show, :update, :destroy]
 
         # GET /api/v1/admin/plans
@@ -38,9 +49,11 @@ module Api
         # POST /api/v1/admin/plans
         # Cria um novo plano de assinatura
         def create
-          @plan = Plan.new(plan_params)
+          @plan = Plan.new(plan_params.except(:features))
+          @plan.features = merged_features({})
 
           if @plan.save
+            audit!('plan_created', @plan, name: @plan.name, price_cents: @plan.price_cents)
             render json: {
               message: 'Plano criado com sucesso.',
               plan: serialize_plan(@plan)
@@ -59,7 +72,11 @@ module Api
         # PATCH/PUT /api/v1/admin/plans/:id
         # Atualiza um plano existente
         def update
-          if @plan.update(plan_params)
+          attrs = plan_params.except(:features)
+          attrs[:features] = merged_features(@plan.features) if params.dig(:plan, :features) || params.dig(:plan, :has_incognito) != nil
+          old_price = @plan.price_cents
+          if @plan.update(attrs)
+            audit!('plan_updated', @plan, name: @plan.name, price_from: old_price, price_to: @plan.price_cents)
             render json: {
               message: 'Plano atualizado com sucesso.',
               plan: serialize_plan(@plan)
@@ -77,6 +94,7 @@ module Api
         # Isso preserva assinaturas antigas que referenciam este plano
         def destroy
           if @plan.update(active: false)
+            audit!('plan_deactivated', @plan, name: @plan.name)
             render json: {
               message: 'Plano desativado com sucesso. Assinaturas existentes permanecem válidas.',
               plan: serialize_plan(@plan)
@@ -90,6 +108,29 @@ module Api
         end
 
         private
+
+        # features como a Central entende (unlimited_map, see_who_liked…)
+        def central_features(plan)
+          flags = (plan.features || {}).stringify_keys
+          FEATURE_KEYS.to_h { |central, app| [ central, central == "hide_age" ? plan.allows_hide_age? : flags[app] == true ] }
+        end
+
+        # Junta o que veio da Central às features atuais do plano, nas chaves do app.
+        # Modo oculto: a coluna has_incognito e a chave allow_invisible andam juntas.
+        def merged_features(current)
+          flags = (current || {}).stringify_keys
+          incoming = params.dig(:plan, :features)
+          incoming = incoming.respond_to?(:to_unsafe_h) ? incoming.to_unsafe_h : incoming.to_h
+          incoming.each do |key, value|
+            app_key = FEATURE_KEYS[key.to_s] || key.to_s
+            next if %w[has_incognito has_boost].include?(app_key)
+
+            flags[app_key] = ActiveModel::Type::Boolean.new.cast(value) == true
+          end
+          incognito = params.dig(:plan, :has_incognito)
+          flags["allow_invisible"] = ActiveModel::Type::Boolean.new.cast(incognito) == true unless incognito.nil?
+          flags
+        end
 
         def set_plan
           @plan = Plan.find(params[:id])
@@ -134,14 +175,15 @@ module Api
             has_incognito: !!plan['has_incognito'],
             active: plan.active == true,
             is_recommended: plan.is_recommended == true,
-            features: plan.features,
+            features: central_features(plan),
+            app_features: plan.features,
             created_at: plan.created_at,
             updated_at: plan.updated_at
           }
 
           # Sempre incluir contagem de assinaturas ativas para o dashboard
           # Usuários com plan_id preenchido têm plano ativo
-          base[:active_subscriptions] = plan.users.where.not(plan_id: nil).count
+          base[:active_subscriptions] = plan.price_cents.to_i.positive? ? plan.users.where("premium_until > ?", Time.current).count : plan.users.count
           
           if detailed
             base.merge!(

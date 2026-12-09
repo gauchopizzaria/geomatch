@@ -11,15 +11,31 @@ class AnnouncementDeliveryJob < ApplicationJob
 
   def perform(announcement_id)
     announcement = Announcement.find_by(id: announcement_id)
-    return unless announcement&.sending?
+    return unless announcement
+
+    # Agendado pela Central: chegou a hora
+    if announcement.scheduled?
+      return if announcement.scheduled_at && announcement.scheduled_at > 1.minute.from_now
+
+      announcement.update_columns(status: "sending", sent_at: Time.current,
+                                  recipients_count: announcement.audience_scope.count, updated_at: Time.current)
+    end
+    return unless announcement.sending?
     return if announcement.push_batches_total.positive? # já dividido (job repetido)
 
     if announcement.show_in_app
-      ActionCable.server.broadcast(NotificationChannel::ANNOUNCEMENTS_STREAM, announcement.sheet_payload)
+      if announcement.segmented?
+        # Segmento: só quem é do segmento e está com o app aberto agora
+        announcement.audience_scope.where("users.last_seen_at > ?", 10.minutes.ago).find_each do |user|
+          NotificationChannel.broadcast_to(user, **announcement.sheet_payload)
+        end
+      else
+        ActionCable.server.broadcast(NotificationChannel::ANNOUNCEMENTS_STREAM, announcement.sheet_payload)
+      end
     end
 
     if announcement.send_push
-      user_ids = Announcement.push_audience.order(:id).pluck(:id)
+      user_ids = announcement.push_audience_scope.order(:id).pluck(:id)
       batches  = user_ids.each_slice(BATCH_SIZE).to_a
       announcement.update_columns(push_recipients_count: user_ids.size, push_batches_total: batches.size)
       batches.each { |ids| AnnouncementPushBatchJob.perform_later(announcement.id, ids) }

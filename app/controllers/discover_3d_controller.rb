@@ -12,6 +12,11 @@ class Discover3dController < ApplicationController
   }.freeze
 
   def gallery
+    # Busca por outras cidades desligada na Central de administração
+    unless AppConfig.app(:city_search_enabled) == true
+      return redirect_to(discover_3d_path, alert: "A busca por cidades está desligada no momento.")
+    end
+
     base = User.visible
                .findable_in_city_search
                .where.not(id: current_user.excluded_user_ids + [current_user.id])

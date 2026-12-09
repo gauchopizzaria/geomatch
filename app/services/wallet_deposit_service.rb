@@ -19,7 +19,11 @@ class WalletDepositService
   class ProviderError      < StandardError; end
   class CreditError        < StandardError; end
 
-  MINIMUM_DEPOSIT_CENTS = 500 # R$ 5,00
+  MINIMUM_DEPOSIT_CENTS = 500 # R$ 5,00 — padrão (a Central pode mudar: AppConfig)
+
+  def self.minimum_deposit_cents
+    AppConfig.mimo(:min_deposit_cents).to_i
+  end
 
   # Uma cobrança PIX precisa de folga: o usuário costuma sair do checkout, abrir o
   # banco e voltar. Uma hora (o valor anterior) derrubava o QR Code antes do
@@ -240,7 +244,8 @@ class WalletDepositService
   attr_reader :user, :amount_cents, :payment
 
   def validate_amount!
-    raise ArgumentError, "valor mínimo de depósito é #{Money.new(MINIMUM_DEPOSIT_CENTS, "BRL").format}" if amount_cents < MINIMUM_DEPOSIT_CENTS
+    minimum = self.class.minimum_deposit_cents
+    raise ArgumentError, "valor mínimo de depósito é #{Money.new(minimum, "BRL").format}" if amount_cents < minimum
   end
 
   def create_payment!

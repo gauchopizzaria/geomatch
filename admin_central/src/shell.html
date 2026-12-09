@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>GeoMatch Central</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+<style>/*__LEAFLET_CSS__*/</style>
+<style>/*__STYLES__*/</style>
+<script>try{var t=localStorage.getItem('gm_admin_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.6" fill="#1A1512"/></symbol>
+</svg>
+
+<!-- ═════════ LOGIN ═════════ -->
+<div id="login" class="login hidden">
+  <section class="login-art">
+    <div class="brand"><span class="brand-mark"><svg><use href="#pin"/></svg></span><span>GeoMatch<small>Central de comando</small></span></div>
+    <div>
+      <h1>Tudo que acontece no mapa, em um lugar só.</h1>
+      <p>Usuários, mimos, carteira, segurança e receita. Para decidir rápido e agir na hora.</p>
+    </div>
+    <p class="small">Acesso restrito a administradores. Toda ação fica registrada na auditoria.</p>
+    <svg class="rings" viewBox="0 0 620 620" aria-hidden="true">
+      <g fill="none" stroke="#C9A052">
+        <circle cx="310" cy="310" r="300" stroke-opacity=".10"/>
+        <circle cx="310" cy="310" r="230" stroke-opacity=".16"/>
+        <circle cx="310" cy="310" r="160" stroke-opacity=".24"/>
+        <circle cx="310" cy="310" r="90" stroke-opacity=".38"/>
+      </g>
+      <g fill="#C9A052">
+        <circle cx="310" cy="310" r="10"/>
+        <circle cx="400" cy="250" r="6" fill-opacity=".8"/><circle cx="230" cy="380" r="6" fill-opacity=".7"/>
+        <circle cx="330" cy="170" r="5" fill-opacity=".55"/><circle cx="170" cy="260" r="5" fill-opacity=".5"/>
+        <circle cx="460" cy="400" r="4" fill-opacity=".4"/><circle cx="270" cy="500" r="4" fill-opacity=".35"/>
+      </g>
+    </svg>
+  </section>
+  <section class="login-form">
+    <div class="login-card">
+      <h2>Entrar na Central</h2>
+      <p class="sub">Use sua conta de administrador do GeoMatch.</p>
+      <div id="login-err" class="err hidden"></div>
+      <form id="login-form" novalidate>
+        <label class="field"><span>E-mail</span><input id="login-email" class="input" type="email" autocomplete="username" required></label>
+        <label class="field"><span>Senha</span><input id="login-pass" class="input" type="password" autocomplete="current-password" required></label>
+        <button id="login-btn" class="btn primary lg" type="submit">Entrar</button>
+      </form>
+      <div class="divider">ou</div>
+      <button id="demo-btn" class="btn lg" type="button">Ver demonstração com dados de exemplo</button>
+    </div>
+  </section>
+</div>
+
+<!-- ═════════ APP ═════════ -->
+<div id="app" class="app hidden">
+  <aside id="side" class="side">
+    <div class="side-top"><div class="brand"><span class="brand-mark"><svg><use href="#pin"/></svg></span><span>GeoMatch<small>Central</small></span></div></div>
+    <nav id="nav" class="side-nav" aria-label="Seções"></nav>
+    <div class="side-foot">
+      <span id="me-avatar" class="avatar">A</span>
+      <div class="who"><b id="me-name">Admin</b><br><small id="me-role">Administrador</small></div>
+      <button id="theme-btn" title="Tema claro/escuro" aria-label="Alternar tema"></button>
+      <button id="logout-btn" title="Sair" aria-label="Sair"></button>
+    </div>
+  </aside>
+  <div class="main">
+    <div id="demo-bar" class="demo-bar hidden"></div>
+    <header class="topbar">
+      <button id="menu-btn" class="btn icon ghost menu-btn" aria-label="Abrir menu"></button>
+      <div><div id="crumb" class="crumb">Comando</div><h1 id="title">Visão geral</h1></div>
+      <span id="preview-tag" class="preview-tag hidden" title="Esta tela está usando dados de exemplo porque o endpoint ainda não existe no backend. Veja API_BACKEND.md.">Prévia · aguardando backend</span>
+      <div class="grow"></div>
+      <button id="search-btn" class="search-trigger" type="button"></button>
+      <div class="live"><i></i><span>Ao vivo · <b id="tick">30</b>s</span></div>
+      <button id="refresh-btn" class="btn sm" type="button">Atualizar</button>
+    </header>
+    <main id="view" class="content" tabindex="-1"></main>
+  </div>
+</div>
+
+<div id="scrim" class="scrim hidden"></div>
+<aside id="drawer" class="drawer hidden" aria-modal="true" role="dialog"></aside>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"></div>
+<div id="cmd" class="cmd hidden" role="dialog" aria-label="Busca rápida"></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script>/*__DATA__*/</script>
+<script>/*__APP__*/</script>
+</body>
+</html>

@@ -12,6 +12,10 @@ class MimoItem < ApplicationRecord
     { key: "vip",       title: "VIP",           chip: "VIP" }
   ].freeze
   CATEGORY_KEYS = CATEGORIES.map { |category| category[:key] }.freeze
+  DEFAULT_ICONS = {
+    "rapidos" => "🌹", "bebidas" => "🍹", "comidas" => "🍔", "beleza" => "💅",
+    "presentes" => "🎁", "fitness" => "🏋️", "role" => "🎉", "vip" => "👑"
+  }.freeze
 
   # Os três níveis de todo mimo do catálogo. O Especial já vem marcado na tela.
   TIER_KEYS    = %w[simples especial premium].freeze
@@ -27,20 +31,51 @@ class MimoItem < ApplicationRecord
   validates :price_cents, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :receiver_value_cents, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :position, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
-  validates :category, inclusion: { in: CATEGORY_KEYS }, allow_nil: true
+  validates :category, inclusion: { in: ->(_) { MimoItem.category_keys } }, allow_nil: true
 
   # Margem da plataforma (price_cents - receiver_value_cents) não pode ser negativa —
   # a plataforma nunca repassa mais do que cobrou do remetente.
   validate :receiver_value_cannot_exceed_price
   validate :tiers_must_be_complete
 
-  scope :active,  -> { where(active: true) }
-  scope :ordered, -> { order(:position, :id) }
+  scope :active,   -> { where(active: true) }
+  scope :ordered,  -> { order(:position, :id) }
+  # Removido na Central (some do catálogo e do painel; o histórico continua apontando)
+  scope :unarchived, -> { column_names.include?("archived_at") ? where(archived_at: nil) : all }
+
+  # Categorias do catálogo, na ordem da tela: as fixas (CATEGORIES) com o que foi mudado
+  # na Central de administração (nome, ícone, ordem, ligada) + as criadas lá.
+  # Guardadas em AppConfig "mimo_categories": [{ id, key, name, icon, position, active }].
+  # id numérico (a Central usa números): as fixas são 1..8, na ordem de CATEGORIES.
+  # → [{ id:, key:, title:, chip:, icon:, position:, active: }]
+  def self.categories(include_inactive: false)
+    saved = Array(AppConfig.get("mimo_categories", [])).map { |row| row.to_h.stringify_keys }.index_by { |row| row["key"] }
+
+    fixed = CATEGORIES.each_with_index.map do |category, index|
+      row = saved.delete(category[:key]) || {}
+      { id: (row["id"] || index + 1).to_i, key: category[:key], title: row["name"].presence || category[:title],
+        chip: row["name"].presence || category[:chip], icon: row["icon"].presence || DEFAULT_ICONS[category[:key]],
+        position: (row["position"] || index + 1).to_i, active: row.fetch("active", true) != false }
+    end
+    added = saved.values.map do |row|
+      { id: row["id"].to_i, key: row["key"], title: row["name"], chip: row["name"], icon: row["icon"].presence || "🎁",
+        position: row["position"].to_i, active: row.fetch("active", true) != false }
+    end
+
+    list = (fixed + added).sort_by { |category| [ category[:position], category[:key] ] }
+    include_inactive ? list : list.select { |category| category[:active] }
+  end
+
+  def self.category_keys
+    categories(include_inactive: true).map { |category| category[:key] }
+  end
 
   # Itens do catálogo novo (com categoria e níveis), agrupados na ordem da tela
   def self.catalog
-    items = active.where(category: CATEGORY_KEYS).ordered.to_a.select(&:tiered?).group_by(&:category)
-    CATEGORIES.filter_map do |category|
+    visible = categories
+    items = active.unarchived.where(category: visible.map { |category| category[:key] })
+                  .ordered.to_a.select(&:tiered?).group_by(&:category)
+    visible.filter_map do |category|
       list = items[category[:key]]
       category.merge(items: list) if list.present?
     end

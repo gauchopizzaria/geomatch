@@ -7,8 +7,12 @@
 class MimoSelection
   class InvalidError < StandardError; end
 
-  CUSTOM_MIN_CENTS = 500     # R$ 5,00
+  CUSTOM_MIN_CENTS = 500     # R$ 5,00 — padrão (a Central pode mudar: AppConfig)
   CUSTOM_MAX_CENTS = 50_000  # R$ 500,00
+
+  def self.custom_min_cents = AppConfig.mimo(:custom_min_cents).to_i
+  def self.custom_max_cents = AppConfig.mimo(:custom_max_cents).to_i
+  def self.custom_enabled?  = AppConfig.mimo(:custom_enabled) == true
   CUSTOM_LABEL_MAX = 40
   MESSAGE_MAX      = 80
 
@@ -42,10 +46,11 @@ class MimoSelection
     text  = label.to_s.squish
     cents = amount_cents.to_i
 
+    raise InvalidError, "O Mimo do seu jeito está desligado no momento." unless custom_enabled?
     raise InvalidError, "Escreva o que você quer dar." if text.empty?
     raise InvalidError, "Use até #{CUSTOM_LABEL_MAX} caracteres no nome do mimo." if text.length > CUSTOM_LABEL_MAX
-    unless cents.between?(CUSTOM_MIN_CENTS, CUSTOM_MAX_CENTS)
-      raise InvalidError, "O valor precisa ficar entre #{format_money(CUSTOM_MIN_CENTS)} e #{format_money(CUSTOM_MAX_CENTS)}."
+    unless cents.between?(custom_min_cents, custom_max_cents)
+      raise InvalidError, "O valor precisa ficar entre #{format_money(custom_min_cents)} e #{format_money(custom_max_cents)}."
     end
 
     new(mimo_item: nil, tier: nil, label: text, price_cents: cents)

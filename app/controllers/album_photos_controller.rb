@@ -37,7 +37,7 @@ class AlbumPhotosController < ApplicationController
 
     if blob.nil?
       flash[:alert] = "Não dá mais para desfazer a remoção da foto."
-    elsif current_user.album_photos_attachments.count >= User::ALBUM_PHOTOS_LIMIT
+    elsif current_user.album_photos_attachments.count >= User.album_photos_limit
       flash[:alert] = "Seu álbum está cheio. Remova uma foto para trazer esta de volta."
       session[:album_undo] = undo # ainda dá para tentar de novo dentro do prazo
     else

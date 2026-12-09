@@ -7,6 +7,7 @@ class ApplicationController < ActionController::Base
   before_action :redirect_frozen_account!, if: :user_signed_in?
   before_action :require_onboarding!, if: :user_signed_in?
   before_action :set_default_seo_tags
+  before_action :maintenance_gate!
 
   rescue_from ActionController::InvalidAuthenticityToken, with: :redirect_and_refresh_token
 
@@ -84,6 +85,20 @@ class ApplicationController < ActionController::Base
 
   def redirect_and_refresh_token
     redirect_to new_user_session_path, alert: "Sessão atualizada por segurança. Por favor, tente novamente."
+  end
+
+  # Central de administração → Configurações → Modo manutenção
+  MAINTENANCE_OPEN = %w[users/sessions users/passwords pages webhooks/mercado_pago].freeze
+
+  def maintenance_gate!
+    return unless AppConfig.app(:maintenance_mode) == true
+    return if current_user&.admin?
+    return if controller_path.start_with?("admin/") || MAINTENANCE_OPEN.include?(controller_path)
+
+    respond_to do |format|
+      format.html { render "shared/maintenance", layout: false, status: :service_unavailable }
+      format.any  { render json: { error: "O GeoMatch está em manutenção. Volte em alguns minutos." }, status: :service_unavailable }
+    end
   end
 
   def set_default_seo_tags

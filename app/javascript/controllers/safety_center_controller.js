@@ -28,6 +28,7 @@ export default class extends Controller {
         showToast(LOCATION_ERRORS[error?.code] || "Seu navegador não suporta geolocalização.", true)
         return
       }
+      this._track("share_location", true)
 
       this._share("Localização pronta", {
         title: "Minha localização",
@@ -41,6 +42,7 @@ export default class extends Controller {
   panic() {
     this._locate(this.panicStatusTarget, "Preparando alerta...", (mapUrl) => {
       if (!mapUrl) showToast("Não conseguimos sua localização. O alerta vai sem o mapa.", true)
+      this._track("panic", !!mapUrl)
 
       const name = this.nameValue || "Um usuário do GeoMatch"
       const contact = mapUrl
@@ -52,6 +54,20 @@ export default class extends Controller {
         text: `Olá! Esta é uma mensagem de alerta 🚨 do GeoMatch. ${name} ativou o modo de segurança e pode precisar da sua ajuda ou atenção. Por favor, ${contact} Sua atenção é muito importante neste momento.`
       })
     })
+  }
+
+  // Conta o uso para a tela Segurança da Central de admin — só o fato, sem destinatário
+  // nem conteúdo. Falha de rede não atrapalha o compartilhamento.
+  _track(kind, hadLocation) {
+    fetch("/safety_events", {
+      method: "POST",
+      keepalive: true,
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content
+      },
+      body: JSON.stringify({ kind, had_location: hadLocation })
+    }).catch(() => {})
   }
 
   closeSheet() {

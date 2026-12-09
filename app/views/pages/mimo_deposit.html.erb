@@ -3,7 +3,7 @@
     "Outro" deixa digitar. "Adicionar R$ X" envia POST /wallet/deposit e abre o checkout do
     Mercado Pago. %>
 <% available_cents = @wallet ? @wallet.available_balance_cents : 0 %>
-<% minimum_cents   = WalletDepositService::MINIMUM_DEPOSIT_CENTS %>
+<% minimum_cents   = WalletDepositService.minimum_deposit_cents %>
 <% default_cents   = 5_000 %>
 <% money = ->(cents) { number_to_currency(cents / 100.0, unit: "R$ ", separator: ",", delimiter: ".") } %>
 <div class="wl-page wl-page--form"
