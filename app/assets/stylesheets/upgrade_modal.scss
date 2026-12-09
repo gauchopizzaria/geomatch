@@ -174,3 +174,14 @@ a.um-cta { margin-top: 23px; }
 
 @keyframes um-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes um-slide-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+
+/* "Prefere Pix ou débito?" — leva a /plans (1 mês só, não renova) */
+.um-alt {
+  display: inline-block;
+  margin-top: 6px;
+  color: #8a6532;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

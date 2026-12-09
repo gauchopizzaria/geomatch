@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -315,6 +315,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
     t.string "payment_type", default: "plan_purchase", null: false
     t.bigint "plan_id"
     t.string "state", default: "created", null: false
+    t.uuid "subscription_id"
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.index ["mercado_pago_payment_id"], name: "index_payments_on_mercado_pago_payment_id"
@@ -322,6 +323,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
     t.index ["payment_type"], name: "index_payments_on_payment_type"
     t.index ["plan_id"], name: "index_payments_on_plan_id"
     t.index ["state"], name: "index_payments_on_state"
+    t.index ["subscription_id"], name: "index_payments_on_subscription_id"
     t.index ["user_id"], name: "index_payments_on_user_id"
   end
 
@@ -560,6 +562,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
     t.index ["user_id"], name: "index_stories_on_user_id"
   end
 
+  create_table "subscriptions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.integer "amount_cents", null: false
+    t.string "amount_currency", default: "BRL", null: false
+    t.datetime "authorized_at"
+    t.datetime "cancelled_at"
+    t.string "cancelled_by"
+    t.datetime "created_at", null: false
+    t.integer "frequency_months", default: 1, null: false
+    t.string "init_point"
+    t.datetime "last_charged_at"
+    t.datetime "last_synced_at"
+    t.jsonb "mp_payload", default: {}, null: false
+    t.string "mp_preapproval_id"
+    t.datetime "next_payment_date"
+    t.string "payment_method_id"
+    t.bigint "plan_id", null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["mp_preapproval_id"], name: "index_subscriptions_on_mp_preapproval_id", unique: true
+    t.index ["plan_id"], name: "index_subscriptions_on_plan_id"
+    t.index ["user_id", "status"], name: "index_subscriptions_on_user_id_and_status"
+    t.index ["user_id"], name: "index_subscriptions_on_user_id"
+  end
+
   create_table "user_coupons", force: :cascade do |t|
     t.datetime "applied_at", null: false
     t.bigint "coupon_id", null: false
@@ -746,6 +773,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
   add_foreign_key "notifications", "users", column: "actor_id"
   add_foreign_key "notifications", "users", column: "recipient_id"
   add_foreign_key "payments", "plans"
+  add_foreign_key "payments", "subscriptions"
   add_foreign_key "payments", "users"
   add_foreign_key "profile_prompts", "users"
   add_foreign_key "profiles", "users"
@@ -760,6 +788,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "stories", "users"
+  add_foreign_key "subscriptions", "plans"
+  add_foreign_key "subscriptions", "users"
   add_foreign_key "user_coupons", "coupons"
   add_foreign_key "user_coupons", "users"
   add_foreign_key "user_wallets", "users"

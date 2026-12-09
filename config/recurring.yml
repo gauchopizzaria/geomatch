@@ -17,6 +17,11 @@ production:
     class: ExpireSubscriptionsJob
     queue: default
     schedule: every day at 3am
+  # Assinaturas no cartão: confere no Mercado Pago o que o webhook pode ter perdido
+  sync_subscriptions:
+    class: SyncSubscriptionsJob
+    queue: default
+    schedule: every 6 hours
   bolsao_reconciliation:
     class: BolsaoReconciliationJob
     queue: default

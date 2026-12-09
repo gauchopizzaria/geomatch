@@ -255,7 +255,10 @@ module UsersHelper
   end
 
   def profile_plan_status(user)
-    if user.premium_until.present? && user.premium_until.future?
+    renewal = user.subscriptions.authorized.order(created_at: :desc).first&.next_payment_date
+    if renewal && user.premium_until.present? && user.premium_until.future?
+      "Renova em #{renewal.strftime('%d/%m/%Y')} no cartão de crédito"
+    elsif user.premium_until.present? && user.premium_until.future?
       "Ativo até #{user.premium_until.strftime('%d/%m/%Y')}"
     elsif user.plan&.code == "free"
       "Plano gratuito"

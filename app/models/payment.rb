@@ -3,13 +3,15 @@ class Payment < ApplicationRecord
 
   belongs_to :plan, optional: true
   belongs_to :user
+  belongs_to :subscription, optional: true
 
   enum :payment_type, {
     plan_purchase:  'plan_purchase',
     one_off_message: 'one_off_message',
     admin_grant:    'admin_grant',       # Cortesia / ajuste manual pelo administrador
     mimo_purchase:  'mimo_purchase',     # Compra de um Mimo (presente virtual) para outro usuário
-    wallet_deposit: 'wallet_deposit'     # Adicionar saldo à própria UserWallet (ver WalletDepositService)
+    wallet_deposit: 'wallet_deposit',    # Adicionar saldo à própria UserWallet (ver WalletDepositService)
+    subscription_charge: 'subscription_charge' # Cobrança mensal automática de uma Subscription (cartão de crédito)
   }
 
   # Nome próprio (não "amount") para não colidir com o método #amount abaixo,

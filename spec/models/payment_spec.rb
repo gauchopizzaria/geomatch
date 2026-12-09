@@ -55,7 +55,8 @@ RSpec.describe Payment, type: :model do
         user.reload
         expect(user.plan).to eq(plus_plan)
         expect(user.premium_until).to be > original_expiry
-        expect(user.premium_until).to be_within(5.seconds).of(Time.current + 30.days)
+        # Renovar antes de vencer soma ao vencimento — a pessoa não perde os dias que faltavam
+        expect(user.premium_until).to be_within(5.seconds).of(original_expiry + 30.days)
       end
 
       it "does not reset the user to Free when renewing a paid plan" do

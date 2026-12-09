@@ -25,6 +25,9 @@ module MercadoPago
         # O Checkout Pro notifica merchant_order junto com payment. É a segunda
         # chance de conciliar quando a notificação de payment se perde.
         process_merchant_order!
+      when *SubscriptionService::PREAPPROVAL_TOPICS, *SubscriptionService::AUTHORIZED_PAYMENT_TOPICS
+        # Assinatura no cartão: mudou de situação ou houve uma cobrança mensal
+        SubscriptionService.new.handle_notification(normalized_topic, extract_mp_payment_id)
       end
 
       event.update!(status: "processed", processed_at: Time.current)
@@ -73,6 +76,9 @@ module MercadoPago
 
     def apply_mp_payment!(mp_payment)
       payment = find_local_payment(mp_payment)
+
+      # Cobrança mensal de uma assinatura no cartão: não tem Payment do Checkout Pro
+      return if payment.nil? && SubscriptionService.new.handle_payment(mp_payment)
 
       if payment.nil?
         # Notificação de um pagamento que não nasceu neste app (ou de outra

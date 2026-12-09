@@ -909,3 +909,20 @@ html.dark:not(.light-mode) {
   .me-row--danger .me-row-glyph { stroke: #f87171; }
   .me-plans-dots span.is-active { background: var(--color-text); }
 }
+
+/* "Cancelar assinatura" — assinatura mensal no cartão, embaixo do "Renova em …" */
+.me-plan-cancel-form { margin: 6px 0 0; }
+
+.me-plan-cancel {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: #e0bd77;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}

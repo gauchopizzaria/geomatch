@@ -313,3 +313,20 @@ body:has(.plans-screen) {
   color: #cfc8be;
   text-align: center;
 }
+
+/* "Prefere Pix ou débito? Pague só 1 mês" — embaixo do "Assinar" (Checkout Pro, não renova) */
+.pl-once-form { margin: 8px 0 0; text-align: center; }
+
+.pl-once {
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.82);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}

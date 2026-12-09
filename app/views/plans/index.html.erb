@@ -80,11 +80,16 @@
             </ul>
           <% end %>
 
-          <% if cta_kind == :checkout %>
-            <%# POST /checkout sem Turbo -> Mercado Pago (CheckoutController) %>
-            <%= button_to cta_label, checkout_path(plan_id: plan.id), method: :post,
+          <% if cta_kind == :subscribe %>
+            <%# Assinatura mensal no cartão de crédito: POST /assinatura sem Turbo -> página do
+                Mercado Pago (SubscriptionsController). Embaixo, 1 mês só com Pix ou débito
+                (POST /checkout, Checkout Pro — não renova). %>
+            <%= button_to cta_label, subscription_path(plan_id: plan.id), method: :post,
                           form: { class: "pl-cta-form", data: { turbo: false } },
                           class: "pl-cta pl-cta--buy" %>
+            <%= button_to "Prefere Pix ou débito? Pague só 1 mês", checkout_path(plan_id: plan.id), method: :post,
+                          form: { class: "pl-once-form", data: { turbo: false } },
+                          class: "pl-once" %>
           <% else %>
             <span class="pl-cta pl-cta--static"><%= cta_label %></span>
           <% end %>
@@ -92,6 +97,10 @@
       <% end %>
     </div>
 
-    <p class="pl-footnote">Ao tocar em “Assinar”, você vai para o checkout seguro do Mercado Pago.</p>
+    <p class="pl-footnote">
+      Ao tocar em “Assinar”, você cadastra o cartão de crédito na página segura do Mercado Pago e a cobrança
+      é feita automaticamente todo mês. Cancele quando quiser em Meu Perfil — o plano continua até o fim do mês já pago.
+      Pagando só 1 mês (Pix ou débito), o plano não se renova.
+    </p>
   <% end %>
 </div>

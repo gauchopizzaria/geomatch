@@ -43,6 +43,8 @@ module PaymentStateMachine
         # Nada a fazer aqui: MimoPaymentService.complete! (chamado pelo
         # WebhookService) é quem credita a carteira do destinatário — um
         # Mimo não tem plano/assinatura envolvido.
+      elsif subscription_charge?
+        sync_user_plan_from_subscription_charge!
       elsif wallet_deposit?
         # Nada a fazer aqui: WalletDepositService.complete! (chamado pelo
         # WebhookService) é quem credita o saldo do próprio usuário — um
@@ -69,8 +71,23 @@ module PaymentStateMachine
 
   private
 
+  # Compra avulsa (Checkout Pro). Renovar o mesmo plano antes de vencer soma os dias que
+  # faltavam — antes contava a partir de hoje e a pessoa perdia o restante.
   def sync_user_plan_from_payment!
-    user.update!(plan: plan, premium_until: Time.current + plan.duration_days.days)
+    user.update!(plan: plan, premium_until: renewal_base + plan.duration_days.days)
+  end
+
+  # Cobrança mensal da assinatura (cartão de crédito): mais um período a partir do
+  # vencimento atual (ou de agora, se já venceu ou se é outro plano)
+  def sync_user_plan_from_subscription_charge!
+    months = subscription&.frequency_months || plan.duration_months
+    user.update!(plan: plan, premium_until: renewal_base + months.months)
+  end
+
+  def renewal_base
+    now = Time.current
+    same_plan = user.plan_id == plan_id
+    same_plan && user.premium_until.present? && user.premium_until > now ? user.premium_until : now
   end
 
   # Cortesia do admin: plano Free remove premium, outros recebem acesso indefinido (100 anos)

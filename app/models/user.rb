@@ -20,6 +20,10 @@ class User < ApplicationRecord
            class_name: 'Payment'
   has_many :likes, foreign_key: :liker_id, dependent: :destroy
   has_many :push_subscriptions, dependent: :destroy
+  # Assinatura mensal no cartão (Mercado Pago). Ao apagar a conta, a cobrança precisa
+  # ser cancelada no Mercado Pago antes (ver Users::RegistrationsController#destroy).
+  has_many :subscriptions, dependent: :destroy
+  before_destroy :cancel_card_subscriptions, prepend: true
   
   # Matches
   has_many :matches_as_user, class_name: 'Match', foreign_key: 'user_id', dependent: :destroy
@@ -542,6 +546,7 @@ class User < ApplicationRecord
 
   def ban!
     update!(banned_at: Time.current)
+    cancel_card_subscriptions(by: "banned")
   end
 
   def unban!
@@ -658,6 +663,17 @@ class User < ApplicationRecord
   rescue => e
     Rails.logger.error "Erro ao aplicar cupom #{coupon_code} para User##{id}: #{e.message}"
     { success: false, message: "Ocorreu um erro ao aplicar o cupom. Tente novamente." }
+  end
+
+  # Conta apagada ou banida: a assinatura no cartão (Mercado Pago) não pode continuar
+  # cobrando. Falha no Mercado Pago não impede apagar a conta — fica no log, e se uma
+  # cobrança dessa assinatura chegar depois, o webhook cancela (SubscriptionService).
+  def cancel_card_subscriptions(by: "account_deleted")
+    return unless subscriptions.open.exists?
+
+    MercadoPago::SubscriptionService.new.cancel_all!(self, by: by)
+  rescue StandardError => e
+    Rails.logger.error "[Subscription] User##{id}: #{e.class}: #{e.message}"
   end
 
   private

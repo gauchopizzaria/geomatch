@@ -46,7 +46,7 @@ RSpec.describe "Planos (/plans)", type: :request do
       expect(card(page, "free").at_css(".pl-price").text.squish).to eq("R$ 0 para sempre")
       expect(card(page, "plus").at_css(".pl-tagline").text).to eq("Descubra quem curtiu você e aproveite o mapa sem limites.")
       expect(card(page, "free").css(".pl-perks")).to be_empty
-      expect(page.at_css(".pl-footnote").text).to include("checkout seguro do Mercado Pago")
+      expect(page.at_css(".pl-footnote").text.squish).to include("cobrança é feita automaticamente todo mês", "Cancele quando quiser em Meu Perfil")
     end
 
     it "marca os recursos pelo que o plano tem de fato (Esconder minha idade segue o Gold)" do
@@ -62,15 +62,17 @@ RSpec.describe "Planos (/plans)", type: :request do
       expect(plus_perks.find { |li| li.text.squish == "Esconder minha idade" }["class"]).to eq("is-no")
     end
 
-    it "no Free: 'Seu plano' no Free e Assinar indo ao checkout nos pagos; Recomendado no Plus" do
+    it "no Free: 'Seu plano' no Free e Assinar indo à assinatura no cartão nos pagos (1 mês só embaixo); Recomendado no Plus" do
       get "/plans"
       page = Nokogiri::HTML(response.body)
 
       expect(card(page, "free").at_css(".pl-tag--current")).to be_present
       expect(card(page, "free").at_css(".pl-cta").text).to eq("Seu plano atual")
       expect(card(page, "plus").at_css(".pl-tag--recommended").text).to eq("Recomendado")
-      expect(card(page, "plus").at_css("form")["action"]).to eq("/checkout?plan_id=#{plus.id}")
-      expect(card(page, "plus").at_css("form")["data-turbo"]).to eq("false")
+      expect(card(page, "plus").at_css("form.pl-cta-form")["action"]).to eq("/assinatura?plan_id=#{plus.id}")
+      expect(card(page, "plus").at_css("form.pl-cta-form")["data-turbo"]).to eq("false")
+      expect(card(page, "plus").at_css("form.pl-once-form")["action"]).to eq("/checkout?plan_id=#{plus.id}")
+      expect(card(page, "plus").at_css("button.pl-once").text).to eq("Prefere Pix ou débito? Pague só 1 mês")
       expect(card(page, "gold").at_css("button.pl-cta--buy").text).to eq("Assinar Gold")
     end
 
@@ -85,7 +87,7 @@ RSpec.describe "Planos (/plans)", type: :request do
     end
 
     describe "GET /plans/modal (upgrade para o Gold)" do
-      it "modo oculto: layout do mockup, Assinar Gold indo ao checkout e Agora não fechando" do
+      it "modo oculto: layout do mockup, Assinar Gold indo à assinatura no cartão e Agora não fechando" do
         get "/plans/modal", params: { type: "invisible" }
         expect(response).to have_http_status(:ok)
         page = Nokogiri::HTML(response.body)
@@ -96,9 +98,10 @@ RSpec.describe "Planos (/plans)", type: :request do
         expect(page.css(".um-perks li").map { |li| li.text.squish })
           .to eq([ "Modo oculto no mapa", "Ver quem curtiu você", "Mensagens ilimitadas", "Explorar outras cidades" ])
         form = page.at_css("form.um-cta-form")
-        expect(form["action"]).to eq("/checkout?plan_id=#{gold.id}")
+        expect(form["action"]).to eq("/assinatura?plan_id=#{gold.id}")
         expect(form["data-turbo"]).to eq("false")
-        expect(page.at_css(".um-price").text).to eq("R$ 47,99/mês · cancele quando quiser")
+        expect(page.at_css(".um-price").text).to eq("R$ 47,99/mês no cartão de crédito · cancele quando quiser")
+        expect(page.at_css("a.um-alt")["href"]).to eq("/plans#plano-gold")
         expect(page.css(".close-modal-btn").map { |b| b["class"] }).to eq([ "close-modal-btn um-close", "close-modal-btn um-later" ])
       end
 

@@ -104,6 +104,14 @@
           <span class="me-plan-eyebrow">Seu plano</span>
           <h3 class="me-plan-name">GeoMatch <%= profile_plan_name(@user) %></h3>
           <p class="me-plan-status"><%= profile_plan_status(@user) %></p>
+          <%# Assinatura mensal no cartão (SubscriptionsController#destroy): para as próximas
+              cobranças; o plano vale até o fim do período pago %>
+          <% if (card_subscription = @user.subscriptions.authorized.order(created_at: :desc).first) %>
+            <% paid_until = @user.premium_until&.future? ? " Você continua com o #{card_subscription.plan.name} até #{@user.premium_until.strftime('%d/%m/%Y')}." : "" %>
+            <%= button_to "Cancelar assinatura", subscription_path, method: :delete,
+                  form: { class: "me-plan-cancel-form", data: { turbo_confirm: "Cancelar a assinatura? Você não será mais cobrado.#{paid_until}" } },
+                  class: "me-plan-cancel" %>
+          <% end %>
         </div>
         <%= image_tag "logo-geomatch.svg", class: "me-plan-pin", alt: "", aria: { hidden: true } %>
       </div>

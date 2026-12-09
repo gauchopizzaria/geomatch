@@ -47,11 +47,16 @@ module PlansHelper
   end
 
   # Botão do rodapé do card: [:texto, rótulo] (contorno, sem ação) ou [:checkout, rótulo]
+  # :subscribe — "Assinar" (assinatura mensal no cartão, SubscriptionsController); o
+  # pagamento de 1 mês só (Pix/débito, CheckoutController) aparece como opção embaixo
   def plan_page_cta(plan, user)
     current_plan = user&.plan
 
     if current_plan && plan.id == current_plan.id
-      if user.premium_until.present? && user.premium_until.future? && !plan.price_cents.to_i.zero?
+      renewal = user.subscriptions.authorized.find_by(plan: plan)&.next_payment_date
+      if renewal && !plan.price_cents.to_i.zero?
+        [ :text, "Assinatura ativa · renova em #{renewal.strftime('%d/%m/%Y')}" ]
+      elsif user.premium_until.present? && user.premium_until.future? && !plan.price_cents.to_i.zero?
         [ :text, "Ativo até #{user.premium_until.strftime('%d/%m/%Y')}" ]
       else
         [ :text, "Seu plano atual" ]
@@ -61,7 +66,7 @@ module PlansHelper
     elsif current_plan && plan.price_cents.to_i < current_plan.price_cents.to_i
       [ :text, "Incluído no seu plano" ]
     else
-      [ :checkout, "Assinar #{plan.name}" ]
+      [ :subscribe, "Assinar #{plan.name}" ]
     end
   end
 end

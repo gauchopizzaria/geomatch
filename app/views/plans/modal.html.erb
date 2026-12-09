@@ -45,10 +45,12 @@
     </ul>
 
     <% if @gold_plan %>
-      <%# Mesmo fluxo de /plans: POST /checkout sem Turbo -> Mercado Pago %>
-      <%= button_to "Assinar Gold", checkout_path(plan_id: @gold_plan.id), method: :post,
+      <%# Mesmo fluxo de /plans: assinatura mensal no cartão (POST /assinatura sem Turbo ->
+          página do Mercado Pago). Pix ou débito: 1 mês só, em /plans. %>
+      <%= button_to "Assinar Gold", subscription_path(plan_id: @gold_plan.id), method: :post,
                     form: { class: "um-cta-form", data: { turbo: false } }, class: "um-cta" %>
-      <p class="um-price"><%= plan_price_label(@gold_plan) %>/mês · cancele quando quiser</p>
+      <p class="um-price"><%= plan_price_label(@gold_plan) %>/mês no cartão de crédito · cancele quando quiser</p>
+      <%= link_to "Prefere Pix ou débito?", plans_path(anchor: "plano-gold"), class: "um-alt" %>
     <% else %>
       <%= link_to "Ver planos", plans_path(anchor: "plano-gold"), class: "um-cta" %>
       <p class="um-price">Cancele quando quiser</p>

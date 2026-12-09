@@ -255,6 +255,11 @@ Rails.application.routes.draw do
 
   resources :reports, only: [:create]
 
+  # Assinatura mensal no cartão de crédito (Mercado Pago Assinaturas)
+  post   "/assinatura",         to: "subscriptions#create",   as: :subscription
+  get    "/assinatura/retorno", to: "subscriptions#callback", as: :subscription_callback
+  delete "/assinatura",         to: "subscriptions#destroy"
+
   # Folha "Novidade" (aviso em massa do admin) fechada: não aparece de novo
   post "/novidades/:id/visto", to: "announcement_views#create", as: :announcement_seen
 
