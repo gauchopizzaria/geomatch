@@ -2,10 +2,10 @@
 #
 # Fluxo: o usuário pede o saque (fica "Aguardando") → o admin APROVA → o
 # ProcessWithdrawalJob envia o Pix:
-#   - modo automático (PIX_PAYOUT_PROVIDER=mercado_pago ligado): o Mercado Pago envia e,
-#     quando confirma, o saque é dado como pago sozinho (CheckPendingPayoutsJob, ou o
+#   - modo automático (PIX_PAYOUT_PROVIDER=inter ou mercado_pago, ligado): o banco envia
+#     e, quando confirma, o saque é dado como pago sozinho (CheckPendingPayoutsJob, ou o
 #     botão "Atualizar status");
-#   - modo manual (padrão): o admin envia o Pix pelo app do Mercado Pago para a chave
+#   - modo manual (padrão): o admin envia o Pix pelo app do banco para a chave
 #     mostrada aqui e clica "Marcar como pago".
 # Recusar devolve o valor ao saldo do usuário. "Tentar de novo" só para envio que falhou.
 class Admin::WithdrawalsController < Admin::BaseController
@@ -24,11 +24,14 @@ class Admin::WithdrawalsController < Admin::BaseController
                                     .order(created_at: (@status == "pending" ? :asc : :desc)).limit(100)
     @counts      = WithdrawalRequest.group(:status).count
     @payout_mode = payout_mode
+    @provider_label = PixPayoutService.provider_label
+    @provider_balance_cents = PixPayoutService.provider_balance_cents if @payout_mode.in?(%i[automatic test])
+    @approved_total_cents = WithdrawalRequest.where(status: "approved").sum(:amount_cents)
   end
 
   def approve
     WithdrawalService.approve!(@withdrawal, admin: current_user)
-    redirect_back_to_list notice: automatic? ? "Saque aprovado. O Pix está sendo enviado pelo Mercado Pago." :
+    redirect_back_to_list notice: automatic? ? "Saque aprovado. O Pix está sendo enviado pelo #{PixPayoutService.provider_label}." :
                                                "Saque aprovado. Envie o Pix para a chave do usuário e depois clique em Marcar como pago."
   end
 
@@ -39,24 +42,29 @@ class Admin::WithdrawalsController < Admin::BaseController
 
   # Modo manual: o admin já enviou o Pix por fora
   def mark_paid
-    if @withdrawal.payout_external_id.present? && @withdrawal.payout_status != "failed"
-      return redirect_back_to_list alert: "Este Pix está com o Mercado Pago. Use Atualizar status — ele dá baixa sozinho quando confirmar."
+    if @withdrawal.payout_in_flight?
+      return redirect_back_to_list alert: "Este Pix está com o #{PixPayoutService.provider_label}. Use Atualizar status — ele dá baixa sozinho quando confirmar."
     end
 
     WithdrawalService.mark_paid!(@withdrawal, admin: current_user)
     redirect_back_to_list notice: "Saque marcado como pago."
   end
 
-  # Modo automático: pergunta ao Mercado Pago agora (sem esperar os 10 minutos)
+  # Modo automático: pergunta ao banco agora (sem esperar os 10 minutos)
   def refresh
+    label = PixPayoutService.provider_label
     result = PixPayoutService.call(@withdrawal)
     if result.succeeded? && @withdrawal.reload.approved?
       WithdrawalService.mark_paid!(@withdrawal, admin: current_user)
-      redirect_back_to_list notice: "O Mercado Pago confirmou: Pix enviado. Saque marcado como pago."
+      redirect_back_to_list notice: "O #{label} confirmou: Pix enviado. Saque marcado como pago."
     elsif result.failed?
       redirect_back_to_list alert: "O envio falhou: #{result.error}"
+    elsif result.error.present?
+      redirect_back_to_list alert: result.error
+    elsif @withdrawal.reload.awaiting_bank_approval?
+      redirect_back_to_list notice: "O Pix está esperando aprovação no Internet Banking do #{label} (Aprovar > Gestão de Aprovações)."
     else
-      redirect_back_to_list notice: "O Mercado Pago ainda está processando este Pix."
+      redirect_back_to_list notice: "O #{label} ainda está processando este Pix."
     end
   end
 
@@ -82,12 +90,7 @@ class Admin::WithdrawalsController < Admin::BaseController
   end
 
   def payout_mode
-    adapter = PixPayoutService.adapter
-    return :manual unless adapter.enabled?
-
-    adapter.respond_to?(:test_mode?) && adapter.test_mode? ? :test : :automatic
-  rescue PixPayoutService::ConfigurationError
-    :misconfigured
+    PixPayoutService.mode
   end
 
   # Erros de regra (estado mudou, retry inválido) voltam como aviso na lista

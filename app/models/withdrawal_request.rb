@@ -37,6 +37,23 @@ class WithdrawalRequest < ApplicationRecord
 
   scope :recent, -> { order(created_at: :desc) }
 
+  # Pix nas mãos do provedor automático atual (enviado e sem falha): a baixa vem da
+  # confirmação dele, não do botão "Marcar como pago". Ordem de um provedor ANTERIOR
+  # (trocou de Mercado Pago para Inter) não conta: o admin confere lá e dá baixa.
+  def payout_in_flight?
+    payout_external_id.present? && payout_status != "failed" &&
+      (payout_provider.blank? || payout_provider == PixPayoutService.provider_key)
+  end
+
+  # Inter com aprovação ligada: o Pix só sai depois de alguém aprovar no Internet Banking
+  def awaiting_bank_approval?
+    response = (payout_payload || {}).to_h["response"]
+    return false unless response.is_a?(Hash)
+
+    status = response["tipoRetorno"] || response.dig("transacaoPix", "status")
+    PixPayout::InterAdapter::AWAITING_APPROVAL.include?(status.to_s)
+  end
+
   private
 
   def amount_does_not_exceed_available_balance

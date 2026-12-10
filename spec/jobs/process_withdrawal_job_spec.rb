@@ -93,4 +93,19 @@ RSpec.describe ProcessWithdrawalJob do
 
     expect(request.reload).to be_paid
   end
+
+  # Com o Inter o Pix sai da conta do Inter: não mexe nas contas do Mercado Pago
+  it "com PIX_PAYOUT_PROVIDER=inter não faz a transferência entre contas do Mercado Pago" do
+    request = approved_withdrawal
+    allow(ENV).to receive(:[]).and_call_original
+    allow(ENV).to receive(:[]).with("PIX_PAYOUT_PROVIDER").and_return("inter")
+    allow(PixPayoutService).to receive(:call).and_return(
+      PixPayoutService::Result.new(status: :pending, external_id: "c1")
+    )
+
+    described_class.new.perform(request.id)
+
+    expect(MpTransferService).not_to have_received(:call)
+    expect(PixPayoutService).to have_received(:call)
+  end
 end

@@ -1,14 +1,14 @@
 # GeoMatch Central (painel admin) — como está neste projeto
 
 - **Fonte:** `admin_central/src/`. **Build:** `python admin_central/build.py` → gera `public/admin/index.html` (não edite o gerado).
-- **Endereço:** `/admin` abre a Central (`/admin/index.html`). As telas Rails continuam e aparecem no menu em "Outras telas do admin": Avisos de atualização, Saques (detalhado, com o Mercado Pago), Cupons, Blog e Valores avulsos.
+- **Endereço:** `/admin` abre a Central (`/admin/index.html`). As telas Rails continuam e aparecem no menu em "Outras telas do admin": Avisos de atualização, Saques (detalhado, com o status do envio), Cupons, Blog e Valores avulsos.
 - **Backend:** todas as rotas de `API_BACKEND.md` existem em `app/controllers/api/v1/admin/` e respondem com dados reais, então o selo "Prévia" não aparece em produção. Testes: `spec/requests/api/v1/admin/central_spec.rb`.
 - **Regras editáveis sem deploy** ficam em `AppConfig` (tabela `app_configs`): taxas e limites dos Mimos, categorias do catálogo e configurações do app. Sem nada gravado, valem os mesmos valores que eram fixos no código.
 
 ## O que é diferente do pacote original
 
 - **Taxas dos Mimos:** no GeoMatch são 12% no total, e os 4,99% do Mercado Pago saem de dentro deles. A Central mostra 7,01% + 4,99%, e quem recebe continua com 88%.
-- **Saques:** o GeoMatch tem o passo "aprovado, aguardando Pix". No modo manual, aprova, envia o Pix pelo app do Mercado Pago e clica em "Marcar como pago". No automático, o Mercado Pago envia e dá baixa sozinho.
+- **Saques:** o GeoMatch tem o passo "aprovado, aguardando Pix". No modo manual, aprova, envia o Pix pelo app do banco e clica em "Marcar como pago". No automático (`PIX_PAYOUT_PROVIDER=inter`, ver `docs/saques-banco-inter.md`), o Banco Inter envia e o saque é dado como pago sozinho quando ele confirma. A fila mostra o saldo do Inter e "Aprovar no app do Inter" quando a integração exige aprovação.
 - **Estorno de mimo** (`MimoRefundService`): se foi pago com Pix ou cartão, o Mercado Pago devolve para quem enviou; se foi pago com saldo, volta para o saldo. O valor sai do saldo de quem recebeu, e o que já tiver sido sacado vira pendência em `WalletReconciliation`.
 - **Comunicação:** usa os Avisos (push por segmento e agendamento). A folha "Novidade" no app continua nos Avisos de atualização (`/admin/avisos`).
 - **Equipe:** hoje há um papel só, administrador com acesso total. "Convidar" dá acesso de admin a uma conta GeoMatch que já existe. Papéis por área e verificação em 2 etapas ainda não existem.

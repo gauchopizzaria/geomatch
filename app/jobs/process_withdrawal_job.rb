@@ -2,7 +2,9 @@
 # (WithdrawalService.approve! enfileira este job). Duas etapas:
 #
 #   1. Tesouraria interna — MpTransferService move o valor da Conta Bolsão de
-#      volta para a Conta Operacional, de onde o pagamento sai.
+#      volta para a Conta Operacional, de onde o pagamento sai. Só quando o Pix sai
+#      do Mercado Pago (manual ou automático por lá): com PIX_PAYOUT_PROVIDER=inter o
+#      dinheiro sai da conta do Banco Inter, e abastecê-la é tarefa da tesouraria.
 #   2. Envio do PIX — PixPayoutService manda o dinheiro para a chave do usuário.
 #      Só depois de o provedor CONFIRMAR o envio é que mark_paid! debita o saldo.
 #
@@ -22,7 +24,7 @@ class ProcessWithdrawalJob < ApplicationJob
     return unless withdrawal_request
     return unless withdrawal_request.approved?
 
-    move_to_operational_account!(withdrawal_request) unless retry_payout
+    move_to_operational_account!(withdrawal_request) unless retry_payout || !treasury_in_mercado_pago?
     settle!(withdrawal_request)
   rescue MpTransferService::TransferError => e
     Rails.logger.error "[ProcessWithdrawalJob] Falha na transferência (withdrawal_request=#{withdrawal_request_id}): #{e.message}"
@@ -32,6 +34,10 @@ class ProcessWithdrawalJob < ApplicationJob
   end
 
   private
+
+  def treasury_in_mercado_pago?
+    PixPayoutService.provider_key != "inter"
+  end
 
   # Contas não configuradas não podem travar o saque: o ledger interno já está
   # correto e a movimentação entre contas próprias é conciliável depois

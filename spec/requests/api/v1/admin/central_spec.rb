@@ -256,6 +256,25 @@ RSpec.describe "Admin · Central (API)", type: :request do
       expect(json_get("wallet/ledger")["entries"].first).to include("type" => "withdrawal", "amount_cents" => -30_000)
     end
 
+    it "com o Banco Inter: informa o provedor, o saldo e bloqueia a baixa manual de Pix em andamento" do
+      allow(ENV).to receive(:[]).and_call_original
+      allow(ENV).to receive(:[]).with("PIX_PAYOUT_PROVIDER").and_return("inter")
+      allow_any_instance_of(PixPayout::InterAdapter).to receive(:enabled?).and_return(true)
+      allow_any_instance_of(PixPayout::InterAdapter).to receive(:balance_cents).and_return(50_000)
+      request_row.update!(status: "approved", payout_provider: "inter", payout_external_id: "c1", payout_status: "pending")
+
+      body = json_get("payouts")
+      expect(body["mode"]).to eq("automatic")
+      expect(body["provider"]).to include("key" => "inter", "label" => "Banco Inter",
+                                          "balance_cents" => 50_000, "approved_total_cents" => 30_000)
+      expect(body["payouts"].first).to include("payout_in_flight" => true)
+
+      patch "/api/v1/admin/payouts/#{request_row.id}/mark_paid", headers: headers, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body["error"]).to include("Banco Inter")
+      expect(request_row.reload.status).to eq("approved")
+    end
+
     it "recusar devolve para a carteira e guarda o motivo" do
       json_send(:patch, "payouts/#{request_row.id}/reject", reason: "Suspeita de fraude")
       expect(request_row.reload).to have_attributes(status: "rejected", admin_notes: "Suspeita de fraude")

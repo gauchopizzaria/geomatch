@@ -148,4 +148,55 @@ RSpec.describe PixPayoutService do
       expect(request.payout_error).to include("boom")
     end
   end
+
+  describe "com o Banco Inter (PIX_PAYOUT_PROVIDER=inter)" do
+    before do
+      allow(ENV).to receive(:[]).and_call_original
+      allow(ENV).to receive(:[]).with("PIX_PAYOUT_PROVIDER").and_return("inter")
+    end
+
+    it "escolhe o adaptador do Inter e usa o nome dele nos textos" do
+      expect(described_class.adapter).to be_a(PixPayout::InterAdapter)
+      expect(described_class.provider_label).to eq("Banco Inter")
+    end
+
+    it "sem credenciais, o modo é manual (nada é enviado)" do
+      allow_any_instance_of(PixPayout::InterAdapter).to receive(:enabled?).and_return(false)
+
+      expect(described_class.mode).to eq(:manual)
+      expect(described_class.call(withdrawal)).to be_skipped
+    end
+
+    it "ligado, o modo é automático; no sandbox, teste" do
+      allow_any_instance_of(PixPayout::InterAdapter).to receive(:enabled?).and_return(true)
+      expect(described_class.mode).to eq(:automatic)
+
+      allow_any_instance_of(PixPayout::InterAdapter).to receive(:test_mode?).and_return(true)
+      expect(described_class.mode).to eq(:test)
+    end
+
+    # Trocou de provedor com um saque em andamento: não consulta o id do Mercado Pago no Inter
+    it "não consulta no Inter um Pix que saiu por outro provedor, e libera a baixa manual" do
+      allow_any_instance_of(PixPayout::InterAdapter).to receive(:enabled?).and_return(true)
+      request = withdrawal(payout_provider: "mercado_pago", payout_external_id: "mp-1", payout_status: "pending")
+      expect_any_instance_of(PixPayout::InterAdapter).not_to receive(:fetch_status)
+
+      result = described_class.call(request)
+
+      expect(result).to be_pending
+      expect(result.error).to include("Mercado Pago")
+      expect(request.reload).not_to be_payout_in_flight
+    end
+
+    it "saque com Pix do Inter em andamento não pode ser marcado como pago na mão" do
+      request = withdrawal(payout_provider: "inter", payout_external_id: "c1", payout_status: "pending")
+      expect(request).to be_payout_in_flight
+    end
+
+    it "reconhece o Pix esperando aprovação no Internet Banking" do
+      request = withdrawal(payout_provider: "inter", payout_external_id: "c1", payout_status: "pending",
+                           payout_payload: { "response" => { "tipoRetorno" => "APROVACAO" } })
+      expect(request).to be_awaiting_bank_approval
+    end
+  end
 end

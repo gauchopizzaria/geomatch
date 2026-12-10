@@ -112,4 +112,38 @@ RSpec.describe "Admin · Saques", type: :request do
     link = Nokogiri::HTML(response.body).at_css("aside a[href='/admin/saques']")
     expect(link.text.squish).to eq("Saques 1")
   end
+
+  describe "com o Banco Inter (envio automático)" do
+    before do
+      allow(ENV).to receive(:[]).and_call_original
+      allow(ENV).to receive(:[]).with("PIX_PAYOUT_PROVIDER").and_return("inter")
+      allow_any_instance_of(PixPayout::InterAdapter).to receive(:enabled?).and_return(true)
+      allow_any_instance_of(PixPayout::InterAdapter).to receive(:balance_cents).and_return(10_000)
+    end
+
+    it "mostra o modo, o saldo do Inter e avisa quando ele não cobre os aprovados" do
+      wr = withdrawal
+      wr.update!(processed_by: admin)
+      wr.approve!
+
+      get "/admin/saques", params: { status: "approved" }
+
+      expect(response.body).to include("Envio automático ligado (Banco Inter, produção)")
+      expect(response.body).to include("Saldo no Banco Inter:", "R$ 100,00", "não cobre os saques aprovados")
+    end
+
+    it "Pix esperando aprovação no Internet Banking aparece com a instrução, sem Marcar como pago" do
+      wr = withdrawal
+      wr.update!(processed_by: admin)
+      wr.approve!
+      wr.update!(payout_provider: "inter", payout_external_id: "c42f", payout_status: "pending",
+                 payout_payload: { "response" => { "tipoRetorno" => "APROVACAO", "codigoSolicitacao" => "c42f" } })
+
+      get "/admin/saques", params: { status: "approved" }
+      row = Nokogiri::HTML(response.body).at_css("#saque-#{wr.id}")
+
+      expect(row.text).to include("Inter c42f", "Gestão de Aprovações", "Atualizar status")
+      expect(row.text).not_to include("Marcar como pago")
+    end
+  end
 end

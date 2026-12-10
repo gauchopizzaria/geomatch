@@ -6,8 +6,9 @@
 # diretamente: ele escolhe um adaptador via ENV["PIX_PAYOUT_PROVIDER"].
 #
 # Provedores: `manual` (padrão — o operador envia o PIX na mão e dá baixa em
-# /admin/saques) e `mercado_pago` (API de Payouts, ver PixPayout::MercadoPagoAdapter).
-# Trocar de um para o outro é trocar variáveis de ambiente.
+# /admin/saques), `inter` (API Banking do Banco Inter, ver PixPayout::InterAdapter e
+# docs/saques-banco-inter.md) e `mercado_pago` (API de Payouts, ver
+# PixPayout::MercadoPagoAdapter). Trocar de um para o outro é trocar variáveis de ambiente.
 #
 # REGRA INEGOCIÁVEL — idempotência: dinheiro enviado não volta. Uma ordem só é
 # criada no provedor se `payout_external_id` ainda estiver vazio, e a coluna tem
@@ -36,7 +37,14 @@ class PixPayoutService
 
   ADAPTERS = {
     "manual"       => "PixPayout::ManualAdapter",
+    "inter"        => "PixPayout::InterAdapter",
     "mercado_pago" => "PixPayout::MercadoPagoAdapter"
+  }.freeze
+
+  # Nome para os textos do painel ("o Banco Inter envia o Pix…")
+  PROVIDER_LABELS = {
+    "inter"        => "Banco Inter",
+    "mercado_pago" => "Mercado Pago"
   }.freeze
 
   DEFAULT_PROVIDER = "manual".freeze
@@ -71,6 +79,35 @@ class PixPayoutService
   # Identificador do saque no provedor: até 50 caracteres, só letras, números e _
   def self.reference_for(withdrawal_request)
     "saque_#{withdrawal_request.id.to_s.delete('-')}"
+  end
+
+  def self.provider_key
+    ENV["PIX_PAYOUT_PROVIDER"].presence || DEFAULT_PROVIDER
+  end
+
+  def self.provider_label(key = provider_key)
+    PROVIDER_LABELS.fetch(key.to_s, "banco")
+  end
+
+  # :automatic (envia de verdade), :test (sandbox), :manual ou :misconfigured
+  # — usado por /admin/saques e pela Central
+  def self.mode
+    current = adapter
+    return :manual unless current.enabled?
+
+    current.respond_to?(:test_mode?) && current.test_mode? ? :test : :automatic
+  rescue ConfigurationError
+    :misconfigured
+  end
+
+  # Saldo disponível na conta de onde o Pix sai (nil se o provedor não informa)
+  def self.provider_balance_cents
+    current = adapter
+    return nil unless current.enabled? && current.respond_to?(:balance_cents)
+
+    current.balance_cents
+  rescue StandardError
+    nil
   end
 
   def self.adapter
@@ -127,6 +164,13 @@ class PixPayoutService
   # pergunta o status atual; senão trata como ainda em processamento.
   def already_requested
     adapter = self.class.adapter
+
+    # Ordem criada por OUTRO provedor (ex.: trocou de Mercado Pago para Inter com um
+    # saque em andamento): não dá para consultar aqui — o admin confere no provedor antigo
+    if withdrawal_request.payout_provider.present? && withdrawal_request.payout_provider != adapter.name
+      return Result.new(status: :pending, external_id: withdrawal_request.payout_external_id,
+                        error: "Pix enviado pelo #{self.class.provider_label(withdrawal_request.payout_provider)} "                                "(provedor anterior). Confira lá e dê baixa manualmente se ele saiu.")
+    end
 
     result =
       if adapter.respond_to?(:fetch_status)

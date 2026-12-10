@@ -5,11 +5,11 @@ module Api
       #
       #   GET   /api/v1/admin/payouts?status=pending|approved|paid|rejected&page
       #   PATCH /api/v1/admin/payouts/:id/approve    → WithdrawalService.approve! (Pix automático
-      #                                                pelo Mercado Pago, ou manual)
+      #                                                pelo Banco Inter / Mercado Pago, ou manual)
       #   PATCH /api/v1/admin/payouts/:id/reject     { reason } → valor volta para a carteira
       #   PATCH /api/v1/admin/payouts/:id/mark_paid  → modo manual: o Pix já foi enviado por fora
       #
-      # Mesmas regras da tela Rails /admin/saques (que continua com o detalhe do Mercado Pago:
+      # Mesmas regras da tela Rails /admin/saques (que continua com o detalhe do envio:
       # atualizar status e tentar de novo).
       class PayoutsController < BaseController
         FLAG_LABELS = {
@@ -28,7 +28,8 @@ module Api
           scope = WithdrawalRequest.includes(user: :wallet).order(created_at: :desc)
           scope = scope.where(status: params[:status]) if %w[pending approved paid rejected].include?(params[:status])
           rows, pagination = paginate(scope, per: 30)
-          render json: { payouts: rows.map { |request| payout_json(request) }, pagination: pagination, mode: payout_mode }
+          render json: { payouts: rows.map { |request| payout_json(request) }, pagination: pagination,
+                         mode: payout_mode, provider: provider_info }
         end
 
         def approve
@@ -45,8 +46,8 @@ module Api
         end
 
         def mark_paid
-          if @request.payout_external_id.present? && @request.payout_status != "failed"
-            return render json: { error: "Este Pix está com o Mercado Pago: ele dá baixa sozinho quando confirmar." }, status: :unprocessable_entity
+          if @request.payout_in_flight?
+            return render json: { error: "Este Pix está com o #{PixPayoutService.provider_label}: ele dá baixa sozinho quando confirmar." }, status: :unprocessable_entity
           end
 
           WithdrawalService.mark_paid!(@request, admin: current_api_user)
@@ -65,12 +66,17 @@ module Api
         end
 
         def payout_mode
-          adapter = PixPayoutService.adapter
-          return "manual" unless adapter.enabled?
+          mode = PixPayoutService.mode
+          mode == :misconfigured ? "manual" : mode.to_s
+        end
 
-          adapter.respond_to?(:test_mode?) && adapter.test_mode? ? "test" : "automatic"
-        rescue StandardError
-          "manual"
+        # Provedor do Pix de saque e, no Inter, o saldo da conta de onde o Pix sai
+        def provider_info
+          key = PixPayoutService.provider_key
+          info = { key: key, label: PixPayoutService.provider_label(key),
+                   approved_total_cents: WithdrawalRequest.where(status: "approved").sum(:amount_cents) }
+          info[:balance_cents] = PixPayoutService.provider_balance_cents if key == "inter" && payout_mode != "manual"
+          info
         end
 
         def payout_json(request)
@@ -83,6 +89,7 @@ module Api
             created_at: request.created_at.iso8601, processed_at: request.processed_at&.iso8601,
             reject_reason: request.status == "rejected" ? request.admin_notes : nil,
             payout_status: request.payout_status, payout_error: request.payout_error,
+            payout_in_flight: request.payout_in_flight?, awaiting_bank_approval: request.awaiting_bank_approval?,
             user: user_lite(user).merge(
               account_age_days: ((Time.current - user.created_at) / 1.day).floor,
               wallet_cents: user.wallet&.balance_cents.to_i,

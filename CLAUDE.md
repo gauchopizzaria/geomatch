@@ -275,6 +275,16 @@ MERCADO_PAGO_OPERATIONAL_ACCOUNT_ID  # Conta MP "operacional" (recebe checkouts)
 MERCADO_PAGO_POOL_ACCOUNT_ID         # Conta MP "bolsão" (lastreia saldo sacável dos usuários) — MpTransferService
 SMS_PROVIDER_URL                     # Endpoint HTTP do provedor de SMS — MimoInviteService
 SMS_PROVIDER_API_KEY                 # Bearer token do provedor de SMS — MimoInviteService
+
+# Saques automáticos por Pix (PixPayoutService) — passo a passo em docs/saques-banco-inter.md
+PIX_PAYOUT_PROVIDER    # manual (padrão) | inter | mercado_pago
+PIX_PAYOUT_ENABLED     # true liga o envio automático (sem isso: envio manual em /admin/saques)
+INTER_CLIENT_ID / INTER_CLIENT_SECRET   # integração do Internet Banking PJ do Inter
+INTER_CERT_PATH / INTER_KEY_PATH        # .crt/.key da integração (Render: /etc/secrets/…)
+INTER_CERT_PEM / INTER_KEY_PEM          # alternativa: conteúdo dos arquivos (\n escapado)
+INTER_ENV              # sandbox | production (padrão)
+INTER_CONTA_CORRENTE   # só se a integração tiver mais de uma conta
+INTER_SUCCESS_STATUSES # status do Inter que contam como pago (padrão: PAGO)
 # Todas ausentes por padrão: as features acima degradam graciosamente (logam e
 # pulam) em vez de quebrar o fluxo principal, seguindo o padrão de PushNotificationJob.
 ```
