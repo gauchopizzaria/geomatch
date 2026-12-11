@@ -145,14 +145,18 @@ module PixPayout
     # Saldo disponível na conta do Inter, em centavos (nil se não deu para consultar).
     # Precisa do escopo extrato.read na integração; sem ele só não mostra o saldo.
     def balance_cents
-      Rails.cache.fetch([ "inter_balance", environment, client_id.to_s ], expires_in: BALANCE_CACHE_TTL) do
-        response = authorized(BALANCE_SCOPES) do |token|
-          connection.get(BALANCE_PATH) { |req| api_headers(req, token) }
-        end
-        body_json = parse(response)
-        value = body_json["disponivel"] if response.success?
-        value.nil? ? nil : (BigDecimal(value.to_s) * 100).round.to_i
+      key = [ "inter_balance", environment, client_id.to_s ]
+      cached = cache_read(key)
+      return cached unless cached.nil?
+
+      response = authorized(BALANCE_SCOPES) do |token|
+        connection.get(BALANCE_PATH) { |req| api_headers(req, token) }
       end
+      body_json = parse(response)
+      value = body_json["disponivel"] if response.success?
+      cents = value.nil? ? nil : (BigDecimal(value.to_s) * 100).round.to_i
+      cache_write(key, cents, BALANCE_CACHE_TTL) unless cents.nil?
+      cents
     rescue StandardError => e
       Rails.logger.warn "[PixPayout::InterAdapter] Não consegui consultar o saldo: #{e.class}: #{e.message}"
       nil
@@ -239,13 +243,13 @@ module PixPayout
       response = yield(access_token(scopes))
       return response unless response.status == 401
 
-      Rails.cache.delete(token_cache_key(scopes))
+      cache_delete(token_cache_key(scopes))
       yield(access_token(scopes, force: true))
     end
 
     def access_token(scopes, force: false)
       key = token_cache_key(scopes)
-      cached = Rails.cache.read(key) unless force
+      cached = cache_read(key) unless force
       return cached if cached.present?
 
       response = connection.post(TOKEN_PATH) do |req|
@@ -261,8 +265,36 @@ module PixPayout
       end
 
       ttl = [ body_json["expires_in"].to_i.nonzero? || 3600, 120 ].max - 60
-      Rails.cache.write(key, token, expires_in: ttl.seconds)
+      cache_write(key, token, ttl.seconds)
       token
+    end
+
+    # O cache só economiza chamadas de token (o Inter limita ~5/min). Se ele falhar
+    # (ex.: tabela do Solid Cache sem o índice único), o saque segue sem cache.
+    def cache_read(key)
+      Rails.cache.read(key)
+    rescue StandardError => e
+      log_cache_error(e)
+      nil
+    end
+
+    def cache_write(key, value, ttl)
+      Rails.cache.write(key, value, expires_in: ttl)
+    rescue StandardError => e
+      log_cache_error(e)
+      false
+    end
+
+    def cache_delete(key)
+      Rails.cache.delete(key)
+    rescue StandardError => e
+      log_cache_error(e)
+      false
+    end
+
+    def log_cache_error(error)
+      Rails.logger.warn "[PixPayout::InterAdapter] Cache indisponível (#{error.class}: #{error.message}) — " \
+                        "seguindo sem cache. Para consertar: bin/rails cache:repair"
     end
 
     # Cabeçalhos das chamadas da API (não vão na chamada do token)

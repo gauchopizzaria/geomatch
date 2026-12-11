@@ -80,6 +80,8 @@ bin/rails inter:check
 
 O comando mostra a configuração, pede um token e lê o saldo. Nenhum dinheiro se move. Se o token falhar, confira o Client ID e o Secret, os arquivos do certificado e os escopos da integração.
 
+Se aparecer `No unique index found for key_hash`, o problema é a tabela de cache do banco de produção (`solid_cache_entries`), que foi criada sem o índice único. Rode `bin/rails cache:repair` (só esvazia e reindexa o cache; não toca em dados de usuários nem saldos) e reinicie o serviço no Render. Mesmo sem esse conserto, o saque pelo Inter funciona; ele só deixa de guardar o token em cache.
+
 Depois, mande um Pix pequeno para uma chave sua:
 
 ```

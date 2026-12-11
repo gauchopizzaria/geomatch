@@ -209,6 +209,22 @@ RSpec.describe PixPayout::InterAdapter do
       expect(result["extrato.read"]).to include("401")
     end
 
+    it "segue sem cache quando o Rails.cache falha (ex.: Solid Cache sem índice único)" do
+      broken = ArgumentError.new("No unique index found for key_hash")
+      allow(Rails.cache).to receive(:read).and_raise(broken)
+      allow(Rails.cache).to receive(:write).and_raise(broken)
+      stub_token
+      stub_token(scope: "pagamento-pix.write")
+      stub_request(:post, "#{base}/banking/v2/pix").to_return(json(tipoRetorno: "PROCESSADO", codigoSolicitacao: "c1"))
+      stub_request(:get, "#{base}/banking/v2/saldo").to_return(json(disponivel: 10))
+      stub_request(:post, "#{base}/oauth/v2/token").with(body: hash_including("scope" => "extrato.read"))
+                                                    .to_return(json(access_token: "b", expires_in: 3600))
+
+      expect(send_pix).to be_pending
+      expect(described_class.new.diagnose_scopes(%w[pagamento-pix.write])).to eq("pagamento-pix.write" => "ok")
+      expect(described_class.new.balance_cents).to eq(1000)
+    end
+
     it "resume o certificado sem expor a chave" do
       summary = described_class.new.certificate_summary
       expect(summary).to include(subject: "/CN=geomatch-teste", matches_key: true)
