@@ -39,16 +39,29 @@ namespace :inter do
       next
     end
 
-    puts "\n=== TOKEN (pagamento-pix.write pagamento-pix.read) ==="
-    begin
-      adapter.send(:access_token, PixPayout::InterAdapter::PIX_SCOPES, force: true)
-      puts "OK — o Inter liberou o token para enviar e consultar Pix."
-    rescue StandardError => e
-      puts "FALHOU: #{e.message}"
+    puts "\n=== CREDENCIAIS (sem mostrar segredo) ==="
+    creds = adapter.credentials_summary
+    puts "Client ID começa com....: #{creds[:client_id]}… (#{creds[:client_id_length]} caracteres)"
+    puts "Client Secret...........: #{creds[:client_secret_length]} caracteres"
+    cert = adapter.certificate_summary
+    puts "Certificado.............: #{cert[:subject]}"
+    puts "Válido até..............: #{cert[:expires_at].strftime('%d/%m/%Y')}#{' — VENCIDO' if cert[:expires_at] < Time.current}"
+    puts "Certificado e chave.....: #{cert[:matches_key] ? 'combinam' : 'NÃO combinam (o .key não é deste .crt)'}"
+
+    puts "\n=== TOKEN POR ESCOPO ==="
+    results = adapter.diagnose_scopes
+    results.each { |scope, outcome| puts "#{scope.ljust(22, '.')}: #{outcome == 'ok' ? 'OK' : "FALHOU — #{outcome}"}" }
+    if results.values.none?("ok")
+      puts "\n>> Nenhum escopo funcionou: o problema é o Client ID/Secret (ou a integração está inativa),"
+      puts ">> não as permissões. Gere de novo o Secret da MESMA integração do certificado e cole sem espaços."
+    elsif results.slice("pagamento-pix.write", "pagamento-pix.read").values.any? { |v| v != "ok" }
+      puts "\n>> As credenciais funcionam, mas falta marcar os escopos de Pagamento Pix na integração."
+    else
+      puts "\nOK — o Inter libera o token para enviar e consultar Pix."
     end
 
     puts "\n=== SALDO (extrato.read) ==="
-    Rails.cache.delete([ "inter_balance", adapter.test_mode? ? "sandbox" : "production", ENV["INTER_CLIENT_ID"].to_s ])
+    Rails.cache.delete([ "inter_balance", adapter.test_mode? ? "sandbox" : "production", adapter.send(:client_id).to_s ])
     balance = adapter.balance_cents
     puts balance ? "Disponível: #{Money.new(balance, 'BRL').format}" : "Não consegui ler (marque o escopo extrato.read na integração)."
     puts

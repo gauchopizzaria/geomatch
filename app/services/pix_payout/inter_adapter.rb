@@ -158,6 +158,30 @@ module PixPayout
       nil
     end
 
+    # Diagnóstico (bin/rails inter:check): tenta um token para cada escopo e devolve
+    # { "escopo" => "ok" | mensagem de erro }. Não move dinheiro.
+    def diagnose_scopes(list = %w[pagamento-pix.write pagamento-pix.read extrato.read])
+      list.index_with do |scope|
+        access_token(scope, force: true)
+        "ok"
+      rescue PixPayoutService::ConfigurationError, Faraday::Error => e
+        e.message
+      end
+    end
+
+    # Resumo do certificado carregado (sem expor a chave)
+    def certificate_summary
+      return nil unless certificate
+
+      { subject: certificate.subject.to_s, expires_at: certificate.not_after,
+        matches_key: private_key.present? && certificate.check_private_key(private_key) }
+    end
+
+    def credentials_summary
+      { client_id: client_id.to_s.first(8), client_id_length: client_id.to_s.length,
+        client_secret_length: client_secret.to_s.length }
+    end
+
     # x-id-idempotente precisa ser um UUID
     def self.idempotency_uuid(key)
       Digest::UUID.uuid_v5(IDEMPOTENCY_NAMESPACE, key.to_s).downcase
@@ -188,8 +212,13 @@ module PixPayout
       ENV["INTER_API_URL"].presence || BASE_URLS.fetch(environment)
     end
 
-    def client_id     = ENV["INTER_CLIENT_ID"].presence
-    def client_secret = ENV["INTER_CLIENT_SECRET"].presence
+    def client_id     = clean_credential(ENV["INTER_CLIENT_ID"])
+    def client_secret = clean_credential(ENV["INTER_CLIENT_SECRET"])
+
+    # Colar no painel do Render costuma trazer espaço, quebra de linha ou aspas junto
+    def clean_credential(value)
+      value.to_s.strip.delete_prefix('"').delete_suffix('"').delete_prefix("'").delete_suffix("'").strip.presence
+    end
 
     def success_statuses
       custom = ENV["INTER_SUCCESS_STATUSES"].to_s.split(",").map { |s| s.strip.upcase }.compact_blank
@@ -228,9 +257,7 @@ module PixPayout
       token = body_json["access_token"].to_s
 
       if !response.success? || token.empty?
-        raise PixPayoutService::ConfigurationError,
-              "Inter não liberou o token (#{response.status}): #{error_text(body_json)}. " \
-              "Confira client_id/secret, o certificado e se os escopos #{scopes} estão marcados na integração."
+        raise PixPayoutService::ConfigurationError, token_error_message(response.status, body_json, scopes)
       end
 
       ttl = [ body_json["expires_in"].to_i.nonzero? || 3600, 120 ].max - 60
@@ -243,6 +270,25 @@ module PixPayout
       req.headers["Authorization"] = "Bearer #{token}"
       account = ENV["INTER_CONTA_CORRENTE"].to_s.gsub(/\D/, "").sub(/\A0+/, "")
       req.headers["x-conta-corrente"] = account if account.present?
+    end
+
+    # O certificado é checado ANTES (sem ele, ou com um que o Inter não emitiu, a conexão
+    # nem abre). Então 401 = certificado aceito, mas Client ID/Secret ou escopos recusados.
+    def token_error_message(status, body_json, scopes)
+      detail = error_text(body_json)
+      detail = nil if detail.blank? || detail == "{}"
+      hint =
+        case status
+        when 401
+          "O certificado foi aceito, mas o Inter recusou o Client ID/Client Secret ou os escopos. " \
+          "Confira se o ID e o Secret são da MESMA integração do certificado (copiados sem espaços), " \
+          "se a integração está ativa e se os escopos #{scopes} estão marcados. Rode bin/rails inter:check para ver qual falha."
+        when 400
+          "Pedido recusado — confira se o certificado e a chave (.crt/.key) estão configurados e se os escopos #{scopes} existem na integração."
+        else
+          "Confira Client ID/Secret, o certificado e se os escopos #{scopes} estão marcados na integração."
+        end
+      [ "Inter não liberou o token (#{status})#{": #{detail}" if detail}.", hint ].join(" ")
     end
 
     def token_cache_key(scopes)

@@ -179,6 +179,42 @@ RSpec.describe PixPayout::InterAdapter do
     end
   end
 
+  describe "credenciais e diagnóstico" do
+    it "ignora espaços, quebras de linha e aspas coladas junto do Client ID/Secret" do
+      set_env("INTER_CLIENT_ID", "  \"client-id\"\n")
+      set_env("INTER_CLIENT_SECRET", "'client-secret' ")
+      stub_token
+      stub_request(:post, "#{base}/banking/v2/pix").to_return(json(tipoRetorno: "PROCESSADO", codigoSolicitacao: "c9"))
+
+      expect(send_pix.external_id).to eq("c9")
+    end
+
+    it "401 no token explica que o certificado passou e o problema é ID/Secret ou escopos" do
+      stub_token(status: 401, body: {})
+
+      error = send_pix.error
+      expect(error).to include("(401)", "certificado foi aceito", "MESMA integração")
+      expect(error).not_to include("{}")
+    end
+
+    it "diagnose_scopes diz qual escopo o Inter libera" do
+      stub_request(:post, "#{base}/oauth/v2/token").with(body: hash_including("scope" => "pagamento-pix.write"))
+                                                    .to_return(json(access_token: "a", expires_in: 3600))
+      stub_request(:post, "#{base}/oauth/v2/token").with(body: hash_including("scope" => "extrato.read"))
+                                                    .to_return(status: 401, body: "")
+
+      result = described_class.new.diagnose_scopes(%w[pagamento-pix.write extrato.read])
+
+      expect(result["pagamento-pix.write"]).to eq("ok")
+      expect(result["extrato.read"]).to include("401")
+    end
+
+    it "resume o certificado sem expor a chave" do
+      summary = described_class.new.certificate_summary
+      expect(summary).to include(subject: "/CN=geomatch-teste", matches_key: true)
+    end
+  end
+
   describe "#fetch_status" do
     def stub_status(status, extra = {})
       stub_token
