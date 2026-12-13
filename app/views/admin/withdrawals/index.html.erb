@@ -55,6 +55,22 @@
     </div>
   <% end %>
 
+  <%# Valor mínimo de saque (AppConfig) — muda na hora, sem deploy %>
+  <%= form_with url: minimum_admin_withdrawals_path, method: :patch,
+        class: "mb-5 rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-slate-300 flex flex-wrap items-center gap-3" do %>
+    <input type="hidden" name="tab" value="<%= @status %>">
+    <label for="withdrawal-minimum" class="font-semibold text-white">Saque mínimo</label>
+    <div class="flex items-center gap-1">
+      <span class="text-slate-500">R$</span>
+      <input id="withdrawal-minimum" name="minimum" inputmode="decimal" required
+             value="<%= format('%.2f', @minimum_cents / 100.0).tr('.', ',') %>"
+             class="w-28 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-white">
+    </div>
+    <button type="submit" class="rounded-lg bg-slate-700 px-3 py-1 font-semibold text-white hover:bg-slate-600"
+            data-turbo-confirm="Mudar o saque mínimo? Vale na hora para os próximos pedidos.">Salvar</button>
+    <span class="text-xs text-slate-500">Valor atual: <%= money.(@minimum_cents) %>. Vale na hora para novos pedidos de saque; os já feitos não mudam.</span>
+  <% end %>
+
   <%# Abas por situação %>
   <div class="flex flex-wrap gap-2 mb-4">
     <% Admin::WithdrawalsController::STATUS_TABS.each do |key, label| %>

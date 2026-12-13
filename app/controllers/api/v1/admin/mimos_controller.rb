@@ -140,6 +140,9 @@ module Api
           merged = current.merge(changes)
           return settings_error("O mínimo do mimo personalizado precisa ser menor que o máximo.") if merged["custom_min_cents"] >= merged["custom_max_cents"]
           return settings_error("Valores mínimos precisam ser maiores que zero.") if merged["custom_min_cents"] <= 0 || merged["min_withdrawal_cents"] <= 0 || merged["min_deposit_cents"] <= 0
+          if merged["min_withdrawal_cents"] > WithdrawalService::MINIMUM_CAP_CENTS
+            return settings_error("O saque mínimo não pode passar de R$ 10.000,00.")
+          end
 
           AppConfig.update_mimo_settings!(changes)
           audit!("mimo_settings_updated", 0, changes: changes)

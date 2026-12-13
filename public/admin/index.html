@@ -2253,7 +2253,8 @@ MODULES.wallet = {
     const modeNote = mode === 'automatic' ? `Pix automático ligado: ao aprovar, o ${bank} envia o Pix e dá baixa sozinho.` : mode === 'test' ? `Pix automático em TESTE (sandbox do ${bank}): nenhum dinheiro de verdade sai.` : 'Pix manual: depois de aprovar, envie o Pix pelo app do banco da empresa para a chave do usuário e clique em “Marcar como pago”.';
     const short = pv.balance_cents != null && pv.balance_cents < (pv.approved_total_cents || 0);
     const balanceNote = pv.key === 'inter' && mode !== 'manual' ? `<div class="callout ${short ? 'warn' : 'ok'}" style="margin:12px 16px 0">${ic(short ? 'alert' : 'info')}<div><b>Saldo no Banco Inter: ${pv.balance_cents != null ? brl(pv.balance_cents) : 'não consultado'}</b> · aprovados esperando envio: ${brl(pv.approved_total_cents || 0)}${short ? '. O saldo não cobre os saques aprovados: transfira para a conta do Inter.' : pv.balance_cents == null ? ' (a integração precisa do escopo extrato.read)' : ''}</div></div>` : '';
-    b.innerHTML = (this.tab === 'queue' ? balanceNote : '') + panel(this.tab === 'queue' ? 'Pedidos de saque' : '', table([
+    const minBar = `<div class="callout" style="margin:12px 16px 0;align-items:center">${ic('info')}<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><b>Saque mínimo</b><span>R$</span><input id="wd-min" class="input num" style="width:110px" value="${moneyIn(pv.min_withdrawal_cents || 0)}" inputmode="decimal"><button class="btn sm" id="wd-min-save">Salvar</button><span class="small muted">Vale na hora para os próximos pedidos; os já feitos não mudam.</span></div></div>`;
+    b.innerHTML = (this.tab === 'queue' ? minBar + balanceNote : '') + panel(this.tab === 'queue' ? 'Pedidos de saque' : '', table([
       { label: 'Pedido', render: p => `<span class="small">${fdt(p.created_at)}</span><div class="small muted">há ${ago(p.created_at)}</div>` },
       { label: 'Usuário', render: p => `<div class="cell-user">${avatar(p.user, 28)}<div><b>${esc(p.user.name)}</b><small>${p.user.verified ? 'Verificado' : 'Sem verificação'} · conta de ${fmt(p.user.account_age_days)} dias</small></div></div>` },
       { label: 'Chave Pix', render: p => `<span class="small">${esc(p.pix_key_type.toUpperCase())}</span> <code class="small">${esc(p.pix_key_masked)}</code>` },
@@ -2268,6 +2269,14 @@ MODULES.wallet = {
       else { const reason = await confirmBox({ title: 'Recusar este saque?', text: 'O valor volta para a carteira do usuário e ele recebe o motivo.', okLabel: 'Recusar', danger: true, input: { label: 'Motivo', options: ['Chave Pix de outro titular', 'Precisa verificar a identidade', 'Suspeita de fraude', 'Mimos estornados', 'Outro'] } }); if (!reason) return; if (await send(`${ADMIN}/payouts/${id}/reject`, 'PATCH', { reason }, 'Saque recusado')) { refreshCounts(); this.render($('#view')); } }
     };
     b.onclick = e => { const a = e.target.closest('[data-ap]'), r = e.target.closest('[data-rj]'), pd = e.target.closest('[data-pd]'); if (a) act(a.dataset.ap, 'approve'); if (r) act(r.dataset.rj, 'reject'); if (pd) act(pd.dataset.pd, 'paid'); };
+    const ms = $('#wd-min-save'); if (ms) ms.onclick = async () => {
+      const cents = parseMoney($('#wd-min').value);
+      if (cents <= 0) return toast('Informe um saque mínimo maior que zero.', 'warn');
+      if (cents > 1000000) return toast('O saque mínimo não pode passar de R$ 10.000,00.', 'warn');
+      if (cents === pv.min_withdrawal_cents) return toast('Esse já é o valor atual.', 'warn');
+      const ok = await confirmBox({ title: `Saque mínimo de ${brl(cents)}?`, text: `Hoje é ${brl(pv.min_withdrawal_cents || 0)}. Vale na hora para os próximos pedidos de saque.`, okLabel: 'Salvar' }); if (!ok) return;
+      if (await send(`${ADMIN}/mimos/settings`, 'PATCH', { settings: { min_withdrawal_cents: cents } }, `Saque mínimo: ${brl(cents)}`)) { pv.min_withdrawal_cents = cents; }
+    };
     bindRows(b, rows, p => this.detail(p, act));
   },
   approvedCell(p, mode) {

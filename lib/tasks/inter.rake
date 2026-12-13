@@ -104,4 +104,53 @@ namespace :inter do
     puts "Erro: #{result.error}" if result.error
     puts "Resposta: #{result.raw.to_json}" if result.raw
   end
+
+  # Pergunta ao Inter, escopo por escopo, o que a integração libera. Serve para
+  # descobrir se a integração foi criada com as permissões de RECEBER Pix (API Pix /
+  # Pix Automático) em vez das de ENVIAR Pix (Banking → Pagamento Pix).
+  # O Inter limita o endpoint de token (~5 chamadas/min), por isso a pausa.
+  INTER_SCOPE_GROUPS = {
+    "Enviar Pix (é o que o saque usa)" => %w[pagamento-pix.write pagamento-pix.read],
+    "Extrato e saldo" => %w[extrato.read],
+    "Receber Pix: cobranças / QR Code (API Pix)" => %w[cob.write cob.read cobv.write pix.read webhook.write],
+    "Pix Automático (cobrança recorrente)" => %w[rec.write cobr.write],
+    "Boletos" => %w[boleto-cobranca.write pagamento-boleto.write],
+    "Pagamento em lote" => %w[pagamento-lote.write]
+  }.freeze
+
+  desc "Lista quais escopos a integração do Inter libera (demora ~3 min; não move dinheiro)"
+  task escopos: :environment do
+    adapter = inter_adapter
+    abort "Credenciais do Inter incompletas — rode bin/rails inter:check." unless adapter.configured?
+
+    pause = ENV.fetch("PAUSA", "13").to_i
+    total = INTER_SCOPE_GROUPS.values.flatten.size
+    puts "Testando #{total} escopos, um a cada #{pause}s (limite do Inter)…"
+    granted = []
+
+    INTER_SCOPE_GROUPS.each do |group, scopes|
+      puts "\n#{group}"
+      scopes.each do |scope|
+        result = adapter.diagnose_scopes([ scope ])[scope]
+        if result.include?("(429)")
+          puts "  #{scope.ljust(24, '.')}: limite do Inter, esperando 60s…"
+          sleep 60
+          result = adapter.diagnose_scopes([ scope ])[scope]
+        end
+        ok = result == "ok"
+        granted << scope if ok
+        puts "  #{scope.ljust(24, '.')}: #{ok ? 'LIBERADO' : "não (#{result[/\((\d{3})\)/, 1] || result.first(60)})"}"
+        sleep pause
+      end
+    end
+
+    puts "\n=== CONCLUSÃO ==="
+    if (%w[pagamento-pix.write pagamento-pix.read] - granted).empty?
+      puts "A integração libera o envio de Pix. Clique em \"Tentar de novo\" no saque."
+    else
+      puts "Escopos liberados: #{granted.join(', ').presence || 'nenhum'}"
+      puts "Falta a permissão de ENVIAR Pix (Banking → Pagamento Pix). Ela é diferente das de receber"
+      puts "Pix (cobrança, QR Code, Pix Automático). Crie/edite a integração marcando \"Pagamento Pix\"."
+    end
+  end
 end

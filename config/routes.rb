@@ -234,6 +234,7 @@ Rails.application.routes.draw do
       post :test, on: :collection
     end
     resources :withdrawals, path: "saques", only: [ :index ] do
+      patch :minimum, on: :collection # valor mínimo de saque (AppConfig)
       member do
         patch :approve
         patch :reject

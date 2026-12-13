@@ -160,6 +160,16 @@ RSpec.describe "Admin · Central (API)", type: :request do
       expect(MimoItem.categories.first(2).map { |c| c[:key] }).to eq(%w[bebidas comidas])
     end
 
+    it "regras: o saque mínimo muda sozinho (tela de saques) e tem teto" do
+      json_send(:patch, "mimos/settings", settings: { min_withdrawal_cents: 500 })
+      expect(response).to have_http_status(:ok)
+      expect(WithdrawalService.minimum_amount_cents).to eq(500)
+
+      json_send(:patch, "mimos/settings", settings: { min_withdrawal_cents: 2_000_000 })
+      expect(response).to have_http_status(:unprocessable_content).or have_http_status(:unprocessable_entity)
+      expect(WithdrawalService.minimum_amount_cents).to eq(500)
+    end
+
     it "regras: taxas e limites salvos passam a valer no cálculo e nos serviços" do
       json_send(:patch, "mimos/settings", settings: { platform_fee_pct: 8, gateway_fee_pct: 4, min_withdrawal_cents: 2000, custom_min_cents: 1000, custom_max_cents: 100_000 })
       expect(response).to have_http_status(:ok)
@@ -266,7 +276,8 @@ RSpec.describe "Admin · Central (API)", type: :request do
       body = json_get("payouts")
       expect(body["mode"]).to eq("automatic")
       expect(body["provider"]).to include("key" => "inter", "label" => "Banco Inter",
-                                          "balance_cents" => 50_000, "approved_total_cents" => 30_000)
+                                          "balance_cents" => 50_000, "approved_total_cents" => 30_000,
+                                          "min_withdrawal_cents" => 30_000)
       expect(body["payouts"].first).to include("payout_in_flight" => true)
 
       patch "/api/v1/admin/payouts/#{request_row.id}/mark_paid", headers: headers, as: :json

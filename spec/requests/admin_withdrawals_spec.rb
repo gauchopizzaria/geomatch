@@ -113,6 +113,45 @@ RSpec.describe "Admin · Saques", type: :request do
     expect(link.text.squish).to eq("Saques 1")
   end
 
+  describe "saque mínimo" do
+    it "mostra o valor atual e muda pelo painel, valendo na hora" do
+      get "/admin/saques"
+      expect(Nokogiri::HTML(response.body).at_css("#withdrawal-minimum")["value"]).to eq("300,00")
+
+      patch "/admin/saques/minimum", params: { minimum: "5,00", tab: "approved" }
+
+      expect(response).to redirect_to("/admin/saques?status=approved")
+      expect(flash[:notice]).to include("R$5,00").or include("R$ 5,00")
+      expect(WithdrawalService.minimum_amount_cents).to eq(500)
+
+      user.create_wallet!(balance_cents: 600, pix_key: cpf, pix_key_type: "cpf")
+      expect(WithdrawalService.request!(user: user, amount_cents: 500).amount_cents).to eq(500)
+    end
+
+    it "aceita 300, 300,00 e 1.000,50" do
+      expect(Admin::WithdrawalsController.parse_brl_cents("300")).to eq(30_000)
+      expect(Admin::WithdrawalsController.parse_brl_cents("300,00")).to eq(30_000)
+      expect(Admin::WithdrawalsController.parse_brl_cents("R$ 1.000,50")).to eq(100_050)
+      expect(Admin::WithdrawalsController.parse_brl_cents("5.5")).to eq(550)
+      expect(Admin::WithdrawalsController.parse_brl_cents("abc")).to be_nil
+    end
+
+    it "recusa zero e valores absurdos" do
+      patch "/admin/saques/minimum", params: { minimum: "0" }
+      expect(flash[:alert]).to include("maior que zero")
+
+      patch "/admin/saques/minimum", params: { minimum: "30000000" }
+      expect(flash[:alert]).to include("não pode passar")
+      expect(WithdrawalService.minimum_amount_cents).to eq(30_000)
+    end
+
+    it "usuário comum não muda" do
+      sign_in user, scope: :user
+      patch "/admin/saques/minimum", params: { minimum: "1" }
+      expect(WithdrawalService.minimum_amount_cents).to eq(30_000)
+    end
+  end
+
   describe "com o Banco Inter (envio automático)" do
     before do
       allow(ENV).to receive(:[]).and_call_original

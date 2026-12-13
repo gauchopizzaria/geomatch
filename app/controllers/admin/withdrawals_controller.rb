@@ -16,7 +16,7 @@ class Admin::WithdrawalsController < Admin::BaseController
     "rejected" => "Recusados"
   }.freeze
 
-  before_action :set_withdrawal, except: :index
+  before_action :set_withdrawal, except: %i[index minimum]
 
   def index
     @status      = STATUS_TABS.key?(params[:status]) ? params[:status] : "pending"
@@ -27,6 +27,36 @@ class Admin::WithdrawalsController < Admin::BaseController
     @provider_label = PixPayoutService.provider_label
     @provider_balance_cents = PixPayoutService.provider_balance_cents if @payout_mode.in?(%i[automatic test])
     @approved_total_cents = WithdrawalRequest.where(status: "approved").sum(:amount_cents)
+    @minimum_cents = WithdrawalService.minimum_amount_cents
+  end
+
+  # Valor mínimo que o usuário pode sacar. Vale na hora para novos pedidos (página de
+  # saque, texto "Como funcionam os Mimos?" e validação); pedidos já feitos não mudam.
+  def minimum
+    cents = self.class.parse_brl_cents(params[:minimum])
+    if cents.nil? || cents <= 0
+      return redirect_back_to_list alert: "Informe um valor mínimo de saque maior que zero (ex.: 5,00 ou 300,00)."
+    end
+    if cents > WithdrawalService::MINIMUM_CAP_CENTS
+      return redirect_back_to_list alert: "O mínimo de saque não pode passar de #{Money.new(WithdrawalService::MINIMUM_CAP_CENTS, 'BRL').format}."
+    end
+
+    before = WithdrawalService.minimum_amount_cents
+    AppConfig.update_mimo_settings!(min_withdrawal_cents: cents)
+    Rails.logger.info "[Admin::Withdrawals] #{current_user.id} mudou o saque mínimo de #{before} para #{cents} centavos"
+    redirect_back_to_list notice: "Saque mínimo agora é #{Money.new(cents, 'BRL').format}."
+  end
+
+  # "5" → 500, "5,50" → 550, "300,00" → 30000, "1.000,50" → 100050, "R$ 10" → 1000
+  def self.parse_brl_cents(raw)
+    text = raw.to_s.gsub(/[^\d,.]/, "")
+    return nil if text.empty?
+
+    text = text.delete(".").tr(",", ".") if text.include?(",")
+    text = text.delete(".") if text.count(".") > 1 || text =~ /\.\d{3}\z/
+    (BigDecimal(text) * 100).round.to_i
+  rescue ArgumentError
+    nil
   end
 
   def approve

@@ -15,6 +15,9 @@ class WithdrawalService
   # (UserWallet::RECEIVED_MIMO_HOLD).
   MINIMUM_AMOUNT_CENTS = 30_000 # R$ 300,00 — padrão (a Central pode mudar: AppConfig)
 
+  # Teto do mínimo configurável pelos painéis (trava contra digitar 30000 em vez de 300,00)
+  MINIMUM_CAP_CENTS = 1_000_000 # R$ 10.000,00
+
   def self.minimum_amount_cents
     AppConfig.mimo(:min_withdrawal_cents).to_i
   end

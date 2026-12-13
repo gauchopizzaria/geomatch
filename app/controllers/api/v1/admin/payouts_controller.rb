@@ -74,7 +74,8 @@ module Api
         def provider_info
           key = PixPayoutService.provider_key
           info = { key: key, label: PixPayoutService.provider_label(key),
-                   approved_total_cents: WithdrawalRequest.where(status: "approved").sum(:amount_cents) }
+                   approved_total_cents: WithdrawalRequest.where(status: "approved").sum(:amount_cents),
+                   min_withdrawal_cents: WithdrawalService.minimum_amount_cents }
           info[:balance_cents] = PixPayoutService.provider_balance_cents if key == "inter" && payout_mode != "manual"
           info
         end
