@@ -59,7 +59,7 @@ class MimosController < ApplicationController
     )
     render json: {
       status: "checkout",
-      checkout_url: payment.mercado_pago_checkout_url,
+      checkout_url: payment.checkout_url,
       mimo_transaction_id: payment.mimo_transaction.id
     }, status: :created
   rescue ActionController::ParameterMissing => e
@@ -92,7 +92,7 @@ class MimosController < ApplicationController
     render json: {
       payment_id: payment.id,
       mimo_transaction_id: mimo_transaction.id,
-      checkout_url: payment.mercado_pago_checkout_url,
+      checkout_url: payment.checkout_url,
       status: mimo_transaction.status
     }, status: :created
   rescue ActionController::ParameterMissing => e

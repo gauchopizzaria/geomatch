@@ -1,24 +1,40 @@
 <%# Sacar via Pix (/carteira/sacar, "Sacar via Pix" da Carteira). Estilos .wl-* em wallet.scss.
-    wallet_controller.js (mode "withdraw"): o valor grande é editável e começa no disponível;
-    "Sacar tudo" volta a ele. A chave Pix salva já vem preenchida. "Sacar R$ X" envia
-    POST /wallet/withdraw e volta para a Carteira. %>
-<%# Regras (WithdrawalService / UserWallet): saque a partir de R$ 300, só para chave Pix
-    no CPF, e mimo recebido nos últimos 2 dias ainda não entra no "Disponível". %>
+    wallet_controller.js (mode "withdraw"):
+      1. tela: valor (editável, "Sacar tudo"), tipo de chave (CPF, celular, e-mail, aleatória),
+         chave com validação, titular (nome completo + CPF; no 1º saque a pessoa informa);
+      2. folha "Confirmar saque" com deslizar para confirmar;
+      3. folha "Digite sua senha" (a do login; conta só Google/Apple pula este passo);
+      4. POST /wallet/withdraw → volta à Carteira.
+    Regras no servidor (WithdrawalService): mínimo configurável no admin, chave do próprio
+    titular (chave CPF = CPF do titular; nome do titular = nome do perfil), 1 saque a cada 24h,
+    mimo recebido só entra no "Disponível" 2 dias depois. %>
 <% available_cents = @wallet ? @wallet.withdrawable_cents : 0 %>
 <% on_hold_cents   = @wallet ? @wallet.on_hold_cents : 0 %>
 <% minimum_cents   = WithdrawalService.minimum_amount_cents %>
-<% key_types = [ [ "cpf", "CPF", "000.000.000-00", "numeric" ] ] %>
-<% key_type = "cpf" %>
-<% current  = key_types.first %>
-<% saved_key = @wallet&.pix_key_type == "cpf" ? @wallet.pix_key : nil %>
+<% key_types = [
+     [ "cpf",    "CPF",       "000.000.000-00",          "numeric", '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.4 1.7-2 3-2s2.4.6 3 2M14 10h4M14 13.5h3"/>' ],
+     [ "phone",  "Celular",   "(00) 00000-0000",         "tel",     '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>' ],
+     [ "email",  "E-mail",    "voce@email.com",          "email",   '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M4 7.5l8 6 8-6"/>' ],
+     [ "random", "Aleatória", "chave aleatória (EVP)",   "text",    '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/>' ]
+   ] %>
+<% saved_type = PixKey::TYPES.include?(@wallet&.pix_key_type) ? @wallet.pix_key_type : "cpf" %>
+<% saved_key  = @wallet&.pix_key.present? && PixKey::TYPES.include?(@wallet.pix_key_type) ? PixKey.format(@wallet.pix_key_type, @wallet.pix_key) : nil %>
+<% current    = key_types.find { |k| k[0] == saved_type } %>
+<% identity   = @wallet&.payout_identity? %>
+<% holder_name = identity ? @wallet.payout_holder_name : nil %>
+<% initials   = holder_name.to_s.split.values_at(0, -1).compact.uniq.map { |w| w[0] }.join.upcase %>
+<% profile_first = current_user.username.to_s.split.first %>
+<% password_required = !WalletsController.password_optional?(current_user) %>
 <% money = ->(cents) { number_to_currency(cents / 100.0, unit: "R$ ", separator: ",", delimiter: ".") } %>
-<div class="wl-page wl-page--form"
+<div class="wl-page wl-page--form wl-page--withdraw"
      data-controller="wallet"
      data-wallet-mode-value="withdraw"
      data-wallet-verb-value="Sacar"
      data-wallet-available-value="<%= available_cents %>"
      data-wallet-minimum-value="<%= minimum_cents %>"
-     data-wallet-key-type-value="<%= key_type %>"
+     data-wallet-key-type-value="<%= saved_type %>"
+     data-wallet-identity-value="<%= identity ? "locked" : "new" %>"
+     data-wallet-password-required-value="<%= password_required %>"
      data-wallet-withdraw-url-value="<%= withdraw_wallet_path %>"
      data-wallet-wallet-page-url-value="<%= mimo_wallet_page_path %>">
 
@@ -34,39 +50,144 @@
              data-wallet-target="amount" data-action="input->wallet#typeAmount focus->wallet#focusAmount">
       <span class="wl-amount-mirror" data-wallet-target="amountMirror" aria-hidden="true"></span>
     </div>
-    <p class="wl-available">
-      Disponível: <strong><%= money.(available_cents) %></strong>
-      <button type="button" class="wl-all" data-action="wallet#withdrawAll">Sacar tudo</button>
-    </p>
+    <div class="wl-available wl-available--split">
+      <span>Disponível <strong><%= money.(available_cents) %></strong></span>
+      <button type="button" class="wl-all wl-all--outline" data-action="wallet#withdrawAll">Sacar tudo</button>
+    </div>
     <% if on_hold_cents.positive? %>
       <p class="wl-on-hold"><%= money.(on_hold_cents) %> de mimos recebidos liberam para saque 2 dias depois do recebimento.</p>
     <% end %>
   </section>
 
-  <h2 class="wl-section-title" id="wl-key-title">Para onde vai o dinheiro? <small>Chave Pix no seu CPF</small></h2>
-  <div class="wl-keys" role="group" aria-labelledby="wl-key-title">
-    <% key_types.each do |value, label, placeholder, inputmode| %>
-      <button type="button" class="wl-key<%= " is-active" if value == key_type %>" aria-pressed="<%= value == key_type %>"
-              data-wallet-target="keyOption" data-key-type="<%= value %>" data-placeholder="<%= placeholder %>"
-              data-inputmode="<%= inputmode %>" data-action="wallet#selectKeyType"><%= label %></button>
+  <h2 class="wl-section-title" id="wl-key-title">Tipo de chave Pix</h2>
+  <div class="wl-keytiles" role="group" aria-labelledby="wl-key-title">
+    <% key_types.each do |value, label, placeholder, inputmode, icon| %>
+      <button type="button" class="wl-keytile<%= " is-active" if value == saved_type %>" aria-pressed="<%= value == saved_type %>"
+              data-wallet-target="keyOption" data-key-type="<%= value %>" data-key-label="<%= label.downcase %>"
+              data-placeholder="<%= placeholder %>" data-inputmode="<%= inputmode %>" data-icon="<%= icon %>"
+              data-action="wallet#selectKeyType">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><%= icon.html_safe %></svg>
+        <span><%= label %></span>
+      </button>
     <% end %>
   </div>
-  <input class="wl-key-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
-         aria-label="Chave Pix" placeholder="<%= current[2] %>" inputmode="<%= current[3] %>"
-         value="<%= saved_key %>" data-wallet-target="keyInput">
 
-  <p class="wl-note">
+  <label class="wl-section-title wl-field-label" for="wl-key">Chave Pix (<span data-wallet-target="keyLabel"><%= current[1].downcase %></span>)</label>
+  <div class="wl-keyfield" data-wallet-target="keyField">
+    <svg class="wl-keyfield-icon" viewBox="0 0 24 24" aria-hidden="true" data-wallet-target="keyIcon"><%= current[4].html_safe %></svg>
+    <input id="wl-key" class="wl-keyfield-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+           placeholder="<%= current[2] %>" inputmode="<%= current[3] %>" value="<%= saved_key %>"
+           data-wallet-target="keyInput" data-action="input->wallet#typeKey blur->wallet#typeKey">
+    <span class="wl-keyfield-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 12.5l3.2 3.2L17 9"/></svg></span>
+  </div>
+
+  <% if identity %>
+    <div class="wl-holder" data-wallet-target="holderCard">
+      <span class="wl-holder-avatar" aria-hidden="true"><%= initials %></span>
+      <span class="wl-holder-main">
+        <strong data-wallet-target="holderName"><%= holder_name %></strong>
+        <small>CPF <span data-wallet-target="holderCpf"><%= PixKey.mask("cpf", @wallet.payout_holder_cpf) %></span></small>
+      </span>
+      <span class="wl-holder-badge">É você</span>
+    </div>
+  <% else %>
+    <section class="wl-holder-form">
+      <h2 class="wl-section-title">Seus dados para receber</h2>
+      <p class="wl-holder-hint">Use o mesmo nome do seu perfil<%= profile_first.present? ? " (#{profile_first})" : "" %>. Depois do 1º saque estes dados ficam travados.</p>
+      <input class="wl-textfield" type="text" autocomplete="name" autocapitalize="words" placeholder="Nome completo"
+             data-wallet-target="holderNameInput" aria-label="Nome completo">
+      <input class="wl-textfield" type="text" inputmode="numeric" autocomplete="off" placeholder="CPF (000.000.000-00)"
+             data-wallet-target="holderCpfInput" data-action="input->wallet#typeCpf" aria-label="CPF">
+    </section>
+  <% end %>
+
+  <div class="wl-note wl-note--shield">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+    <span><strong class="wl-note-title">A chave precisa ser sua</strong>
+      Use qualquer chave Pix — CPF, celular, e-mail ou aleatória — desde que esteja cadastrada no <strong>seu CPF</strong>. Saques para chaves de outra pessoa são recusados.</span>
+  </div>
+
+  <p class="wl-meta">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-    <%# Lê a constante do serviço para o texto nunca divergir da regra aplicada. %>
-    <span>Saque mínimo de <strong><%= money.(minimum_cents) %></strong>, para uma chave Pix no seu próprio CPF. O valor cai na sua conta em até 1 dia útil.</span>
+    <span>Saque mínimo de <%= money.(minimum_cents) %> · cai em até 1 dia útil</span>
   </p>
 
   <p class="wl-error" role="alert" data-wallet-target="error"></p>
 
-  <div class="wl-footer">
-    <button type="button" class="wl-submit" data-wallet-target="submit" data-action="wallet#submit">
+  <div class="wl-footer wl-footer--inline">
+    <button type="button" class="wl-submit wl-submit--dark" data-wallet-target="submit" data-action="wallet#submit">
       <span data-wallet-target="submitLabel"><%= available_cents.positive? ? "Sacar #{money.(available_cents)}" : "Sacar" %></span>
     </button>
-    <p class="wl-footer-note">Confira sua chave Pix antes de confirmar.</p>
+    <p class="wl-footer-note">Confira a chave e o nome antes de confirmar.</p>
   </div>
+
+  <%# ── Folha 1: Confirmar saque ─────────────────────────────── %>
+  <div class="wl-sheet-backdrop" data-wallet-target="sheetBackdrop" data-action="click->wallet#closeSheets" hidden></div>
+  <section class="wl-sheet" role="dialog" aria-modal="true" aria-labelledby="wl-confirm-title" data-wallet-target="confirmSheet" hidden>
+    <span class="wl-sheet-grabber" aria-hidden="true"></span>
+    <header class="wl-sheet-head">
+      <h2 id="wl-confirm-title">Confirmar saque</h2>
+      <button type="button" class="wl-sheet-close" aria-label="Fechar" data-action="wallet#closeSheets">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <div class="wl-confirm-amount">
+      <small>Você vai sacar</small>
+      <p><span>R$</span> <strong data-wallet-target="confirmAmount">0,00</strong></p>
+      <em>Saldo depois do saque: <strong data-wallet-target="confirmAfter">R$ 0,00</strong></em>
+    </div>
+    <dl class="wl-confirm-rows">
+      <div><dt>Chave Pix</dt><dd><strong data-wallet-target="confirmKey"></strong><small data-wallet-target="confirmKeyType"></small></dd></div>
+      <div><dt>Recebedor</dt><dd><strong data-wallet-target="confirmName"></strong><small data-wallet-target="confirmCpf"></small></dd></div>
+      <div><dt>Chega em</dt><dd><strong>até 1 dia útil</strong></dd></div>
+    </dl>
+    <p class="wl-confirm-warn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>
+      <span>Depois de confirmado, o saque não pode ser cancelado. Confira a chave e o nome.</span>
+    </p>
+    <div class="wl-slide" data-wallet-target="slide" role="slider" tabindex="0" aria-label="Deslize para confirmar"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-action="keydown->wallet#slideKey">
+      <span class="wl-slide-fill" data-wallet-target="slideFill" aria-hidden="true"></span>
+      <span class="wl-slide-text">Deslize para confirmar</span>
+      <span class="wl-slide-chevrons" aria-hidden="true">›››</span>
+      <span class="wl-slide-knob" data-wallet-target="slideKnob" aria-hidden="true"
+            data-action="pointerdown->wallet#slideStart">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </span>
+    </div>
+    <button type="button" class="wl-sheet-cancel" data-action="wallet#closeSheets">Cancelar</button>
+  </section>
+
+  <%# ── Folha 2: Digite sua senha ─────────────────────────────── %>
+  <section class="wl-sheet" role="dialog" aria-modal="true" aria-labelledby="wl-password-title" data-wallet-target="passwordSheet" hidden>
+    <span class="wl-sheet-grabber" aria-hidden="true"></span>
+    <header class="wl-sheet-head wl-sheet-head--icon">
+      <span class="wl-sheet-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></svg></span>
+      <div>
+        <h2 id="wl-password-title">Digite sua senha</h2>
+        <p>A mesma que você usa para entrar no GeoMatch.</p>
+      </div>
+      <button type="button" class="wl-sheet-close" aria-label="Fechar" data-action="wallet#closeSheets">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <div class="wl-password-summary">
+      <span>Saque para <span data-wallet-target="passwordKey"></span></span>
+      <strong data-wallet-target="passwordAmount"></strong>
+    </div>
+    <label class="wl-section-title wl-field-label" for="wl-password">Senha do GeoMatch</label>
+    <div class="wl-keyfield wl-keyfield--password">
+      <svg class="wl-keyfield-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></svg>
+      <input id="wl-password" class="wl-keyfield-input" type="password" autocomplete="current-password"
+             data-wallet-target="passwordInput" data-action="keydown.enter->wallet#confirmPassword">
+      <button type="button" class="wl-eye-toggle" aria-label="Mostrar senha" data-action="wallet#togglePassword">
+        <svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
+    <p class="wl-error" role="alert" data-wallet-target="passwordError"></p>
+    <div class="wl-password-links">
+      <%= link_to "Esqueceu a senha?", new_user_password_path, class: "wl-forgot" %>
+    </div>
+    <button type="button" class="wl-submit wl-submit--dark" data-wallet-target="passwordSubmit" data-action="wallet#confirmPassword">Confirmar saque</button>
+  </section>
 </div>

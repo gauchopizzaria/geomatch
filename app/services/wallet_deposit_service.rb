@@ -50,6 +50,8 @@ class WalletDepositService
     validate_amount!
     create_payment!
     create_mp_preference!
+    # Com o Inter ligado, ganha também o QR Code Pix (checkout_url vira /pix/:token)
+    PixChargeService.attach!(payment, amount_cents: amount_cents, description: "Depósito na carteira GeoMatch")
     payment
   rescue => e
     Rails.logger.error "[WalletDepositService] Falha ao criar checkout de depósito — user=#{user&.id} error=#{e.class}: #{e.message}"
@@ -147,6 +149,13 @@ class WalletDepositService
   def self.sync!(payment)
     raise CreditError, "payment #{payment.id} não é um wallet_deposit" unless payment.wallet_deposit?
     return payment if payment.paid_at.present?
+
+    # Depósito com QR Code do Inter: pergunta primeiro ao Inter (o Pix cai lá);
+    # se não foi pago por Pix, ainda pode ter sido no cartão, pelo Mercado Pago
+    if payment.pix_charge?
+      return payment.reload if PixChargeService.sync!(payment, force: true) == :paid
+      return payment if payment.mercado_pago_preference_id.blank?
+    end
 
     mp_payment = remote_payment_for(payment)
     if mp_payment.blank?

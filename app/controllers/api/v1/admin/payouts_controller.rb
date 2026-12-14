@@ -8,6 +8,8 @@ module Api
       #                                                pelo Banco Inter / Mercado Pago, ou manual)
       #   PATCH /api/v1/admin/payouts/:id/reject     { reason } → valor volta para a carteira
       #   PATCH /api/v1/admin/payouts/:id/mark_paid  → modo manual: o Pix já foi enviado por fora
+      #   PATCH /api/v1/admin/payouts/:id/return_to_wallet { reason } → aprovado que não vai ser
+      #                                                pago (chave inválida etc.): volta para a carteira
       #
       # Mesmas regras da tela Rails /admin/saques (que continua com o detalhe do envio:
       # atualizar status e tentar de novo).
@@ -55,6 +57,13 @@ module Api
           render json: { payout: payout_json(@request.reload) }
         end
 
+        def return_to_wallet
+          reason = params[:reason].to_s.strip.presence
+          WithdrawalService.return_to_wallet!(@request, admin: current_api_user, reason: reason)
+          audit!("payout_returned", @request, amount_cents: @request.amount_cents, user_id: @request.user_id, reason: reason)
+          render json: { payout: payout_json(@request.reload) }
+        end
+
         rescue_from WithdrawalService::InvalidStateError do |e|
           render json: { error: "Não foi possível: #{e.message}." }, status: :unprocessable_entity
         end
@@ -89,6 +98,7 @@ module Api
             pix_key_type: request.pix_key_type.to_s, pix_key_masked: mask_key(request.pix_key, request.pix_key_type),
             created_at: request.created_at.iso8601, processed_at: request.processed_at&.iso8601,
             reject_reason: request.status == "rejected" ? request.admin_notes : nil,
+            holder_name: request.holder_name, holder_cpf_masked: request.holder_cpf.present? ? PixKey.mask("cpf", request.holder_cpf) : nil,
             payout_status: request.payout_status, payout_error: request.payout_error,
             payout_in_flight: request.payout_in_flight?, awaiting_bank_approval: request.awaiting_bank_approval?,
             user: user_lite(user).merge(

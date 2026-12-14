@@ -8,6 +8,7 @@
 #   - modo manual (padrão): o admin envia o Pix pelo app do banco para a chave
 #     mostrada aqui e clica "Marcar como pago".
 # Recusar devolve o valor ao saldo do usuário. "Tentar de novo" só para envio que falhou.
+# "Devolver para a carteira": saque aprovado que não vai ser pago (ex.: chave inválida).
 class Admin::WithdrawalsController < Admin::BaseController
   STATUS_TABS = {
     "pending"  => "Aguardando aprovação",
@@ -101,6 +102,15 @@ class Admin::WithdrawalsController < Admin::BaseController
   def retry_payout
     PixPayoutService.retry!(@withdrawal)
     redirect_back_to_list notice: "Novo envio do Pix iniciado."
+  end
+
+  # Saque aprovado que não vai ser pago (chave inválida, de outra pessoa, envio falhou):
+  # o valor volta para o saldo do usuário e ele recebe um aviso.
+  def return_to_wallet
+    WithdrawalService.return_to_wallet!(@withdrawal, admin: current_user, reason: params[:reason].presence)
+    redirect_back_to_list notice: "#{@withdrawal.amount.format} voltaram para a carteira de #{@withdrawal.user.display_name}."
+  rescue WithdrawalService::InvalidStateError => e
+    redirect_back_to_list alert: "Não deu para devolver: #{e.message}."
   end
 
   private

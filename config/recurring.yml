@@ -33,3 +33,10 @@ production:
     class: CheckPendingPayoutsJob
     queue: default
     schedule: every 10 minutes
+
+  # Cobranças Pix do Inter (depósito, Mimo, mensagem avulsa): confirma as pagas cujo
+  # aviso se perdeu e encerra as vencidas (PixChargeService). Sem o Inter ligado, não faz nada.
+  reconcile_pix_charges:
+    class: ReconcilePixChargesJob
+    queue: default
+    schedule: every 5 minutes

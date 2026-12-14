@@ -177,6 +177,14 @@ Rails.application.routes.draw do
   post "/checkout/one_off_message",    to: "checkout#create_one_off_message",  as: :new_one_off_message_payment
   post "/webhooks/mercado_pago", to: "webhooks/mercado_pago#create", as: :mercado_pago_webhook
 
+  # Pix pelo Banco Inter (depósito, Mimo, mensagem avulsa — PixChargeService).
+  # O Inter acrescenta "/pix" à URL registrada; aceitamos as duas formas.
+  post "/webhooks/inter",     to: "webhooks/inter#create", as: :inter_webhook
+  post "/webhooks/inter/pix", to: "webhooks/inter#create"
+  get  "/pix/:token",         to: "pix_charges#show",   as: :pix_charge
+  get  "/pix/:token/status",  to: "pix_charges#status", as: :pix_charge_status, defaults: { format: :json }
+  get  "/pix/:token/cartao",  to: "pix_charges#card",   as: :pix_charge_card
+
   # =================================================================
   # 6b. MIMOS (presentes virtuais) E CARTEIRA
   # =================================================================
@@ -241,6 +249,7 @@ Rails.application.routes.draw do
         patch :mark_paid
         patch :refresh
         patch :retry_payout
+        patch :return_to_wallet
       end
     end
   end
@@ -337,6 +346,7 @@ Rails.application.routes.draw do
             patch :approve
             patch :reject
             patch :mark_paid
+            patch :return_to_wallet
           end
         end
 

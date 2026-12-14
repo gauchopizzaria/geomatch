@@ -6,7 +6,8 @@
      "retry" => [ "Reenviando", "text-sky-300 bg-sky-500/10 border-sky-500/30" ],
      "pending" => [ "#{@provider_label} processando", "text-sky-300 bg-sky-500/10 border-sky-500/30" ],
      "succeeded" => [ "Pix enviado", "text-emerald-300 bg-emerald-500/10 border-emerald-500/30" ],
-     "failed" => [ "Envio falhou", "text-red-300 bg-red-500/10 border-red-500/30" ]
+     "failed" => [ "Envio falhou", "text-red-300 bg-red-500/10 border-red-500/30" ],
+     "returned" => [ "Devolvido à carteira", "text-slate-300 bg-slate-800 border-slate-700" ]
    } %>
 
 <div class="max-w-6xl">
@@ -109,8 +110,14 @@
               </td>
               <td class="px-4 py-3 font-bold text-amber-400 whitespace-nowrap"><%= money.(wr.amount_cents) %></td>
               <td class="px-4 py-3">
-                <div class="font-mono text-slate-200 select-all"><%= wr.pix_key %></div>
-                <div class="text-xs text-slate-500 uppercase"><%= wr.pix_key_type %></div>
+                <div class="font-mono text-slate-200 select-all"><%= PixKey.format(wr.pix_key_type, wr.pix_key) %></div>
+                <div class="text-xs text-slate-500"><%= PixKey.label(wr.pix_key_type) %></div>
+                <% if wr.holder_name.present? %>
+                  <div class="mt-1.5 text-xs text-slate-300" title="Confira no app do banco, antes de aprovar o Pix, se quem recebe é esta pessoa">
+                    Titular: <strong class="text-white"><%= wr.holder_name %></strong>
+                    <% if wr.holder_cpf.present? %><span class="text-slate-400">· CPF <%= PixKey.mask("cpf", wr.holder_cpf) %></span><% end %>
+                  </div>
+                <% end %>
               </td>
               <td class="px-4 py-3">
                 <% if wr.payout_status.present? %>
@@ -119,6 +126,7 @@
                   <% if wr.payout_external_id.present? %><div class="mt-1 text-xs text-slate-500 font-mono"><%= wr.payout_provider == "inter" ? "Inter" : "MP" %> <%= wr.payout_external_id %></div><% end %>
                   <% if wr.approved? && wr.awaiting_bank_approval? %><div class="mt-1 text-xs text-amber-300 max-w-[260px]">Aprove no Internet Banking do Inter (Aprovar &gt; Gestão de Aprovações).</div><% end %>
                   <% if wr.payout_error.present? %><div class="mt-1 text-xs text-red-300 max-w-[260px]"><%= wr.payout_error %></div><% end %>
+                  <% if wr.payout_status == "returned" && wr.admin_notes.present? %><div class="mt-1 text-xs text-slate-400">Motivo: <%= wr.admin_notes %></div><% end %>
                 <% elsif wr.status == "rejected" && wr.admin_notes.present? %>
                   <span class="text-xs text-slate-400">Motivo: <%= wr.admin_notes %></span>
                 <% else %>
@@ -144,13 +152,21 @@
                             class: "px-3 py-1.5 rounded-lg text-xs font-semibold text-sky-300 border border-sky-500/40 hover:bg-sky-500/10 cursor-pointer" %>
                     <% else %>
                       <%= button_to "Marcar como pago", mark_paid_admin_withdrawal_path(wr, tab: @status), method: :patch,
-                            data: { turbo_confirm: "Você já enviou o Pix de #{money.(wr.amount_cents)} para a chave #{wr.pix_key}? Isto dá baixa no saldo do usuário." },
+                            data: { turbo_confirm: "Você já enviou o Pix de #{money.(wr.amount_cents)} para a chave #{PixKey.format(wr.pix_key_type, wr.pix_key)}? Isto dá baixa no saldo do usuário." },
                             class: "px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-950 bg-emerald-400 cursor-pointer" %>
                     <% end %>
                     <% if wr.payout_status == "failed" %>
                       <%= button_to "Tentar de novo", retry_payout_admin_withdrawal_path(wr, tab: @status), method: :patch,
                             data: { turbo_confirm: "Confira no app do #{PixPayoutService.provider_label(wr.payout_provider)} que o Pix NÃO saiu. Enviar de novo?" },
                             class: "px-3 py-1.5 rounded-lg text-xs font-semibold text-amber-400 border border-amber-500/40 hover:bg-amber-500/10 cursor-pointer" %>
+                    <% end %>
+                    <% unless wr.payout_in_flight? %>
+                      <%= form_with url: return_to_wallet_admin_withdrawal_path(wr, tab: @status), method: :patch, class: "flex items-center gap-1",
+                                    data: { turbo_confirm: "Devolver #{money.(wr.amount_cents)} para a carteira de #{wr.user.display_name}? Antes, confira no app do banco que o Pix NÃO saiu." } do |f| %>
+                        <%= f.select :reason, [ "Chave Pix inválida", "Chave de outra pessoa", "Envio do Pix falhou", "Pedido do usuário", "Outro" ], {},
+                              class: "w-40 px-2 py-1.5 rounded-lg text-xs bg-slate-800 border border-slate-700 text-slate-200" %>
+                        <%= f.submit "Devolver para a carteira", class: "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-200 border border-slate-600 hover:bg-slate-800 cursor-pointer bg-transparent" %>
+                      <% end %>
                     <% end %>
                   <% else %>
                     <span class="text-xs text-slate-500"><%= wr.processed_by&.display_name %></span>

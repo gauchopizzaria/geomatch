@@ -4,7 +4,8 @@ RSpec.describe PixPayoutService do
   let(:user) { create(:user) }
 
   def withdrawal(amount_cents: 32_340, **attrs)
-    user.wallet || user.create_wallet!(balance_cents: amount_cents, pix_key: "529.982.247-25", pix_key_type: "cpf")
+    user.wallet || user.create_wallet!(balance_cents: amount_cents, pix_key: "529.982.247-25", pix_key_type: "cpf",
+                                                    payout_holder_name: "Titular Teste", payout_holder_cpf: "52998224725")
     request = WithdrawalService.request!(user: user, amount_cents: amount_cents)
     request.update!(**attrs) if attrs.any?
     request
@@ -69,7 +70,7 @@ RSpec.describe PixPayoutService do
 
       expect(adapter).to have_received(:send_pix).with(
         hash_including(idempotency_key: "#{request.id}-1", reference: "saque_#{request.id.delete('-')}",
-                       amount_cents: 32_340, pix_key: "529.982.247-25", pix_key_type: "cpf")
+                       amount_cents: 32_340, pix_key: "52998224725", pix_key_type: "cpf")
       )
     end
 

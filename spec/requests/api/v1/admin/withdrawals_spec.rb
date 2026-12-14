@@ -10,7 +10,8 @@ RSpec.describe "Api::V1::Admin::Withdrawals", type: :request do
 
   # Saldo suficiente + chave PIX salva para o pedido nascer válido.
   def request_withdrawal(amount_cents: 32_340)
-    user.create_wallet!(balance_cents: amount_cents, pix_key: "529.982.247-25", pix_key_type: "cpf")
+    user.create_wallet!(balance_cents: amount_cents, pix_key: "529.982.247-25", pix_key_type: "cpf",
+                                                    payout_holder_name: "Titular Teste", payout_holder_cpf: "52998224725")
     WithdrawalService.request!(user: user, amount_cents: amount_cents)
   end
 
@@ -24,7 +25,7 @@ RSpec.describe "Api::V1::Admin::Withdrawals", type: :request do
       listed = response.parsed_body["withdrawals"].first
       expect(listed["id"]).to eq(withdrawal.id)
       expect(listed["status"]).to eq("pending")
-      expect(listed["pix_key"]).to eq("529.982.247-25")
+      expect(listed["pix_key"]).to eq("52998224725") # guardada normalizada (PixKey)
       expect(listed["user"]["email"]).to eq(user.email)
     end
 

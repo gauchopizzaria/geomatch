@@ -1,0 +1,74 @@
+<%# Pagar com Pix (cobrança do Banco Inter — PixChargesController / PixChargeService).
+    QR Code + copia e cola; pix_charge_controller.js consulta o status a cada 5s e,
+    pago, leva a pessoa para o destino de sucesso. "Pagar com cartão" vai para o
+    checkout do Mercado Pago do mesmo pagamento. Estilos .px-* em wallet.scss. %>
+<% money = ->(cents) { number_to_currency(cents / 100.0, unit: "R$", separator: ",", delimiter: ".") } %>
+<% back = user_signed_in? ? (@payment.wallet_deposit? ? mimo_wallet_page_path : my_profile_path) : root_path %>
+<div class="wl-page wl-page--form px-page"
+     data-controller="pix-charge"
+     data-pix-charge-status-url-value="<%= pix_charge_status_path(params[:token]) %>"
+     data-pix-charge-success-url-value="<%= @success_path %>"
+     data-pix-charge-state-value="<%= @state %>">
+
+  <%= render "pages/wallet_header", back: back, title: @title, subtitle: "Pague com Pix — cai na hora." %>
+
+  <section class="wl-amount-card px-amount">
+    <span class="wl-amount-card-label">Valor</span>
+    <strong class="px-amount-value"><%= money.(@amount_cents) %></strong>
+  </section>
+
+  <section class="px-box px-box--waiting" data-pix-charge-target="waiting" <%= "hidden" unless @state == :waiting %>>
+    <div class="px-qr" role="img" aria-label="QR Code do Pix">
+      <%= @qr_svg %>
+    </div>
+    <p class="px-hint">Abra o app do seu banco, escolha <strong>Pix &gt; Ler QR Code</strong> ou use o código abaixo.</p>
+
+    <label class="px-label" for="px-code">Pix copia e cola</label>
+    <div class="px-code">
+      <input id="px-code" class="px-code-input" type="text" readonly value="<%= @payment.pix_copy_paste %>"
+             data-pix-charge-target="code" data-action="focus->pix-charge#select">
+    </div>
+    <button type="button" class="wl-submit wl-submit--dark px-copy" data-action="pix-charge#copy" data-pix-charge-target="copyButton">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+      <span data-pix-charge-target="copyLabel">Copiar código Pix</span>
+    </button>
+
+    <p class="px-status" aria-live="polite">
+      <span class="px-dot" aria-hidden="true"></span>
+      <span data-pix-charge-target="statusText">Aguardando o pagamento…</span>
+    </p>
+    <% if @payment.pix_expires_at %>
+      <p class="px-expires">O código vale até <%= l(@payment.pix_expires_at.in_time_zone, format: "%d/%m às %H:%M") %>.</p>
+    <% end %>
+  </section>
+
+  <section class="px-box px-box--done" data-pix-charge-target="paid" <%= "hidden" unless @state == :paid %>>
+    <div class="px-done-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+    </div>
+    <h2 class="px-done-title">Pagamento recebido</h2>
+    <p class="px-done-text">Tudo certo! Já estamos te levando de volta.</p>
+    <%= link_to "Continuar", @success_path, class: "wl-submit wl-submit--dark" %>
+  </section>
+
+  <section class="px-box px-box--done px-box--expired" data-pix-charge-target="expired" <%= "hidden" unless @state == :expired %>>
+    <h2 class="px-done-title">Este código Pix venceu</h2>
+    <p class="px-done-text">Nenhum valor foi cobrado. Volte e gere um novo pagamento.</p>
+    <%= link_to "Voltar", back, class: "wl-submit wl-submit--dark" %>
+  </section>
+
+  <% if @card_available %>
+    <div class="px-card" data-pix-charge-target="card" <%= "hidden" unless @state == :waiting %>>
+      <span class="px-or">ou</span>
+      <%= link_to pix_charge_card_path(params[:token]), class: "px-card-link", data: { turbo: false } do %>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>
+        Pagar com cartão
+      <% end %>
+    </div>
+  <% end %>
+
+  <p class="wl-secure px-secure">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+    Pix recebido pelo Banco Inter · cartão pelo Mercado Pago
+  </p>
+</div>

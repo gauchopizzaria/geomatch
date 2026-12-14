@@ -44,7 +44,8 @@ module MercadoPago
         mercado_pago_payload:             response
       )
 
-      payment
+      # Com o Inter ligado, ganha também o QR Code Pix (checkout_url vira /pix/:token)
+      PixChargeService.attach!(payment, amount_cents: amount_cents, description: "Mensagem avulsa GeoMatch")
     end
 
     # Registro local criado antes de chamar o MP; o UUID vira external_reference

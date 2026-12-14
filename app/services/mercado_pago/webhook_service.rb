@@ -149,6 +149,10 @@ module MercadoPago
       else
         handle_plan_purchase_payment(payment, mp_payment)
       end
+
+      # Pagou no cartão uma compra que também tinha QR Code do Inter: encerra o QR
+      # para não ser pago de novo (PixChargeService)
+      PixChargeService.cancel!(payment) if mp_payment["status"] == "approved" && payment.pix_charge?
     end
 
     # Compra de Mimo: approved credita a carteira do destinatário (MimoPaymentService.complete!);

@@ -9,10 +9,16 @@ class WithdrawalService
   class InvalidStateError        < StandardError; end
   class MissingPixKeyError       < StandardError; end
   class IdentityRequiredError    < StandardError; end
+  class HolderIdentityError      < StandardError; end
 
-  # Regras da tela "Como funcionam os Mimos?": saque a partir de R$ 300, via Pix, para
-  # uma chave no próprio CPF; mimo recebido só pode ser sacado 2 dias depois
-  # (UserWallet::RECEIVED_MIMO_HOLD).
+  # Regras da tela "Como funcionam os Mimos?": saque a partir do mínimo, via Pix, para
+  # uma chave do próprio usuário (CPF, celular, e-mail ou aleatória); mimo recebido só
+  # pode ser sacado 2 dias depois (UserWallet::RECEIVED_MIMO_HOLD).
+  #
+  # "Chave do próprio usuário": no 1º saque ele informa nome completo e CPF (o nome tem
+  # que ser o do perfil). Chave CPF precisa ser esse CPF. Para as outras, a API do Inter
+  # não diz de quem é a chave antes de pagar — o admin confere no app do Inter (com
+  # aprovação ligada na integração, o nome de quem recebe aparece antes de aprovar).
   MINIMUM_AMOUNT_CENTS = 30_000 # R$ 300,00 — padrão (a Central pode mudar: AppConfig)
 
   # Teto do mínimo configurável pelos painéis (trava contra digitar 30000 em vez de 300,00)
@@ -25,8 +31,9 @@ class WithdrawalService
 
   # pix_key/pix_key_type são opcionais aqui: se omitidos, usa o que estiver
   # salvo em user_wallets (ver WalletsController#update_pix_key).
-  def self.request!(user:, amount_cents:, pix_key: nil, pix_key_type: nil)
-    new(user: user, amount_cents: amount_cents, pix_key: pix_key, pix_key_type: pix_key_type).request!
+  def self.request!(user:, amount_cents:, pix_key: nil, pix_key_type: nil, holder_name: nil, holder_cpf: nil)
+    new(user: user, amount_cents: amount_cents, pix_key: pix_key, pix_key_type: pix_key_type,
+        holder_name: holder_name, holder_cpf: holder_cpf).request!
   end
 
   # Aprovação apenas sinaliza a decisão — o dinheiro continua reservado em
@@ -51,6 +58,28 @@ class WithdrawalService
       withdrawal_request.update!(processed_by: admin, admin_notes: reason)
       withdrawal_request.reject!
     end
+    WithdrawalNotificationJob.perform_later(withdrawal_request.id, "rejected")
+    withdrawal_request
+  end
+
+  # Saque já aprovado que não vai ser pago (chave inválida, chave de outra pessoa, envio
+  # que falhou): o valor reservado volta para o saldo do usuário.
+  # Nunca devolve um Pix que o banco confirmou ou ainda está processando — isso pagaria
+  # duas vezes. Envio com falha ambígua (sem resposta do banco) o admin confere no app
+  # do banco antes; o painel avisa.
+  def self.return_to_wallet!(withdrawal_request, admin:, reason: nil)
+    raise InvalidStateError, "só saques aprovados e ainda não pagos podem voltar para a carteira" unless withdrawal_request.may_return_to_wallet?
+    raise InvalidStateError, "este Pix já foi pago pelo banco" if withdrawal_request.payout_status == "succeeded"
+    if withdrawal_request.payout_in_flight?
+      raise InvalidStateError, "o #{PixPayoutService.provider_label} ainda está processando este Pix — use Atualizar status primeiro"
+    end
+
+    ActiveRecord::Base.transaction do
+      release_pending_reservation!(withdrawal_request)
+      withdrawal_request.update!(processed_by: admin, admin_notes: reason, payout_status: "returned")
+      withdrawal_request.return_to_wallet!
+    end
+    WithdrawalNotificationJob.perform_later(withdrawal_request.id, "returned")
     withdrawal_request
   end
 
@@ -70,6 +99,7 @@ class WithdrawalService
       withdrawal_request.update!(processed_by: admin)
       withdrawal_request.mark_paid!
     end
+    WithdrawalNotificationJob.perform_later(withdrawal_request.id, "paid")
     withdrawal_request
   end
 
@@ -81,11 +111,13 @@ class WithdrawalService
   end
   private_class_method :release_pending_reservation!
 
-  def initialize(user:, amount_cents:, pix_key:, pix_key_type: nil)
+  def initialize(user:, amount_cents:, pix_key:, pix_key_type: nil, holder_name: nil, holder_cpf: nil)
     @user         = user
     @amount_cents = amount_cents.to_i
     @pix_key      = pix_key
     @pix_key_type = pix_key_type
+    @holder_name  = holder_name
+    @holder_cpf   = holder_cpf
   end
 
   def request!
@@ -95,6 +127,7 @@ class WithdrawalService
 
     ActiveRecord::Base.transaction do
       wallet = user.wallet || user.create_wallet!
+      resolve_identity!(wallet)
       resolve_pix_key!(wallet)
 
       # with_lock: garante que duas solicitações simultâneas do mesmo usuário não
@@ -113,10 +146,14 @@ class WithdrawalService
         @withdrawal_request = user.withdrawal_requests.create!(
           amount_cents: amount_cents,
           pix_key: effective_pix_key,
-          pix_key_type: effective_pix_key_type
+          pix_key_type: effective_pix_key_type,
+          holder_name: wallet.payout_holder_name,
+          holder_cpf: wallet.payout_holder_cpf
         )
 
-        wallet.update!(pending_withdrawal_cents: wallet.pending_withdrawal_cents + amount_cents)
+        # A chave usada fica salva para o próximo saque
+        wallet.update!(pending_withdrawal_cents: wallet.pending_withdrawal_cents + amount_cents,
+                       pix_key: effective_pix_key, pix_key_type: effective_pix_key_type)
       end
     end
 
@@ -125,36 +162,46 @@ class WithdrawalService
 
   private
 
-  attr_reader :user, :amount_cents, :pix_key, :pix_key_type, :withdrawal_request, :effective_pix_key, :effective_pix_key_type
+  attr_reader :user, :amount_cents, :pix_key, :pix_key_type, :holder_name, :holder_cpf,
+              :withdrawal_request, :effective_pix_key, :effective_pix_key_type
+
+  # Titular dos saques: informado no 1º saque, travado depois (só o suporte troca —
+  # senão quem invadisse a conta trocaria o titular para o próprio nome).
+  def resolve_identity!(wallet)
+    return if wallet.payout_identity?
+
+    name = holder_name.to_s.squish
+    cpf  = holder_cpf.to_s.gsub(/\D/, "")
+    raise HolderIdentityError, "informe seu nome completo e CPF para receber o saque" if name.blank? || cpf.blank?
+    raise HolderIdentityError, "informe o nome completo (nome e sobrenome)" if name.split.size < 2
+    raise HolderIdentityError, "CPF inválido — confira o número" unless PixKey.valid_cpf?(cpf)
+    unless PixKey.name_matches_profile?(name, user.username)
+      raise HolderIdentityError, "o nome completo precisa ser o mesmo do seu perfil (#{user.username.to_s.split.first})"
+    end
+
+    wallet.update!(payout_holder_name: name, payout_holder_cpf: cpf)
+  end
 
   def resolve_pix_key!(wallet)
-    @effective_pix_key      = pix_key.presence || wallet.pix_key
-    @effective_pix_key_type = pix_key_type.presence || wallet.pix_key_type
+    type = (pix_key_type.presence || wallet.pix_key_type).to_s
+    raw  = pix_key.presence || wallet.pix_key
 
-    if effective_pix_key.blank?
-      raise MissingPixKeyError, "cadastre uma chave PIX antes de solicitar o saque"
+    raise MissingPixKeyError, "informe a chave Pix para receber o saque" if raw.blank?
+    raise MissingPixKeyError, "use uma chave Pix de CPF, celular, e-mail ou aleatória" unless PixKey::TYPES.include?(type)
+
+    key = PixKey.normalize(type, raw)
+    raise MissingPixKeyError, "chave Pix (#{PixKey.label(type).downcase}) inválida — confira" if key.nil?
+    if type == "cpf" && key != wallet.payout_holder_cpf.to_s.gsub(/\D/, "")
+      raise HolderIdentityError, "a chave CPF precisa ser o seu CPF (o mesmo do cadastro de saque)"
     end
 
-    # O saque só vai para uma chave Pix do tipo CPF (a do próprio titular).
-    # O GeoMatch não guarda o CPF da conta, então aqui só dá para conferir o tipo e os
-    # dígitos verificadores — quem é o dono da chave fica para a revisão do saque.
-    unless effective_pix_key_type == "cpf" && self.class.valid_cpf?(effective_pix_key)
-      raise MissingPixKeyError, "o saque vai para uma chave Pix no seu CPF — confira o número"
-    end
+    @effective_pix_key      = key
+    @effective_pix_key_type = type
   end
 
   # Dígitos verificadores do CPF (aceita com ou sem pontuação)
   def self.valid_cpf?(value)
-    digits = value.to_s.gsub(/\D/, "")
-    return false unless digits.length == 11 && digits.squeeze.length > 1
-
-    numbers = digits.chars.map(&:to_i)
-    [ 9, 10 ].all? do |size|
-      sum   = numbers.first(size).each_with_index.sum { |digit, index| digit * (size + 1 - index) }
-      check = (sum * 10) % 11
-      check = 0 if check == 10
-      check == numbers[size]
-    end
+    PixKey.valid_cpf?(value)
   end
 
   # Central de administração: "exigir verificação de identidade para sacar"

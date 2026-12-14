@@ -47,6 +47,9 @@ class MimoPaymentService
     validate_recipients!
     create_records!
     create_mp_preference!
+    # Com o Inter ligado, ganha também o QR Code Pix (checkout_url vira /pix/:token)
+    PixChargeService.attach!(payment, amount_cents: fee_breakdown.gross_cents,
+                                      description: "Mimo GeoMatch: #{selection.description}")
     payment
   rescue => e
     Rails.logger.error "[MimoPaymentService] Falha ao criar checkout — sender=#{sender&.id} receiver=#{receiver&.id || receiver_phone} error=#{e.class}: #{e.message}"
@@ -107,6 +110,10 @@ class MimoPaymentService
   # saldo interno já foi creditado corretamente — só registramos o problema para
   # reconciliação manual (ver WalletReconciliation / BolsaoReconciliationJob).
   def self.move_value_to_pool_account(mimo_transaction)
+    # Pago por Pix no Inter: o dinheiro já está no Inter, de onde saem os saques —
+    # não há nada a mover entre contas do Mercado Pago
+    return if mimo_transaction.payment&.provider == "inter"
+
     MpTransferService.call(
       amount_cents: mimo_transaction.receiver_value_cents,
       direction: :to_pool,

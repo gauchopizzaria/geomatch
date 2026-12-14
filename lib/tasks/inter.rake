@@ -11,6 +11,11 @@
 #
 #   CODIGO=<codigoSolicitacao> bin/rails inter:status
 #       Consulta um Pix enviado (o status que o Inter devolve; PAGO = chegou).
+#
+#   bin/rails inter:webhook            (ou URL=https://… bin/rails inter:webhook)
+#       Registra no Inter a URL que avisa quando um Pix de cobrança é pago
+#       (depósito, Mimo, mensagem — PixChargeService). Padrão: APP_BASE_URL/webhooks/inter.
+#       MOSTRAR=sim só mostra o que está registrado.
 namespace :inter do
   def inter_adapter
     PixPayout::InterAdapter.new
@@ -33,6 +38,10 @@ namespace :inter do
     puts "Credenciais completas..: #{adapter.configured? ? 'sim' : 'NÃO (falta alguma peça acima)'}"
     puts "Envio automático.......: #{adapter.enabled? ? 'LIGADO' : 'desligado'}"
     puts "Modo do painel.........: #{PixPayoutService.mode}"
+    puts "\n--- Cobrança Pix (depósito, Mimo, mensagem) ---"
+    puts "PIX_CHARGE_PROVIDER....: #{ENV['PIX_CHARGE_PROVIDER'].presence || '(não definido → só Mercado Pago)'}"
+    puts "INTER_PIX_KEY..........: #{PixChargeService.pix_key.presence || '(NÃO DEFINIDO — chave Pix da conta PJ no Inter)'}"
+    puts "Cobrança Pix pelo Inter: #{PixChargeService.enabled? ? 'LIGADA' : 'desligada'}"
 
     unless adapter.configured?
       puts "\nComplete as credenciais e o certificado acima e rode de novo."
@@ -58,6 +67,10 @@ namespace :inter do
       puts "\n>> As credenciais funcionam, mas falta marcar os escopos de Pagamento Pix na integração."
     else
       puts "\nOK — o Inter libera o token para enviar e consultar Pix."
+    end
+    if results.slice(*PixChargeService::SCOPES.split).values.any? { |v| v != "ok" }
+      puts ">> Para receber por Pix (QR Code) marque também os escopos cob.write e cob.read"
+      puts ">> (\"Pix\" na integração) — sem eles tudo continua só no Mercado Pago."
     end
 
     puts "\n=== SALDO (extrato.read) ==="
@@ -152,5 +165,27 @@ namespace :inter do
       puts "Falta a permissão de ENVIAR Pix (Banking → Pagamento Pix). Ela é diferente das de receber"
       puts "Pix (cobrança, QR Code, Pix Automático). Crie/edite a integração marcando \"Pagamento Pix\"."
     end
+  end
+
+  desc "Registra no Inter o webhook da cobrança Pix (URL=… opcional; MOSTRAR=sim só consulta)"
+  task webhook: :environment do
+    abort "Defina INTER_PIX_KEY (a chave Pix da conta PJ no Inter que recebe)." if PixChargeService.pix_key.blank?
+    abort "Credenciais do Inter incompletas — rode bin/rails inter:check." unless inter_adapter.configured?
+
+    if ENV["MOSTRAR"] == "sim"
+      puts PixChargeService.webhook_info.inspect
+      next
+    end
+
+    base = ENV["APP_BASE_URL"].to_s.delete_suffix("/")
+    url = ENV["URL"].presence || (base.present? ? "#{base}/webhooks/inter" : nil)
+    abort "Informe URL=https://seu-dominio/webhooks/inter (ou defina APP_BASE_URL)." if url.blank?
+    abort "O Inter só aceita URL https." unless url.start_with?("https://")
+
+    PixChargeService.register_webhook!(url)
+    puts "OK — o Inter vai avisar em #{url}/pix quando uma cobrança for paga."
+    puts "(Mesmo sem o aviso, ReconcilePixChargesJob confere as cobranças a cada 5 minutos.)"
+  rescue PixChargeService::Error, Inter::ConfigurationError => e
+    abort e.message
   end
 end

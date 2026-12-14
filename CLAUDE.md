@@ -285,6 +285,15 @@ INTER_CERT_PEM / INTER_KEY_PEM          # alternativa: conteúdo dos arquivos (\
 INTER_ENV              # sandbox | production (padrão)
 INTER_CONTA_CORRENTE   # só se a integração tiver mais de uma conta
 INTER_SUCCESS_STATUSES # status do Inter que contam como pago (padrão: PAGO)
+
+# Cobrança Pix pelo Inter — depósito, Mimo e mensagem avulsa (PixChargeService, tela /pix/:token).
+# Cartão e assinaturas seguem no Mercado Pago. Mesmas credenciais/certificado do Inter acima.
+PIX_CHARGE_PROVIDER    # inter liga o QR Code do Inter (sem isso: tudo só no Mercado Pago)
+INTER_PIX_KEY          # chave Pix da conta PJ no Inter que recebe (escopos cob.* e webhook.* na integração)
+
+# CPF do titular do saque (UserWallet#payout_holder_cpf, WithdrawalRequest#holder_cpf) é criptografado.
+# Opcionais: sem elas as chaves derivam do SECRET_KEY_BASE (trocar o SECRET_KEY_BASE = CPFs ilegíveis)
+ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY / ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY / ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT
 # Todas ausentes por padrão: as features acima degradam graciosamente (logam e
 # pulam) em vez de quebrar o fluxo principal, seguindo o padrão de PushNotificationJob.
 ```

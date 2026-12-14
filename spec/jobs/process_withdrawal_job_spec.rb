@@ -6,7 +6,7 @@ RSpec.describe ProcessWithdrawalJob do
 
   # Valores acima do saque mínimo (R$ 300) e chave Pix no CPF — regras do WithdrawalService
   def approved_withdrawal(amount_cents: 32_340)
-    user.create_wallet!(balance_cents: amount_cents, pix_key: "529.982.247-25", pix_key_type: "cpf")
+    user.create_wallet!(balance_cents: amount_cents, pix_key: "529.982.247-25", pix_key_type: "cpf", payout_holder_name: "Titular Teste", payout_holder_cpf: "52998224725")
     request = WithdrawalService.request!(user: user, amount_cents: amount_cents)
     request.update!(processed_by: admin)
     request.approve!
@@ -72,7 +72,7 @@ RSpec.describe ProcessWithdrawalJob do
   end
 
   it "ignora solicitações que não estão aprovadas" do
-    user.create_wallet!(balance_cents: 32_340, pix_key: "529.982.247-25", pix_key_type: "cpf")
+    user.create_wallet!(balance_cents: 32_340, pix_key: "529.982.247-25", pix_key_type: "cpf", payout_holder_name: "Titular Teste", payout_holder_cpf: "52998224725")
     request = WithdrawalService.request!(user: user, amount_cents: 32_340)
 
     expect(PixPayoutService).not_to receive(:call)

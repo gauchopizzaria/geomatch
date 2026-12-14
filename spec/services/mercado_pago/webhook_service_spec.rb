@@ -48,6 +48,30 @@ RSpec.describe MercadoPago::WebhookService do
       expect(user.premium_until).to be_present
     end
 
+    # Depósito que também tinha QR Code do Inter, mas foi pago no cartão
+    it "credita o depósito pago no cartão, marca o provider e encerra o QR Code do Inter", :aggregate_failures do
+      deposit = Payment.create!(user: user, payment_type: "wallet_deposit", deposit_amount_cents: 5_000,
+                                provider: "inter", pix_txid: "a" * 32, pix_copy_paste: "000201...",
+                                pix_expires_at: 1.day.from_now)
+      event = create(:webhook_event, topic: "payment", external_id: "mp_card_1",
+                                     payload: { "type" => "payment", "data" => { "id" => "mp_card_1" } })
+      sdk = instance_double(::Mercadopago::SDK)
+      payment_api = instance_double("Mercadopago::Payment")
+      allow(::Mercadopago::SDK).to receive(:new).and_return(sdk)
+      allow(sdk).to receive(:payment).and_return(payment_api)
+      allow(payment_api).to receive(:get).with("mp_card_1")
+        .and_return({ "response" => { "id" => "mp_card_1", "status" => "approved", "external_reference" => deposit.id } })
+      allow(PixChargeService).to receive(:cancel!)
+
+      described_class.call(event: event)
+
+      deposit.reload
+      expect(deposit).to be_approved
+      expect(deposit.provider).to eq("mercado_pago")
+      expect(user.reload.wallet.balance_cents).to eq(5_000)
+      expect(PixChargeService).to have_received(:cancel!).with(deposit)
+    end
+
     it "marks event as failed when Mercado Pago payment id is missing" do
       event = create(:webhook_event, topic: "payment", external_id: nil, payload: { "type" => "payment" })
 

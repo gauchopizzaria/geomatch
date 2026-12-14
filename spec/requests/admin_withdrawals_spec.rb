@@ -7,7 +7,7 @@ RSpec.describe "Admin · Saques", type: :request do
   let(:cpf)   { "529.982.247-25" }
 
   def withdrawal(amount_cents: 35_000)
-    user.create_wallet!(balance_cents: amount_cents, pix_key: cpf, pix_key_type: "cpf")
+    user.create_wallet!(balance_cents: amount_cents, pix_key: cpf, pix_key_type: "cpf", payout_holder_name: "Titular Teste", payout_holder_cpf: "52998224725")
     WithdrawalService.request!(user: user, amount_cents: amount_cents)
   end
 
@@ -113,6 +113,24 @@ RSpec.describe "Admin · Saques", type: :request do
     expect(link.text.squish).to eq("Saques 1")
   end
 
+  it "mostra o titular informado e devolve para a carteira um aprovado que falhou" do
+    wr = withdrawal
+    WithdrawalService.approve!(wr, admin: admin)
+    wr.update!(payout_status: "failed", payout_error: "chave inexistente")
+
+    get "/admin/saques", params: { status: "approved" }
+    row = Nokogiri::HTML(response.body).at_css("#saque-#{wr.id}")
+    expect(row.text).to include("Titular Teste", "•••.982.247-••")
+    expect(row.at_css("input[type=submit][value='Devolver para a carteira']")).to be_present
+
+    expect { patch "/admin/saques/#{wr.id}/return_to_wallet", params: { reason: "Chave Pix inválida", tab: "approved" } }
+      .to have_enqueued_job(WithdrawalNotificationJob).with(wr.id, "returned")
+
+    expect(flash[:notice]).to include("voltaram para a carteira")
+    expect(wr.reload).to have_attributes(status: "rejected", payout_status: "returned")
+    expect(user.wallet.reload).to have_attributes(balance_cents: 35_000, pending_withdrawal_cents: 0)
+  end
+
   describe "saque mínimo" do
     it "mostra o valor atual e muda pelo painel, valendo na hora" do
       get "/admin/saques"
@@ -124,7 +142,7 @@ RSpec.describe "Admin · Saques", type: :request do
       expect(flash[:notice]).to include("R$5,00").or include("R$ 5,00")
       expect(WithdrawalService.minimum_amount_cents).to eq(500)
 
-      user.create_wallet!(balance_cents: 600, pix_key: cpf, pix_key_type: "cpf")
+      user.create_wallet!(balance_cents: 600, pix_key: cpf, pix_key_type: "cpf", payout_holder_name: "Titular Teste", payout_holder_cpf: "52998224725")
       expect(WithdrawalService.request!(user: user, amount_cents: 500).amount_cents).to eq(500)
     end
 

@@ -5,7 +5,9 @@ import { Controller } from "@hotwired/stimulus"
 //                                      agrupado por mês, com filtros Tudo / Entradas / Saídas
 //   Adicionar saldo (mimo_deposit)   — mode "deposit": valor editável + R$ 20/50/100/Outro,
 //                                      POST /wallet/deposit → checkout do Mercado Pago
-//   Sacar via Pix (mimo_withdraw)    — mode "withdraw": valor editável + "Sacar tudo" + chave Pix,
+//   Sacar via Pix (mimo_withdraw)    — mode "withdraw": valor editável + "Sacar tudo" + tipo e
+//                                      chave Pix (CPF/celular/e-mail/aleatória) + titular →
+//                                      folha "Confirmar saque" (deslizar) → folha da senha →
 //                                      POST /wallet/withdraw → volta à Carteira
 const MONTHS       = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
                       "agosto", "setembro", "outubro", "novembro", "dezembro"]
@@ -25,7 +27,12 @@ export default class extends Controller {
   static targets = [
     "balance", "reserved", "history", "filter",                       // carteira
     "amount", "amountMirror", "after", "preset", "keyOption", "keyInput",
-    "error", "submit", "submitLabel"                                  // adicionar / sacar
+    "error", "submit", "submitLabel",                                 // adicionar / sacar
+    "keyLabel", "keyField", "keyIcon", "holderName", "holderCpf",     // sacar
+    "holderNameInput", "holderCpfInput", "sheetBackdrop",
+    "confirmSheet", "confirmAmount", "confirmAfter", "confirmKey", "confirmKeyType",
+    "confirmName", "confirmCpf", "slide", "slideFill", "slideKnob",
+    "passwordSheet", "passwordKey", "passwordAmount", "passwordInput", "passwordError", "passwordSubmit"
   ]
 
   static values = {
@@ -40,7 +47,9 @@ export default class extends Controller {
     verb: String,                 // "Adicionar" | "Sacar" (texto do botão)
     available: Number,            // centavos disponíveis
     minimum: Number,              // centavos mínimos (regra do servidor)
-    keyType: { type: String, default: "cpf" }
+    keyType: { type: String, default: "cpf" },
+    identity: { type: String, default: "locked" },        // "new": 1º saque, pede nome + CPF
+    passwordRequired: { type: Boolean, default: true }    // conta só Google/Apple: sem senha
   }
 
   entries = null        // histórico carregado
@@ -48,6 +57,7 @@ export default class extends Controller {
 
   connect() {
     if (this.hasHistoryTarget || this.hasBalanceTarget) this.load()
+    if (this.hasKeyInputTarget && this.modeValue === "withdraw") this.typeKey()
     if (this.hasAmountTarget) {
       this.amountCents = this.parseAmountToCents(this.amountTarget.value)
       this.refreshAmount()
@@ -285,6 +295,7 @@ export default class extends Controller {
 
   selectKeyType(event) {
     const option = event.currentTarget
+    const changed = this.keyTypeValue !== option.dataset.keyType
     this.keyTypeValue = option.dataset.keyType
     this.keyOptionTargets.forEach((btn) => {
       btn.classList.toggle("is-active", btn === option)
@@ -292,7 +303,82 @@ export default class extends Controller {
     })
     this.keyInputTarget.placeholder = option.dataset.placeholder
     this.keyInputTarget.inputMode = option.dataset.inputmode
+    if (this.hasKeyLabelTarget) this.keyLabelTarget.textContent = option.dataset.keyLabel || ""
+    if (this.hasKeyIconTarget && option.dataset.icon) this.keyIconTarget.innerHTML = option.dataset.icon
+    if (changed) this.keyInputTarget.value = ""
+    this.typeKey()
     this.keyInputTarget.focus()
+  }
+
+  // ── Chave Pix: máscara (CPF/celular) e o ✓ verde quando é válida ──
+  typeKey() {
+    if (!this.hasKeyInputTarget) return
+    const input = this.keyInputTarget
+    if (this.keyTypeValue === "cpf") input.value = this.maskCpf(input.value)
+    if (this.keyTypeValue === "phone") input.value = this.maskPhone(input.value)
+    const valid = this.normalizedKey() !== null
+    if (this.hasKeyFieldTarget) this.keyFieldTarget.classList.toggle("is-valid", valid)
+    this.hideError()
+  }
+
+  typeCpf(event) {
+    event.currentTarget.value = this.maskCpf(event.currentTarget.value)
+    this.hideError()
+  }
+
+  // Mesmas regras de PixKey.normalize (app/services/pix_key.rb); null = inválida
+  normalizedKey() {
+    const raw = (this.keyInputTarget.value || "").trim()
+    switch (this.keyTypeValue) {
+      case "cpf": {
+        const digits = raw.replace(/\D/g, "")
+        return this.validCpf(digits) ? digits : null
+      }
+      case "phone": {
+        let digits = raw.replace(/\D/g, "")
+        if (digits.length >= 12 && digits.startsWith("55")) digits = digits.slice(2)
+        return /^[1-9][1-9](9\d{8}|\d{8})$/.test(digits) ? `+55${digits}` : null
+      }
+      case "email": {
+        const email = raw.toLowerCase()
+        return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) && email.length <= 77 ? email : null
+      }
+      case "random": {
+        const key = raw.toLowerCase()
+        return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(key) ? key : null
+      }
+      default: return null
+    }
+  }
+
+  validCpf(digits) {
+    if (!/^\d{11}$/.test(digits) || /^(\d)\1{10}$/.test(digits)) return false
+    const nums = digits.split("").map(Number)
+    return [9, 10].every((size) => {
+      const sum = nums.slice(0, size).reduce((acc, d, i) => acc + d * (size + 1 - i), 0)
+      let check = (sum * 10) % 11
+      if (check === 10) check = 0
+      return check === nums[size]
+    })
+  }
+
+  maskCpf(value) {
+    const d = (value || "").replace(/\D/g, "").slice(0, 11)
+    return d.replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d{1,2})$/, ".$1-$2")
+  }
+
+  maskPhone(value) {
+    let d = (value || "").replace(/\D/g, "")
+    if (d.length > 11 && d.startsWith("55")) d = d.slice(2)
+    d = d.slice(0, 11)
+    if (d.length <= 2) return d.length ? `(${d}` : ""
+    if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`
+    const split = d.length === 11 ? 7 : 6
+    return `(${d.slice(0, 2)}) ${d.slice(2, split)}-${d.slice(split)}`
+  }
+
+  maskCpfForDisplay(digits) {
+    return digits.length === 11 ? `•••.${digits.slice(3, 6)}.${digits.slice(6, 9)}-••` : ""
   }
 
   submit() {
@@ -316,29 +402,207 @@ export default class extends Controller {
     }
   }
 
-  async withdraw() {
+  withdraw() {
     if (this.amountCents < this.minimumValue) {
       return this.showError(`O saque mínimo é ${this.formatCents(this.minimumValue)}.`)
     }
     if (this.amountCents > this.availableValue) {
       return this.showError(`Você tem ${this.formatCents(this.availableValue)} disponível para sacar.`)
     }
-    const pixKey = this.keyInputTarget.value.trim()
-    if (!pixKey) {
+    const key = this.normalizedKey()
+    if (!this.keyInputTarget.value.trim()) {
       this.keyInputTarget.focus()
       return this.showError("Informe a sua chave Pix.")
     }
-
-    this.setBusy(true, "Enviando pedido...")
-    try {
-      await this.postJson(this.withdrawUrlValue, {
-        amount_cents: this.amountCents, pix_key: pixKey, pix_key_type: this.keyTypeValue
-      })
-      window.location.href = this.hasWalletPageUrlValue ? this.walletPageUrlValue : "/carteira"
-    } catch (e) {
-      this.showError(e.userMessage || "Não deu para pedir o saque. Verifique sua conexão e tente de novo.")
-      this.setBusy(false)
+    if (key === null) {
+      this.keyInputTarget.focus()
+      return this.showError("Essa chave Pix não parece válida. Confira o tipo e o que foi digitado.")
     }
+
+    let name, cpfDigits
+    if (this.identityValue === "new") {
+      name = (this.holderNameInputTarget.value || "").trim().replace(/\s+/g, " ")
+      cpfDigits = (this.holderCpfInputTarget.value || "").replace(/\D/g, "")
+      if (name.split(" ").length < 2) {
+        this.holderNameInputTarget.focus()
+        return this.showError("Informe seu nome completo (nome e sobrenome), o mesmo do seu perfil.")
+      }
+      if (!this.validCpf(cpfDigits)) {
+        this.holderCpfInputTarget.focus()
+        return this.showError("CPF inválido. Confira o número.")
+      }
+      if (this.keyTypeValue === "cpf" && key !== cpfDigits) {
+        return this.showError("A chave CPF precisa ser o seu CPF, o mesmo informado acima.")
+      }
+    } else {
+      name = this.hasHolderNameTarget ? this.holderNameTarget.textContent.trim() : ""
+    }
+
+    this.pending = { key, name, cpf: cpfDigits }
+    this.openConfirmSheet()
+  }
+
+  // ═══════════════════ Folhas: confirmar e senha ═══════════════════
+
+  openConfirmSheet() {
+    const keyText = this.keyInputTarget.value.trim()
+    const activeType = this.keyOptionTargets.find((b) => b.dataset.keyType === this.keyTypeValue)
+    this.confirmAmountTarget.textContent = this.formatNumber(this.amountCents)
+    this.confirmAfterTarget.textContent = this.formatCents(Math.max(this.availableValue - this.amountCents, 0))
+    this.confirmKeyTarget.textContent = keyText
+    this.confirmKeyTypeTarget.textContent = activeType ? activeType.textContent.trim() : ""
+    this.confirmNameTarget.textContent = this.pending.name
+    this.confirmCpfTarget.textContent = this.pending.cpf
+      ? `CPF ${this.maskCpfForDisplay(this.pending.cpf)}`
+      : (this.hasHolderCpfTarget ? `CPF ${this.holderCpfTarget.textContent.trim()}` : "")
+    this.resetSlide()
+    this.showSheet(this.confirmSheetTarget)
+  }
+
+  showSheet(sheet) {
+    [this.confirmSheetTarget, this.passwordSheetTarget].forEach((el) => {
+      el.hidden = el !== sheet
+      el.classList.toggle("is-open", el === sheet)
+    })
+    this.sheetBackdropTarget.hidden = false
+    requestAnimationFrame(() => this.sheetBackdropTarget.classList.add("is-open"))
+    document.documentElement.classList.add("wl-sheet-locked")
+  }
+
+  closeSheets() {
+    if (this.busy) return
+    [this.confirmSheetTarget, this.passwordSheetTarget].forEach((el) => { el.hidden = true; el.classList.remove("is-open") })
+    this.sheetBackdropTarget.classList.remove("is-open")
+    this.sheetBackdropTarget.hidden = true
+    document.documentElement.classList.remove("wl-sheet-locked")
+    if (this.hasPasswordInputTarget) this.passwordInputTarget.value = ""
+    this.hidePasswordError()
+  }
+
+  // Deslizar para confirmar: arrastar o botão dourado até o fim
+  slideStart(event) {
+    if (this.busy) return
+    event.preventDefault()
+    const track = this.slideTarget
+    const knob = this.slideKnobTarget
+    const max = track.clientWidth - knob.offsetWidth - 8
+    const startX = event.clientX
+    knob.setPointerCapture?.(event.pointerId)
+    track.classList.add("is-dragging")
+
+    const move = (e) => {
+      const x = Math.min(Math.max(e.clientX - startX, 0), max)
+      this.setSlide(x, max)
+    }
+    const end = (e) => {
+      knob.removeEventListener("pointermove", move)
+      knob.removeEventListener("pointerup", end)
+      knob.removeEventListener("pointercancel", end)
+      track.classList.remove("is-dragging")
+      const x = Math.min(Math.max(e.clientX - startX, 0), max)
+      if (x >= max * 0.9) {
+        this.setSlide(max, max)
+        this.slideDone()
+      } else {
+        this.resetSlide()
+      }
+    }
+    knob.addEventListener("pointermove", move)
+    knob.addEventListener("pointerup", end)
+    knob.addEventListener("pointercancel", end)
+  }
+
+  // Teclado / leitor de tela: Enter ou espaço confirmam
+  slideKey(event) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault()
+      const max = this.slideTarget.clientWidth - this.slideKnobTarget.offsetWidth - 8
+      this.setSlide(max, max)
+      this.slideDone()
+    }
+  }
+
+  setSlide(x, max) {
+    this.slideKnobTarget.style.transform = `translateX(${x}px)`
+    this.slideFillTarget.style.width = `${x + this.slideKnobTarget.offsetWidth}px`
+    this.slideTarget.setAttribute("aria-valuenow", String(Math.round((x / (max || 1)) * 100)))
+  }
+
+  resetSlide() {
+    if (!this.hasSlideKnobTarget) return
+    this.slideKnobTarget.style.transform = ""
+    this.slideFillTarget.style.width = ""
+    this.slideTarget.setAttribute("aria-valuenow", "0")
+  }
+
+  slideDone() {
+    navigator.vibrate?.(15)
+    if (this.passwordRequiredValue) {
+      this.passwordKeyTarget.textContent = this.keyInputTarget.value.trim()
+      this.passwordAmountTarget.textContent = this.formatCents(this.amountCents)
+      this.showSheet(this.passwordSheetTarget)
+      setTimeout(() => this.passwordInputTarget.focus(), 250)
+    } else {
+      this.sendWithdraw(null)
+    }
+  }
+
+  confirmPassword(event) {
+    event?.preventDefault()
+    const password = this.passwordInputTarget.value
+    if (!password) {
+      this.passwordInputTarget.focus()
+      return this.showPasswordError("Digite sua senha.")
+    }
+    this.sendWithdraw(password)
+  }
+
+  togglePassword(event) {
+    const input = this.passwordInputTarget
+    input.type = input.type === "password" ? "text" : "password"
+    event.currentTarget.setAttribute("aria-label", input.type === "password" ? "Mostrar senha" : "Esconder senha")
+  }
+
+  async sendWithdraw(password) {
+    if (this.busy) return
+    this.busy = true
+    const button = this.passwordRequiredValue ? this.passwordSubmitTarget : null
+    if (button) { button.disabled = true; button.textContent = "Enviando pedido..." }
+    this.hidePasswordError()
+
+    const body = { amount_cents: this.amountCents, pix_key: this.pending.key, pix_key_type: this.keyTypeValue }
+    if (password) body.password = password
+    if (this.identityValue === "new") {
+      body.holder_name = this.pending.name
+      body.holder_cpf = this.pending.cpf
+    }
+
+    try {
+      await this.postJson(this.withdrawUrlValue, body)
+      const base = this.hasWalletPageUrlValue ? this.walletPageUrlValue : "/carteira"
+      window.location.href = `${base}?saque=solicitado`
+    } catch (e) {
+      this.busy = false
+      if (button) { button.disabled = false; button.textContent = "Confirmar saque" }
+      const message = e.userMessage || "Não deu para pedir o saque. Verifique sua conexão e tente de novo."
+      if (e.code === "password_invalid" || e.code === "password_required") {
+        this.passwordInputTarget.value = ""
+        this.passwordInputTarget.focus()
+        return this.showPasswordError(message)
+      }
+      this.closeSheets()
+      this.showError(message)
+    }
+  }
+
+  showPasswordError(message) {
+    if (!this.hasPasswordErrorTarget) return
+    this.passwordErrorTarget.textContent = message
+    this.passwordErrorTarget.classList.add("is-visible")
+  }
+
+  hidePasswordError() {
+    if (this.hasPasswordErrorTarget) this.passwordErrorTarget.classList.remove("is-visible")
   }
 
   setBusy(busy, label) {
@@ -382,6 +646,7 @@ export default class extends Controller {
     if (!response.ok) {
       const error = new Error(`POST ${url} -> ${response.status}`)
       if (data.error) error.userMessage = data.error.charAt(0).toUpperCase() + data.error.slice(1)
+      if (data.code) error.code = data.code
       throw error
     }
     return data

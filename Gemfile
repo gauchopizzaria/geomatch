@@ -69,3 +69,5 @@ group :test do
   gem "webmock"
 end
 
+# QR Code do Pix (cobrança pelo Banco Inter — PixChargeService / tela /pix/:token)
+gem "rqrcode", "~> 3.2"

@@ -1,0 +1,9 @@
+<%# Link do Pix inválido ou vencido (PixChargesController#set_payment) %>
+<div class="wl-page wl-page--form px-page">
+  <%= render "pages/wallet_header", back: (user_signed_in? ? my_profile_path : root_path), title: "Pagar com Pix" %>
+  <section class="px-box px-box--done px-box--expired">
+    <h2 class="px-done-title">Link de pagamento inválido</h2>
+    <p class="px-done-text">Este link venceu ou não existe. Volte ao app e gere um novo pagamento.</p>
+    <%= link_to "Voltar", (user_signed_in? ? my_profile_path : root_path), class: "wl-submit wl-submit--dark" %>
+  </section>
+</div>

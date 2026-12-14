@@ -38,7 +38,7 @@ RSpec.describe "Carteira (/carteira)", type: :request do
     expect(filters.map { |f| [ f.text, f["data-filter"], f["aria-pressed"] ] })
       .to eq([ %w[Tudo all true], %w[Entradas in false], %w[Saídas out false] ])
     expect(page.at_css('[data-wallet-target="history"]')).to be_present
-    expect(page.at_css(".wl-secure").text.squish).to eq("Pagamentos e saques protegidos pelo Mercado Pago")
+    expect(page.at_css(".wl-secure").text.squish).to eq("Pagamentos e saques protegidos com criptografia")
     expect(page.at_css(".sidebar")).to be_nil
   end
 
@@ -93,37 +93,52 @@ RSpec.describe "Sacar via Pix (/carteira/sacar)", type: :request do
 
   before { sign_in user, scope: :user }
 
-  it "começa no que dá para sacar, só com chave CPF e as regras do saque" do
+  it "começa no que dá para sacar, com os 4 tipos de chave, o titular e as regras do saque" do
     user.create_wallet!(balance_cents: 30_000, pending_withdrawal_cents: 5_000,
-                        pix_key: "529.982.247-25", pix_key_type: "cpf")
+                        pix_key: "+5571987654321", pix_key_type: "phone",
+                        payout_holder_name: "Samuel Santiago", payout_holder_cpf: "52998224725")
     get "/carteira/sacar"
     page = Nokogiri::HTML(response.body)
     root = page.at_css('[data-controller="wallet"]')
 
     expect(root["data-wallet-mode-value"]).to eq("withdraw")
     expect(root["data-wallet-available-value"]).to eq("25000")
-    expect(root["data-wallet-key-type-value"]).to eq("cpf")
+    expect(root["data-wallet-key-type-value"]).to eq("phone")
+    expect(root["data-wallet-identity-value"]).to eq("locked")
+    expect(root["data-wallet-password-required-value"]).to eq("true")
     expect(page.at_css(".wl-title").text).to eq("Sacar via Pix")
     expect(page.at_css(".wl-subtitle").text).to eq("O dinheiro vai direto para a sua conta.")
     expect(page.at_css(".wl-amount-card-label").text).to eq("Quanto você quer sacar?")
     expect(page.at_css("#wl-amount")["value"]).to eq("250,00")
-    expect(page.at_css(".wl-available").text.squish).to eq("Disponível: R$ 250,00 Sacar tudo")
+    expect(page.at_css(".wl-available").text.squish).to eq("Disponível R$ 250,00 Sacar tudo")
     expect(page.at_css(".wl-on-hold")).to be_nil
-    expect(page.at_css(".wl-section-title").text.squish).to eq("Para onde vai o dinheiro? Chave Pix no seu CPF")
-    expect(page.css(".wl-key").map { |b| [ b.text, b["data-key-type"] ] }).to eq([ %w[CPF cpf] ])
-    expect(page.at_css(".wl-key-input")["value"]).to eq("529.982.247-25")
-    expect(page.at_css(".wl-key-input")["placeholder"]).to eq("000.000.000-00")
-    expect(page.at_css(".wl-note").text.squish)
-      .to eq("Saque mínimo de R$ 300,00, para uma chave Pix no seu próprio CPF. O valor cai na sua conta em até 1 dia útil.")
+    expect(page.css(".wl-keytile").map { |b| [ b.text.squish, b["data-key-type"] ] })
+      .to eq([ %w[CPF cpf], %w[Celular phone], %w[E-mail email], %w[Aleatória random] ])
+    expect(page.at_css(".wl-keytile.is-active").text.squish).to eq("Celular")
+    expect(page.at_css("label[for=wl-key]").text.squish).to eq("Chave Pix (celular)")
+    expect(page.at_css("#wl-key")["value"]).to eq("(71) 98765-4321")
+    expect(page.at_css(".wl-holder").text.squish).to eq("SS Samuel Santiago CPF •••.982.247-•• É você")
+    expect(page.at_css(".wl-holder-form")).to be_nil
+    expect(page.at_css(".wl-note--shield").text.squish).to start_with("A chave precisa ser sua Use qualquer chave Pix")
+    expect(page.at_css(".wl-meta").text.squish).to eq("Saque mínimo de R$ 300,00 · cai em até 1 dia útil")
     expect(page.at_css(".wl-submit").text.squish).to eq("Sacar R$ 250,00")
-    expect(page.at_css(".wl-footer-note").text).to eq("Confira sua chave Pix antes de confirmar.")
+    expect(page.at_css(".wl-footer-note").text).to eq("Confira a chave e o nome antes de confirmar.")
+    expect(page.at_css("[data-wallet-target=confirmSheet] h2").text).to eq("Confirmar saque")
+    expect(page.at_css(".wl-slide").text.squish).to include("Deslize para confirmar")
+    expect(page.at_css("[data-wallet-target=passwordSheet] h2").text).to eq("Digite sua senha")
+    expect(page.at_css(".wl-forgot")["href"]).to eq("/users/password/new")
   end
 
-  it "chave salva de outro tipo não vem preenchida (o saque só vai para CPF)" do
-    user.create_wallet!(balance_cents: 30_000, pix_key: "samuel@example.com", pix_key_type: "email")
+  it "1º saque: pede nome completo e CPF (o mesmo nome do perfil)" do
+    user.update!(username: "Samuel Santiago")
+    user.create_wallet!(balance_cents: 30_000)
     get "/carteira/sacar"
+    page = Nokogiri::HTML(response.body)
 
-    expect(Nokogiri::HTML(response.body).at_css(".wl-key-input")["value"]).to be_blank
+    expect(page.at_css('[data-controller="wallet"]')["data-wallet-identity-value"]).to eq("new")
+    expect(page.at_css(".wl-holder")).to be_nil
+    expect(page.at_css(".wl-holder-form").text.squish).to include("Use o mesmo nome do seu perfil (Samuel)")
+    expect(page.css(".wl-holder-form .wl-textfield").map { |i| i["placeholder"] }).to eq([ "Nome completo", "CPF (000.000.000-00)" ])
   end
 
   it "mimo recebido nos últimos 2 dias aparece como ainda não liberado" do
@@ -144,9 +159,9 @@ RSpec.describe "Sacar via Pix (/carteira/sacar)", type: :request do
     get "/carteira/sacar"
     page = Nokogiri::HTML(response.body)
 
-    expect(page.at_css(".wl-key.is-active").text).to eq("CPF")
-    expect(page.at_css(".wl-key-input")["value"]).to be_blank
-    expect(page.at_css(".wl-key-input")["placeholder"]).to eq("000.000.000-00")
+    expect(page.at_css(".wl-keytile.is-active").text.squish).to eq("CPF")
+    expect(page.at_css("#wl-key")["value"]).to be_blank
+    expect(page.at_css("#wl-key")["placeholder"]).to eq("000.000.000-00")
     expect(page.at_css(".wl-submit").text.squish).to eq("Sacar")
   end
 end

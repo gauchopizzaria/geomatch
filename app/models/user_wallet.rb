@@ -8,6 +8,15 @@ class UserWallet < ApplicationRecord
   monetize :lifetime_earned_cents
   monetize :lifetime_withdrawn_cents
 
+  # Quem recebe os saques: nome completo e CPF informados no 1º saque. Depois disso
+  # ficam travados (só o suporte troca) — o admin confere no app do Inter, antes de
+  # aprovar o Pix, se o nome de quem recebe é este.
+  encrypts :payout_holder_cpf
+
+  def payout_identity?
+    payout_holder_name.present? && payout_holder_cpf.present?
+  end
+
   validates :user_id, uniqueness: true
   validates :balance_cents,             presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :pending_withdrawal_cents,  presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0 }

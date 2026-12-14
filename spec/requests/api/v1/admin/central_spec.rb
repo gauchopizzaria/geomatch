@@ -242,7 +242,7 @@ RSpec.describe "Admin · Central (API)", type: :request do
   describe "carteira e saques" do
     let(:maria) { create(:user, username: "Maria", plan: free_plan, created_at: 2.days.ago) }
     let!(:request_row) do
-      maria.create_wallet!(balance_cents: 40_000)
+      maria.create_wallet!(balance_cents: 40_000, payout_holder_name: "Titular Teste", payout_holder_cpf: "52998224725")
       WithdrawalService.request!(user: maria, amount_cents: 30_000, pix_key: "529.982.247-25", pix_key_type: "cpf")
     end
 
@@ -290,6 +290,22 @@ RSpec.describe "Admin · Central (API)", type: :request do
       json_send(:patch, "payouts/#{request_row.id}/reject", reason: "Suspeita de fraude")
       expect(request_row.reload).to have_attributes(status: "rejected", admin_notes: "Suspeita de fraude")
       expect(maria.wallet.reload.pending_withdrawal_cents).to eq(0)
+    end
+
+    it "devolver para a carteira: aprovado com envio que falhou volta para o saldo; mostra o titular" do
+      WithdrawalService.approve!(request_row, admin: admin)
+      request_row.update!(payout_status: "failed")
+
+      row = json_get("payouts")["payouts"].first
+      expect(row).to include("holder_name" => "Titular Teste", "holder_cpf_masked" => "•••.982.247-••")
+
+      json_send(:patch, "payouts/#{request_row.id}/return_to_wallet", reason: "Chave Pix inválida")
+      expect(response).to have_http_status(:ok)
+      expect(request_row.reload).to have_attributes(status: "rejected", payout_status: "returned", admin_notes: "Chave Pix inválida")
+      expect(maria.wallet.reload).to have_attributes(balance_cents: 40_000, pending_withdrawal_cents: 0)
+
+      json_send(:patch, "payouts/#{request_row.id}/return_to_wallet", reason: "de novo")
+      expect(response).to have_http_status(:unprocessable_entity)
     end
   end
 

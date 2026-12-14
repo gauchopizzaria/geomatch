@@ -62,7 +62,18 @@ module PaymentStateMachine
   end
 
   def update_payment_with_mp_payment(mp_payment)
+    # Pix pago pelo Inter (PixChargeService): o comprovante fica em provider_payload,
+    # sem tocar nos campos do Mercado Pago
+    if mp_payment.is_a?(Hash) && mp_payment["provider"] == "inter"
+      return update!(provider: "inter", provider_payload: mp_payment)
+    end
+
+    # Movimento real no Mercado Pago (cartão, ou Pix do próprio MP): é por lá que o
+    # dinheiro entrou, mesmo que o Payment também tivesse um QR Code do Inter
+    attrs = mp_payment.is_a?(Hash) && mp_payment["id"].present? ? { provider: "mercado_pago" } : {}
+
     update!(
+      **attrs,
       mercado_pago_payment_id: mp_payment["id"]&.to_s,
       mercado_pago_merchant_order_id: mp_payment["order"]&.dig("id")&.to_s,
       mercado_pago_payload: mp_payment

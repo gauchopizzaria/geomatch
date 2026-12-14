@@ -70,6 +70,9 @@ application.register("mimo-send", MimoSendController)
 import WalletController from "./wallet_controller"
 application.register("wallet", WalletController)
 
+import PixChargeController from "./pix_charge_controller"
+application.register("pix-charge", PixChargeController)
+
 import BalanceVisibilityController from "./balance_visibility_controller"
 application.register("balance-visibility", BalanceVisibilityController)
 

@@ -6,6 +6,9 @@ class WithdrawalRequest < ApplicationRecord
 
   monetize :amount_cents
 
+  # Cópia do titular (nome completo + CPF) no momento do pedido — ver UserWallet
+  encrypts :holder_cpf
+
   validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0 }
 
   # Não permite solicitar mais do que o usuário realmente tem disponível na carteira
@@ -28,6 +31,12 @@ class WithdrawalRequest < ApplicationRecord
 
     event :reject do
       transitions from: :pending, to: :rejected
+    end
+
+    # Admin devolve o valor para a carteira depois de aprovado (ex.: chave Pix inválida,
+    # chave de outra pessoa, envio que falhou). Ver WithdrawalService.return_to_wallet!
+    event :return_to_wallet do
+      transitions from: :approved, to: :rejected, after: Proc.new { touch(:processed_at) }
     end
 
     event :mark_paid do

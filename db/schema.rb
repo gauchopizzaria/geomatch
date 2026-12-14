@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -325,7 +325,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
     t.string "mercado_pago_preference_id"
     t.datetime "paid_at"
     t.string "payment_type", default: "plan_purchase", null: false
+    t.text "pix_copy_paste"
+    t.datetime "pix_expires_at"
+    t.string "pix_txid"
     t.bigint "plan_id"
+    t.string "provider", default: "mercado_pago", null: false
+    t.jsonb "provider_payload"
     t.string "state", default: "created", null: false
     t.uuid "subscription_id"
     t.datetime "updated_at", null: false
@@ -333,7 +338,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
     t.index ["mercado_pago_payment_id"], name: "index_payments_on_mercado_pago_payment_id"
     t.index ["mercado_pago_preference_id"], name: "index_payments_on_mercado_pago_preference_id"
     t.index ["payment_type"], name: "index_payments_on_payment_type"
+    t.index ["pix_txid"], name: "index_payments_on_pix_txid", unique: true, where: "(pix_txid IS NOT NULL)"
     t.index ["plan_id"], name: "index_payments_on_plan_id"
+    t.index ["provider", "state"], name: "index_payments_on_provider_and_state"
     t.index ["state"], name: "index_payments_on_state"
     t.index ["subscription_id"], name: "index_payments_on_subscription_id"
     t.index ["user_id"], name: "index_payments_on_user_id"
@@ -641,6 +648,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
     t.datetime "created_at", null: false
     t.integer "lifetime_earned_cents", default: 0, null: false
     t.integer "lifetime_withdrawn_cents", default: 0, null: false
+    t.text "payout_holder_cpf"
+    t.string "payout_holder_name"
     t.integer "pending_withdrawal_cents", default: 0, null: false
     t.string "pix_key"
     t.string "pix_key_type"
@@ -763,6 +772,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
     t.integer "amount_cents", null: false
     t.string "amount_currency", default: "BRL", null: false
     t.datetime "created_at", null: false
+    t.text "holder_cpf"
+    t.string "holder_name"
     t.text "payout_error"
     t.string "payout_external_id"
     t.jsonb "payout_payload"

@@ -34,14 +34,23 @@ class WalletsController < ApplicationController
   # Carteira desligada na Central de administração: sem depósito nem saque novos
   before_action :require_wallet_enabled!, only: %i[withdraw deposit]
 
+  # Senha errada demais: segura novos pedidos por um tempo (contra quem pegou o
+  # celular desbloqueado e tenta adivinhar)
+  MAX_PASSWORD_ATTEMPTS = 5
+  PASSWORD_LOCK = 15.minutes
+
   def withdraw
+    return if withdraw_password_rejected?
+
     # ProcessWithdrawalJob só entra em cena quando um admin aprovar a solicitação
     # (ver WithdrawalService.approve!) — aqui ela nasce "pending", aguardando revisão.
     withdrawal_request = WithdrawalService.request!(
       user: mobile_current_user,
       amount_cents: params.require(:amount_cents).to_i,
       pix_key: params[:pix_key],
-      pix_key_type: params[:pix_key_type]
+      pix_key_type: params[:pix_key_type],
+      holder_name: params[:holder_name],
+      holder_cpf: params[:holder_cpf]
     )
 
     render json: {
@@ -55,6 +64,7 @@ class WalletsController < ApplicationController
          WithdrawalService::RateLimitedError,
          WithdrawalService::InsufficientBalanceError,
          WithdrawalService::MissingPixKeyError,
+         WithdrawalService::HolderIdentityError,
          WithdrawalService::IdentityRequiredError => e
     render json: { error: e.message }, status: :unprocessable_entity
   end
@@ -71,7 +81,7 @@ class WalletsController < ApplicationController
 
     render json: {
       payment_id: payment.id,
-      checkout_url: payment.mercado_pago_checkout_url
+      checkout_url: payment.checkout_url
     }, status: :created
   rescue ActionController::ParameterMissing => e
     render json: { error: e.message }, status: :bad_request
@@ -185,6 +195,43 @@ class WalletsController < ApplicationController
   rescue StandardError => e
     Rails.logger.warn "[WalletsController] Cache indisponível para o throttle de conciliação: #{e.class}: #{e.message}"
     false
+  end
+
+  # Saque pede a senha do GeoMatch (a mesma do login). Conta que entra só com Google ou
+  # Apple não tem senha própria: segue sem esse passo.
+  def withdraw_password_rejected?
+    user = mobile_current_user
+    return false if self.class.password_optional?(user)
+
+    key = "withdraw_password_failures/#{user.id}"
+    failures = safe_cache { Rails.cache.read(key) }.to_i
+    if failures >= MAX_PASSWORD_ATTEMPTS
+      render json: { error: "muitas tentativas com a senha errada. Tente de novo em #{PASSWORD_LOCK.in_minutes.to_i} minutos", code: "password_locked" },
+             status: :too_many_requests
+      return true
+    end
+
+    password = params[:password].to_s
+    if password.blank?
+      render json: { error: "digite sua senha para confirmar o saque", code: "password_required" }, status: :unprocessable_entity
+      return true
+    end
+    return false if user.valid_password?(password)
+
+    safe_cache { Rails.cache.write(key, failures + 1, expires_in: PASSWORD_LOCK) }
+    render json: { error: "senha incorreta", code: "password_invalid" }, status: :unprocessable_entity
+    true
+  end
+
+  def self.password_optional?(user)
+    user.provider.present?
+  end
+
+  def safe_cache
+    yield
+  rescue StandardError => e
+    Rails.logger.warn "[WalletsController] Cache indisponível: #{e.class}: #{e.message}"
+    nil
   end
 
   # Saldo é dado vivo: um 304 servindo corpo antigo do cache do navegador faria o

@@ -137,3 +137,52 @@ Os nomes abaixo foram conferidos em implementações abertas da API Banking v2 d
 | Consultar | `GET /banking/v2/pix/{codigoSolicitacao}`, campo `transacaoPix.status`. Só cobre os últimos 90 dias. |
 | Saldo | `GET /banking/v2/saldo`, campo `disponivel` |
 | Várias contas | cabeçalho `x-conta-corrente` |
+
+## Titular do saque e tipos de chave
+
+- Aceita chave **CPF, celular, e-mail ou aleatória**. A chave precisa ser do próprio titular.
+- No 1º saque a pessoa informa **nome completo e CPF**. O primeiro nome precisa ser o mesmo do perfil. Depois disso os dados ficam travados (o CPF fica criptografado no banco).
+- Chave CPF precisa ser igual ao CPF do titular. Para celular, e-mail e aleatória, o app não consegue conferir o dono antes de pagar (o Inter não oferece consulta de chave). Por isso:
+  - **Recomendado:** deixe "exigir aprovação" ligado na integração do Inter. Antes de aprovar, o app do Inter mostra o nome de quem vai receber. Se não bater com o "Titular" mostrado em `/admin/saques`, recuse lá no Inter.
+- O saque pede a **senha do GeoMatch** (contas só Google/Apple pulam este passo). Cinco senhas erradas seguram novos saques por 15 minutos.
+- Quando o Pix é pago, a pessoa recebe a notificação "Saque concluído 💰".
+
+### Devolver para a carteira
+
+Se o Pix falhou ou a chave era de outra pessoa, use **"Devolver para a carteira"** em `/admin/saques` (ou na Central, em Receita → Saques). O valor volta para o saldo do usuário, que recebe uma notificação com o motivo.
+
+Antes de devolver, **confira no app do Inter que o Pix não saiu**. O sistema bloqueia a devolução se o Inter já confirmou o pagamento ou se o envio ainda está em andamento (nesse caso, clique em "Atualizar status" primeiro).
+
+## Cobrança Pix (depósito, Mimo e mensagem avulsa)
+
+Colocar dinheiro na carteira, comprar Mimo e comprar mensagem avulsa por **Pix** passa a ser pelo Inter: o QR Code aparece dentro do app e o pagamento é confirmado sozinho. **Cartão continua no Mercado Pago**, assim como **assinaturas e planos**.
+
+Na tela do Pix (`/pix/...`) há o botão **"Pagar com cartão"**, que leva ao checkout do Mercado Pago do mesmo pagamento. Se o Inter estiver fora do ar ou desligado, tudo segue só pelo Mercado Pago, como antes.
+
+### Ligar
+
+1. No Inter, na mesma integração dos saques, marque também os escopos **cob.write**, **cob.read**, **webhook.write** e **webhook.read** (cartão "Pix" da integração). A conta PJ precisa ter uma **chave Pix cadastrada**.
+2. No Render (web e worker):
+   ```
+   PIX_CHARGE_PROVIDER=inter
+   INTER_PIX_KEY=<chave Pix da conta PJ no Inter: CNPJ, e-mail ou aleatória>
+   ```
+   As credenciais e o certificado são os mesmos dos saques.
+3. Rode `bin/rails db:migrate` (colunas novas em `payments`) e depois `bin/rails inter:check`. A seção "Cobrança Pix" deve mostrar **LIGADA**, e os escopos `cob.*` devem aparecer como **OK**.
+4. Registre o aviso de pagamento: `bin/rails inter:webhook` (usa `APP_BASE_URL/webhooks/inter`). Para conferir o que ficou registrado: `MOSTRAR=sim bin/rails inter:webhook`.
+5. Faça um depósito pequeno com uma conta sua e pague o QR Code.
+
+### Como a confirmação funciona
+
+- O aviso do Inter (webhook) **só dispara uma consulta**. Quem decide se foi pago é a resposta do próprio Inter (`GET /pix/v2/cob/{txid}`, status `CONCLUIDA` com o valor completo).
+- Mesmo sem o webhook, a tela consulta a cada 5 segundos e o `ReconcilePixChargesJob` confere tudo a cada 5 minutos.
+- O QR Code vale 24 horas. Vencido sem pagamento, a compra é cancelada (Mimo marcado como falho), a menos que a pessoa tenha ido para o cartão.
+- Pago no cartão, o QR Code do Inter é encerrado na hora, para não ser pago duas vezes.
+- Mimo pago por Pix no Inter não passa pela transferência entre contas do Mercado Pago (o dinheiro já está no Inter, de onde saem os saques).
+
+| Item | Valor |
+|---|---|
+| Criar cobrança | `PUT /pix/v2/cob/{txid}`, com txid = UUID do Payment sem hífens. Corpo: `calendario.expiracao` (86400), `valor.original` ("50.00"), `chave`, `solicitacaoPagador` |
+| Consultar | `GET /pix/v2/cob/{txid}`: `ATIVA`, `CONCLUIDA` (com `pix[]`), `REMOVIDA_PELO_USUARIO_RECEBEDOR`, `REMOVIDA_PELO_PSP` |
+| Encerrar | `PATCH /pix/v2/cob/{txid}` com `{"status": "REMOVIDA_PELO_USUARIO_RECEBEDOR"}` |
+| Webhook | `PUT /pix/v2/webhook/{chave}` com `{"webhookUrl": "..."}`. O Inter chama `<url>/pix`. |

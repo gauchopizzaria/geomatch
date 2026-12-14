@@ -140,4 +140,44 @@ RSpec.describe "Wallets", type: :request do
       expect(response.parsed_body["balance_cents"]).to eq(700)
     end
   end
+
+  describe "POST /wallet/withdraw" do
+    let(:user) { create(:user, onboarding_completed: true, username: "Samuel Santiago", password: "segredo123", password_confirmation: "segredo123") }
+
+    before do
+      sign_in user, scope: :user
+      user.create_wallet!(balance_cents: 50_000)
+    end
+
+    def withdraw(**params)
+      post "/wallet/withdraw", params: { amount_cents: 30_000, pix_key: "samuel@email.com", pix_key_type: "email",
+                                         holder_name: "Samuel Santiago Silva", holder_cpf: "529.982.247-25",
+                                         password: "segredo123" }.merge(params), headers: json_headers
+    end
+
+    it "pede a senha do login e cria o pedido com o titular" do
+      withdraw(password: "")
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to include("code" => "password_required")
+
+      withdraw(password: "errada")
+      expect(response.parsed_body).to include("code" => "password_invalid", "error" => "senha incorreta")
+
+      withdraw
+      expect(response).to have_http_status(:created)
+      expect(user.withdrawal_requests.last).to have_attributes(pix_key: "samuel@email.com", holder_name: "Samuel Santiago Silva")
+    end
+
+    it "nome diferente do perfil é recusado" do
+      withdraw(holder_name: "Joana Souza")
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body["error"]).to include("mesmo do seu perfil (Samuel)")
+    end
+
+    it "conta só com Google não tem senha própria: segue sem senha" do
+      user.update_columns(provider: "google_oauth2", uid: "123")
+      withdraw(password: nil)
+      expect(response).to have_http_status(:created)
+    end
+  end
 end

@@ -267,10 +267,11 @@ MODULES.wallet = {
     const act = async (id, kind) => {
       const p = rows.find(x => x.id == id);
       if (kind === 'paid') { const ok = await confirmBox({ title: `Marcar ${brl(p.amount_cents)} como pago?`, text: `Confirme que você já enviou o Pix para ${p.user.name}. O valor sai da carteira dele.`, okLabel: 'Já enviei o Pix' }); if (!ok) return; if (await send(`${ADMIN}/payouts/${id}/mark_paid`, 'PATCH', null, 'Saque marcado como pago')) { refreshCounts(); this.render($('#view')); } return; }
+      if (kind === 'return') { const reason = await confirmBox({ title: `Devolver ${brl(p.amount_cents)} para a carteira?`, text: `O valor volta para o saldo de ${p.user.name} no GeoMatch e ele recebe um aviso. Antes, confira no app do banco que o Pix NÃO saiu.`, okLabel: 'Devolver', input: { label: 'Motivo', options: ['Chave Pix inválida', 'Chave de outra pessoa', 'Envio do Pix falhou', 'Pedido do usuário', 'Outro'] } }); if (!reason) return; if (await send(`${ADMIN}/payouts/${id}/return_to_wallet`, 'PATCH', { reason }, 'Valor devolvido para a carteira')) { refreshCounts(); this.render($('#view')); } return; }
       if (kind === 'approve') { const high = p.risk && p.risk.score >= 50; const auto = mode !== 'manual'; const ok = await confirmBox({ title: `Aprovar ${brl(p.amount_cents)} para ${p.user.name}?`, text: (high ? 'Atenção: este pedido tem risco alto. Confira os sinais antes de pagar. ' : '') + (auto ? `O ${this.bank || 'banco'} envia o Pix para a chave informada. Não dá para desfazer.` : 'Depois de aprovar, envie o Pix pelo app do banco da empresa e volte aqui para marcar como pago.'), okLabel: auto ? 'Aprovar e pagar' : 'Aprovar', danger: high }); if (!ok) return; if (await send(`${ADMIN}/payouts/${id}/approve`, 'PATCH', null, auto ? 'Saque aprovado: o Pix está sendo enviado' : 'Saque aprovado: agora envie o Pix')) { refreshCounts(); this.render($('#view')); } }
       else { const reason = await confirmBox({ title: 'Recusar este saque?', text: 'O valor volta para a carteira do usuário e ele recebe o motivo.', okLabel: 'Recusar', danger: true, input: { label: 'Motivo', options: ['Chave Pix de outro titular', 'Precisa verificar a identidade', 'Suspeita de fraude', 'Mimos estornados', 'Outro'] } }); if (!reason) return; if (await send(`${ADMIN}/payouts/${id}/reject`, 'PATCH', { reason }, 'Saque recusado')) { refreshCounts(); this.render($('#view')); } }
     };
-    b.onclick = e => { const a = e.target.closest('[data-ap]'), r = e.target.closest('[data-rj]'), pd = e.target.closest('[data-pd]'); if (a) act(a.dataset.ap, 'approve'); if (r) act(r.dataset.rj, 'reject'); if (pd) act(pd.dataset.pd, 'paid'); };
+    b.onclick = e => { const a = e.target.closest('[data-ap]'), r = e.target.closest('[data-rj]'), pd = e.target.closest('[data-pd]'); if (a) act(a.dataset.ap, 'approve'); if (r) act(r.dataset.rj, 'reject'); if (pd) act(pd.dataset.pd, 'paid'); const rtb = e.target.closest('[data-rt]'); if (rtb) act(rtb.dataset.rt, 'return'); };
     const ms = $('#wd-min-save'); if (ms) ms.onclick = async () => {
       const cents = parseMoney($('#wd-min').value);
       if (cents <= 0) return toast('Informe um saque mínimo maior que zero.', 'warn');
@@ -282,19 +283,20 @@ MODULES.wallet = {
     bindRows(b, rows, p => this.detail(p, act));
   },
   approvedCell(p, mode) {
-    if (p.payout_status === 'failed') return `<div class="row" style="flex-wrap:nowrap">${pill('Envio falhou', 'red')}<a class="btn sm" href="/admin/saques?status=approved">Resolver</a></div>`;
+    const back = `<button class="btn sm" data-rt="${p.id}">Devolver à carteira</button>`;
+    if (p.payout_status === 'failed') return `<div class="row" style="flex-wrap:nowrap">${pill('Envio falhou', 'red')}<a class="btn sm" href="/admin/saques?status=approved">Tentar de novo</a>${back}</div>`;
     if (p.awaiting_bank_approval) return `<div class="row" style="flex-wrap:nowrap">${pill('Aprovar no app do Inter', 'amber')}<a class="btn sm" href="/admin/saques?status=approved">Atualizar</a></div>`;
     if (p.payout_in_flight || (mode !== 'manual' && p.payout_status && p.payout_status !== 'manual')) return pill(`${this.bank || 'Banco'} enviando`, 'amber');
-    return `<div class="row" style="flex-wrap:nowrap">${pill('Aprovado · aguardando Pix', 'amber')}<button class="btn sm ok" data-pd="${p.id}">Marcar como pago</button></div>`;
+    return `<div class="row" style="flex-wrap:nowrap">${pill('Aprovado · aguardando Pix', 'amber')}<button class="btn sm ok" data-pd="${p.id}">Marcar como pago</button>${back}</div>`;
   },
   risk(r) { if (!r) return '—'; const tone = r.score >= 50 ? 'red' : r.score >= 25 ? 'amber' : 'green'; return `<div class="risk">${pill((r.score >= 50 ? 'Alto ' : r.score >= 25 ? 'Médio ' : 'Baixo ') + r.score, tone)}${(r.flags || []).slice(0, 2).map(f => pill(f.label)).join('')}${r.flags && r.flags.length > 2 ? pill('+' + (r.flags.length - 2)) : ''}</div>`; },
   detail(p, act) {
     drawer(`Saque de ${brl(p.amount_cents)}`, `<div class="row" style="margin-bottom:16px">${avatar(p.user, 48)}<div><b style="font-size:16px">${esc(p.user.name)}</b><div class="small muted">${esc(p.user.email || '')}</div></div></div>
       <div class="grid g3">${kpi({ label: 'Conta criada há', value: fmt(p.user.account_age_days) + ' d' })}${kpi({ label: 'Mimos recebidos 30d', value: fmt(p.user.mimos_received_30d) })}${kpi({ label: 'De quantas contas', value: fmt(p.user.distinct_senders_30d) })}</div>
       <div class="sec-title">Sinais de risco</div>${p.risk && p.risk.flags.length ? p.risk.flags.map(f => `<div class="callout warn" style="margin-bottom:8px">${ic('alert')}<div>${esc(f.label)}</div></div>`).join('') : `<div class="callout ok">${ic('check')}<div>Nenhum sinal de risco.</div></div>`}
-      <div class="sec-title">Pagamento</div><div class="small">Chave ${esc(p.pix_key_type.toUpperCase())}: <code>${esc(p.pix_key_masked)}</code><br>Pedido em ${fdt(p.created_at)}${p.processed_at ? '<br>Processado em ' + fdt(p.processed_at) : ''}${p.reject_reason ? '<br>Motivo da recusa: ' + esc(p.reject_reason) : ''}</div>`,
-      p.status === 'pending' ? `<button class="btn danger" id="pd-rj">Recusar</button><button class="btn primary" id="pd-ap">Aprovar e pagar</button>` : '');
-    const a = $('#pd-ap'), r = $('#pd-rj'); if (a) a.onclick = () => { closeLayers(); act(p.id, 'approve'); }; if (r) r.onclick = () => { closeLayers(); act(p.id, 'reject'); };
+      <div class="sec-title">Pagamento</div><div class="small">Chave ${esc(p.pix_key_type.toUpperCase())}: <code>${esc(p.pix_key_masked)}</code><br>${p.holder_name ? `Titular informado: <b>${esc(p.holder_name)}</b>${p.holder_cpf_masked ? ' · CPF ' + esc(p.holder_cpf_masked) : ''}<br><span class="muted">Confira no app do banco, antes de aprovar o Pix, se quem recebe é esta pessoa.</span><br>` : ''}Pedido em ${fdt(p.created_at)}${p.processed_at ? '<br>Processado em ' + fdt(p.processed_at) : ''}${p.reject_reason ? '<br>Motivo da recusa: ' + esc(p.reject_reason) : ''}</div>`,
+      p.status === 'pending' ? `<button class="btn danger" id="pd-rj">Recusar</button><button class="btn primary" id="pd-ap">Aprovar e pagar</button>` : p.status === 'approved' && !p.payout_in_flight && p.payout_status !== 'succeeded' ? `<button class="btn" id="pd-rt">Devolver para a carteira</button>` : '');
+    const a = $('#pd-ap'), r = $('#pd-rj'), rt = $('#pd-rt'); if (a) a.onclick = () => { closeLayers(); act(p.id, 'approve'); }; if (r) r.onclick = () => { closeLayers(); act(p.id, 'reject'); }; if (rt) rt.onclick = () => { closeLayers(); act(p.id, 'return'); };
   }
 };
 
