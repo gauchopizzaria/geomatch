@@ -578,9 +578,11 @@ export default class extends Controller {
     }
 
     try {
-      await this.postJson(this.withdrawUrlValue, body)
+      const data = await this.postJson(this.withdrawUrlValue, body)
       const base = this.hasWalletPageUrlValue ? this.walletPageUrlValue : "/carteira"
-      window.location.href = `${base}?saque=solicitado`
+      // A Carteira abre o aviso "Saque a caminho!" (pages/_withdraw_success)
+      const id = data?.withdrawal_request_id ? `&id=${encodeURIComponent(data.withdrawal_request_id)}` : ""
+      window.location.href = `${base}?saque=solicitado${id}`
     } catch (e) {
       this.busy = false
       if (button) { button.disabled = false; button.textContent = "Confirmar saque" }

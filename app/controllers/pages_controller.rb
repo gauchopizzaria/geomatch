@@ -99,6 +99,7 @@ class PagesController < ApplicationController
     @hide_sidebar   = true
     @wallet         = current_user.wallet
     @balance_hidden = cookies[:hide_wallet_balance] == "1" # o mesmo olho de Meu Perfil
+    @withdrawal_success = requested_withdrawal if params[:saque] == "solicitado"
   end
 
   # Adicionar saldo — R$ 20 / 50 / 100 ou outro valor, envia para /wallet/deposit.
@@ -116,6 +117,13 @@ class PagesController < ApplicationController
   end
 
   private
+
+  # Saque recém-pedido (volta de /carteira/sacar com ?saque=solicitado&id=…): só os da
+  # própria pessoa, e só nos primeiros minutos — recarregar a página depois não reabre o aviso.
+  def requested_withdrawal
+    scope = current_user.withdrawal_requests.where(created_at: 15.minutes.ago..)
+    (params[:id].present? ? scope.find_by(id: params[:id]) : nil) || scope.order(created_at: :desc).first
+  end
 
   # De onde a pessoa abriu o catálogo (a conversa, o perfil): o "voltar" e o destino
   # depois de enviar. Só caminhos internos; as próprias telas de Mimo não contam.

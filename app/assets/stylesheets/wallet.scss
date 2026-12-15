@@ -1486,3 +1486,187 @@ html.dark:not(.light-mode) .wl-page {
 .px-secure { margin-top: 22px; }
 
 html.dark:not(.light-mode) .px-page .wl-submit--dark { background: #f1ebe2; color: #1c1b1f; }
+
+// ── Aviso "Saque a caminho!" (pages/_withdraw_success.html.erb) ──
+.ws-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: max(24vh, 150px) 15px 24px;
+  background: rgba(40, 36, 30, 0.42);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  animation: ws-fade 0.22s ease-out;
+
+  h2 { font-family: inherit; }
+
+  &.is-closing { animation: ws-fade-out 0.22s ease-in forwards; }
+  &.is-closing .ws-card { animation: ws-drop-out 0.22s ease-in forwards; }
+}
+
+.ws-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  overflow: hidden;
+  padding: 30px 22px 30px;
+  border-radius: 34px;
+  background: radial-gradient(120% 80% at 50% 0%, #f3e6c6 0%, #f8f1e6 55%, #faf5ee 100%);
+  box-shadow: 0 24px 60px rgba(28, 24, 18, 0.28);
+  color: #1c1c1c;
+  text-align: center;
+  animation: ws-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+
+  // faixa dourada na base
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 5px;
+    background: linear-gradient(90deg, #e6c98a, #c79a4e 50%, #e6c98a);
+  }
+}
+
+.ws-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(60, 50, 40, 0.09);
+  color: #1c1c1c;
+  cursor: pointer;
+
+  svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+}
+
+.ws-badge {
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  margin: 10px auto 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #e9d3a1 0 60%, rgba(233, 211, 161, 0.35) 61% 100%);
+}
+
+.ws-badge-check {
+  display: grid;
+  place-items: center;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  background: #1e1e20;
+
+  svg { width: 34px; height: 34px; fill: none; stroke: #e2c07a; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+}
+
+.ws-title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.ws-amount {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 0 8px;
+  color: #9a7236;
+}
+
+.ws-amount-currency { font-size: 22px; font-weight: 800; }
+
+.ws-amount-value {
+  font-size: 52px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  background: linear-gradient(180deg, #b88a45, #7f5c2a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ws-text {
+  margin: 0 auto 26px;
+  max-width: 320px;
+  color: #5c5955;
+  font-size: 16.5px;
+  line-height: 1.45;
+}
+
+.ws-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ws-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+
+  strong { margin-top: 8px; color: #6e6a64; font-size: 14px; font-weight: 700; }
+  span { color: #6e6a64; }
+
+  // linha até a próxima etapa
+  &:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 19px;
+    left: calc(50% + 21px);
+    width: calc(100% - 42px);
+    height: 3px;
+    border-radius: 2px;
+    background: #e2d8c8;
+  }
+
+  &.is-done::after { background: #23875a; }
+  &.is-done strong,
+  &.is-current strong { color: #1c1c1c; }
+}
+
+.ws-dot {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 2.5px solid #e2d8c8;
+  border-radius: 50%;
+  background: #fff;
+
+  svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  .is-done & { border-color: #23875a; background: #23875a; }
+
+  .is-current & {
+    border-color: #c9a052;
+    box-shadow: inset 0 0 0 10px #fff;
+    background: #c9a052;
+  }
+}
+
+@keyframes ws-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ws-fade-out { to { opacity: 0; } }
+@keyframes ws-pop { from { opacity: 0; transform: translateY(24px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes ws-drop-out { to { opacity: 0; transform: translateY(16px) scale(0.97); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-overlay, .ws-card { animation: none; }
+}

@@ -56,6 +56,42 @@ RSpec.describe "Carteira (/carteira)", type: :request do
     expect(page.at_css(".wl-card")["class"]).to include("is-balance-hidden")
     expect(page.at_css(".wl-eye")["aria-label"]).to eq("Mostrar saldo")
   end
+
+  describe "aviso 'Saque a caminho!' depois de pedir o saque" do
+    def request_withdrawal(owner, amount_cents: 30_000)
+      owner.wallet || owner.create_wallet!(balance_cents: 50_000)
+      owner.withdrawal_requests.create!(amount_cents: amount_cents, pix_key: "52998224725", pix_key_type: "cpf")
+    end
+
+    it "mostra o valor e as etapas" do
+      wr = request_withdrawal(user)
+
+      get "/carteira", params: { saque: "solicitado", id: wr.id }
+      page = Nokogiri::HTML(response.body)
+
+      notice = page.at_css(".ws-overlay")
+      expect(notice["data-controller"]).to eq("withdraw-success")
+      expect(notice.at_css(".ws-title").text).to eq("Saque a caminho!")
+      expect(notice.at_css(".ws-amount").text.squish).to eq("R$ 300,00")
+      expect(notice.at_css(".ws-text").text).to eq("Vamos avisar quando o dinheiro cair na sua conta.")
+      expect(notice.css(".ws-step").map { |s| s.text.squish })
+        .to eq([ "Solicitado agora", "Processando em andamento", "Na sua conta até 1 dia útil" ])
+    end
+
+    it "não aparece sem o parâmetro, para saque antigo nem para saque de outra pessoa" do
+      expect(open_wallet.at_css(".ws-overlay")).to be_nil
+
+      old = request_withdrawal(user)
+      old.update_columns(created_at: 1.hour.ago)
+      get "/carteira", params: { saque: "solicitado", id: old.id }
+      expect(Nokogiri::HTML(response.body).at_css(".ws-overlay")).to be_nil
+
+      other = create(:user, onboarding_completed: true, plan: free_plan)
+      theirs = request_withdrawal(other)
+      get "/carteira", params: { saque: "solicitado", id: theirs.id }
+      expect(Nokogiri::HTML(response.body).at_css(".ws-overlay")).to be_nil
+    end
+  end
 end
 
 RSpec.describe "Adicionar saldo (/mimos/depositar)", type: :request do
@@ -83,7 +119,8 @@ RSpec.describe "Adicionar saldo (/mimos/depositar)", type: :request do
     expect(page.at_css(".wl-preset.is-active").text).to eq("R$ 50")
     expect(page.at_css(".wl-note").text.squish).to eq("O saldo fica guardado na sua carteira, e você pode sacar via Pix quando quiser.")
     expect(page.at_css(".wl-submit").text.squish).to eq("Adicionar R$ 50,00")
-    expect(page.at_css(".wl-footer-note").text.squish).to eq("Você conclui o pagamento no Mercado Pago")
+    expect(page.at_css(".wl-footer-note")).to be_nil
+    expect(response.body).not_to include("Mercado Pago")
   end
 end
 

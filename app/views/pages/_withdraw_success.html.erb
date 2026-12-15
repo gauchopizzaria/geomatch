@@ -1,0 +1,43 @@
+<%# Aviso "Saque a caminho!" — aparece na Carteira logo depois de pedir um saque
+    (/carteira?saque=solicitado&id=…, PagesController#mimo_wallet). Estilos .ws-* em
+    wallet.scss; fechar (X, fundo, Esc) e limpar o ?saque da URL: withdraw_success_controller.js. %>
+<% cents = withdrawal.amount_cents.to_i %>
+<div class="ws-overlay" data-controller="withdraw-success"
+     data-action="click->withdraw-success#closeOnBackdrop keydown.esc@window->withdraw-success#close">
+  <section class="ws-card" role="dialog" aria-modal="true" aria-labelledby="ws-title" data-withdraw-success-target="card">
+    <button type="button" class="ws-close" aria-label="Fechar" data-action="withdraw-success#close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+
+    <div class="ws-badge" aria-hidden="true">
+      <span class="ws-badge-check">
+        <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </span>
+    </div>
+
+    <h2 class="ws-title" id="ws-title">Saque a caminho!</h2>
+    <p class="ws-amount">
+      <span class="ws-amount-currency">R$</span>
+      <span class="ws-amount-value"><%= number_with_precision(cents / 100.0, precision: 2, delimiter: ".", separator: ",") %></span>
+    </p>
+    <p class="ws-text">Vamos avisar quando o dinheiro cair na sua conta.</p>
+
+    <ol class="ws-steps">
+      <li class="ws-step is-done">
+        <span class="ws-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <strong>Solicitado</strong>
+        <span>agora</span>
+      </li>
+      <li class="ws-step is-current">
+        <span class="ws-dot" aria-hidden="true"></span>
+        <strong>Processando</strong>
+        <span>em andamento</span>
+      </li>
+      <li class="ws-step">
+        <span class="ws-dot" aria-hidden="true"></span>
+        <strong>Na sua conta</strong>
+        <span>até 1 dia útil</span>
+      </li>
+    </ol>
+  </section>
+</div>

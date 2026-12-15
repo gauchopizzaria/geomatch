@@ -73,6 +73,9 @@ application.register("wallet", WalletController)
 import PixChargeController from "./pix_charge_controller"
 application.register("pix-charge", PixChargeController)
 
+import WithdrawSuccessController from "./withdraw_success_controller"
+application.register("withdraw-success", WithdrawSuccessController)
+
 import BalanceVisibilityController from "./balance_visibility_controller"
 application.register("balance-visibility", BalanceVisibilityController)
 
