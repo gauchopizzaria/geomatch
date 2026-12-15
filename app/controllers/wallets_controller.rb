@@ -288,7 +288,8 @@ class WalletsController < ApplicationController
       type: "deposit",
       id: payment.id,
       amount_cents: payment.deposit_amount_cents.to_i,
-      description: "Depósito via Mercado Pago",
+      # Sem nome de banco/provedor na tela: para a pessoa é só "saldo adicionado"
+      description: "Saldo adicionado",
       status: payment.state,
       created_at: payment.paid_at || payment.created_at
     }
@@ -297,21 +298,44 @@ class WalletsController < ApplicationController
   # Um saque solicitado NÃO é dinheiro que já saiu: ele fica reservado até um
   # admin aprovar e o PIX ser confirmado. Sem o status na tela o usuário lê
   # "- R$ 23,40" e conclui que o pagamento foi feito.
-  WITHDRAWAL_STATUS_LABELS = {
-    "pending"  => "Aguardando aprovação",
-    "approved" => "Aprovado — em processamento",
-    "paid"     => "Concluído",
-    "rejected" => "Recusado — valor devolvido ao saldo"
+  #
+  # Etapa do saque → [texto da etiqueta, cor]. A cor (status_tone) é desenhada pela
+  # tela (wallet_controller.js / .wl-pill em wallet.scss):
+  #   waiting  dourado claro — aguardando a revisão do admin
+  #   progress dourado       — aprovado, sendo preparado
+  #   sent     azul          — Pix já enviado ao banco, aguardando confirmação
+  #   done     verde         — dinheiro na conta
+  #   back     cinza         — não saiu: o valor voltou para o saldo
+  WITHDRAWAL_STAGES = {
+    "pending"  => [ "Aguardando aprovação", "waiting" ],
+    "approved" => [ "Em processamento", "progress" ],
+    "sent"     => [ "Pix enviado", "sent" ],
+    "paid"     => [ "Saque concluído", "done" ],
+    "returned" => [ "Devolvido ao saldo", "back" ],
+    "rejected" => [ "Recusado · valor devolvido", "back" ]
   }.freeze
 
+  def withdrawal_stage(wr)
+    case wr.status
+    when "approved" then wr.payout_in_flight? ? "sent" : "approved"
+    when "rejected" then wr.payout_status == "returned" ? "returned" : "rejected"
+    else wr.status
+    end
+  end
+
   def withdrawal_entry(wr)
+    label, tone = WITHDRAWAL_STAGES.fetch(withdrawal_stage(wr), [ wr.status, "waiting" ])
+    key_label = PixKey::LABELS[wr.pix_key_type]
     {
       type: "withdrawal",
       id: wr.id,
       amount_cents: -wr.amount_cents,
-      description: "Saque via PIX",
+      description: "Saque via Pix",
+      # "chave celular", "chave CPF"… — o tipo, nunca a chave nem o banco
+      detail: key_label && "chave #{key_label == 'CPF' || key_label == 'CNPJ' ? key_label : key_label.downcase}",
       status: wr.status,
-      status_label: WITHDRAWAL_STATUS_LABELS[wr.status] || wr.status,
+      status_label: label,
+      status_tone: tone,
       # Só o saque pago moveu dinheiro de fato; os demais ainda são promessa.
       settled: wr.status == "paid",
       created_at: wr.created_at

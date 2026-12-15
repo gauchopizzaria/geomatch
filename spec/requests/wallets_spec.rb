@@ -85,7 +85,7 @@ RSpec.describe "Wallets", type: :request do
       entry = response.parsed_body["transactions"].find { |t| t["type"] == "deposit" }
       expect(entry).to be_present
       expect(entry["amount_cents"]).to eq(5_000)
-      expect(entry["description"]).to eq("Depósito via Mercado Pago")
+      expect(entry["description"]).to eq("Saldo adicionado") # sem nome de banco
     end
 
     it "omits deposits that were not credited yet" do
@@ -94,6 +94,30 @@ RSpec.describe "Wallets", type: :request do
       get "/wallet/transactions", headers: json_headers
 
       expect(response.parsed_body["transactions"]).to be_empty
+    end
+
+    # Etiqueta colorida do histórico: texto + cor por etapa, e o tipo da chave (sem a chave nem o banco)
+    it "dá a etapa de cada saque com texto e cor" do
+      user.create_wallet!(balance_cents: 200_000)
+      make = ->(type, **attrs) { user.withdrawal_requests.create!(amount_cents: 1_000, pix_key: "x", pix_key_type: type, **attrs) }
+      pending  = make.("phone")
+      approved = make.("cpf", status: "approved")
+      sent     = make.("email", status: "approved", payout_external_id: "abc", payout_status: "pending")
+      paid     = make.("random", status: "paid")
+      returned = make.("phone", status: "rejected", payout_status: "returned")
+      rejected = make.("phone", status: "rejected")
+
+      get "/wallet/transactions", headers: json_headers
+
+      by_id = response.parsed_body["transactions"].index_by { |t| t["id"] }
+      stage = ->(wr) { by_id.fetch(wr.id).values_at("status_label", "status_tone", "detail") }
+      expect(stage.(pending)).to eq([ "Aguardando aprovação", "waiting", "chave celular" ])
+      expect(stage.(approved)).to eq([ "Em processamento", "progress", "chave CPF" ])
+      expect(stage.(sent)).to eq([ "Pix enviado", "sent", "chave e-mail" ])
+      expect(stage.(paid)).to eq([ "Saque concluído", "done", "chave aleatória" ])
+      expect(stage.(returned)).to eq([ "Devolvido ao saldo", "back", "chave celular" ])
+      expect(stage.(rejected)).to eq([ "Recusado · valor devolvido", "back", "chave celular" ])
+      expect(response.body).not_to match(/Mercado Pago|Inter\b|Nubank/)
     end
   end
 

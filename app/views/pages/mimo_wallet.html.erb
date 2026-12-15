@@ -32,7 +32,7 @@
       <span class="wl-amount-mask" aria-label="Saldo oculto">••••</span>
     </p>
     <p class="wl-reserved<%= " is-visible" if reserved_cents.positive? %>" data-wallet-target="reserved">
-      <% if reserved_cents.positive? %><%= number_to_currency(reserved_cents / 100.0, unit: "R$ ", separator: ",", delimiter: ".") %> reservado em saque solicitado<% end %>
+      <% if reserved_cents.positive? %><%= number_to_currency(reserved_cents / 100.0, unit: "R$ ", separator: ",", delimiter: ".") %> em saque em processamento<% end %>
     </p>
 
     <div class="wl-actions">

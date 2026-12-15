@@ -27,7 +27,7 @@ RSpec.describe "Carteira (/carteira)", type: :request do
     expect(card.at_css(".wl-card-label").text).to eq("Saldo disponível")
     expect(card.at_css(".wl-amount-currency").text).to eq("R$")
     expect(card.at_css('.wl-amount-value[data-wallet-target="balance"]').text).to eq("32,00") # 42 - 10 reservados
-    expect(card.at_css(".wl-reserved").text.squish).to eq("R$ 10,00 reservado em saque solicitado")
+    expect(card.at_css(".wl-reserved").text.squish).to eq("R$ 10,00 em saque em processamento")
     expect(card.at_css("a.wl-btn--add")["href"]).to eq("/mimos/depositar")
     expect(card.at_css("a.wl-btn--add").text.squish).to eq("Adicionar")
     expect(card.at_css("button.wl-btn--pix")["data-action"]).to eq("wallet#goToWithdraw")

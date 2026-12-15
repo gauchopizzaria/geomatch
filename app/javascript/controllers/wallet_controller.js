@@ -4,7 +4,7 @@ import { Controller } from "@hotwired/stimulus"
 //   Carteira (pages/mimo_wallet)     — saldo (/wallet) + histórico (/wallet/transactions),
 //                                      agrupado por mês, com filtros Tudo / Entradas / Saídas
 //   Adicionar saldo (mimo_deposit)   — mode "deposit": valor editável + R$ 20/50/100/Outro,
-//                                      POST /wallet/deposit → checkout do Mercado Pago
+//                                      POST /wallet/deposit → checkout_url (tela do Pix ou checkout de cartão)
 //   Sacar via Pix (mimo_withdraw)    — mode "withdraw": valor editável + "Sacar tudo" + tipo e
 //                                      chave Pix (CPF/celular/e-mail/aleatória) + titular →
 //                                      folha "Confirmar saque" (deslizar) → folha da senha →
@@ -13,12 +13,14 @@ const MONTHS       = ["janeiro", "fevereiro", "março", "abril", "maio", "junho"
                       "agosto", "setembro", "outubro", "novembro", "dezembro"]
 const MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
 const MAX_DIGITS   = 9 // até R$ 9.999.999,99
+// Cores das etiquetas de etapa do saque (status_tone do JSON, .wl-pill em wallet.scss)
+const PILL_TONES   = ["waiting", "progress", "sent", "done", "back"]
 
 // Ícone e texto de cada tipo de movimentação (o JSON também serve o app nativo,
 // por isso os nomes da tela ficam aqui e não no servidor)
 const ENTRY_STYLES = {
   withdrawal:    { title: "Saque para Pix",   icon: '<path d="M12 19V5M6 11l6-6 6 6"/>', tone: "out" },
-  deposit:       { title: "Saldo adicionado", icon: '<path d="M12 5v14M5 12h14"/>', tone: "add", detail: "via Mercado Pago" },
+  deposit:       { title: "Saldo adicionado", icon: '<path d="M12 5v14M5 12h14"/>', tone: "add" },
   mimo_sent:     { icon: '<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-1.5-3-5-3.5-5-1.2C7 8 9.5 8 12 8zM12 8c1.5-3 5-3.5 5-1.2C17 8 14.5 8 12 8z"/>', tone: "out" },
   mimo_received: { icon: '<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-1.5-3-5-3.5-5-1.2C7 8 9.5 8 12 8zM12 8c1.5-3 5-3.5 5-1.2C17 8 14.5 8 12 8z"/>', tone: "gift" }
 }
@@ -111,7 +113,7 @@ export default class extends Controller {
       if (this.hasReservedTarget) {
         const reserved = wallet.pending_withdrawal_cents || 0
         this.reservedTarget.textContent = reserved > 0
-          ? `${this.formatCents(reserved)} reservado em saque solicitado`
+          ? `${this.formatCents(reserved)} em saque em processamento`
           : ""
         this.reservedTarget.classList.toggle("is-visible", reserved > 0)
       }
@@ -189,16 +191,22 @@ export default class extends Controller {
       tone: isIn ? "add" : "out"
     }
     const title = style.title || entry.description
-    // status_label distingue "saque pago" de "saque só solicitado" — sem ele
-    // um pedido pendente aparece idêntico a um pagamento já concluído.
-    const detail = entry.status_label || style.detail
+    // Saque: a etapa vira uma etiqueta colorida (status_label + status_tone) —
+    // sem ela um pedido pendente aparece idêntico a um pagamento já concluído.
+    // Sem status_tone (JSON antigo), o texto da etapa vai na linha de baixo.
+    const tone = PILL_TONES.includes(entry.status_tone) ? entry.status_tone : null
+    const detail = entry.detail || (!tone && entry.status_label) || style.detail
     const meta = [this.formatShortDate(entry.created_at), detail].filter(Boolean).join(" · ")
+    const pill = tone && entry.status_label
+      ? `<span class="wl-pill is-${tone}"><i aria-hidden="true"></i>${this.escapeHtml(entry.status_label)}</span>`
+      : ""
 
     const body = `
         <span class="wl-tx-icon is-${style.tone}" aria-hidden="true"><svg viewBox="0 0 24 24">${style.icon}</svg></span>
         <span class="wl-tx-main">
           <strong>${this.escapeHtml(title)}</strong>
           <small>${this.escapeHtml(meta)}</small>
+          ${pill}
         </span>
         <span class="wl-tx-value ${isIn ? "is-in" : "is-out"}">${isIn ? "+" : "−"} ${this.formatCents(Math.abs(entry.amount_cents))}</span>`
 
@@ -392,7 +400,7 @@ export default class extends Controller {
       return this.showError(`O valor mínimo é ${this.formatCents(this.minimumValue)}.`)
     }
 
-    this.setBusy(true, "Abrindo o Mercado Pago...")
+    this.setBusy(true, "Abrindo o pagamento...")
     try {
       const data = await this.postJson(this.depositUrlValue, { amount_cents: this.amountCents })
       window.location.href = data.checkout_url

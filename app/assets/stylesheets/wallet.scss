@@ -1670,3 +1670,55 @@ html.dark:not(.light-mode) .px-page .wl-submit--dark { background: #f1ebe2; colo
 @media (prefers-reduced-motion: reduce) {
   .ws-overlay, .ws-card { animation: none; }
 }
+
+// ── Etapa do saque no histórico (status_tone do extrato) e valor em saque no card ──
+.wl-reserved.is-visible {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  &::before {
+    content: "";
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #d9b46a;
+  }
+}
+
+.wl-pill {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+
+  i {
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.is-waiting  { background: #f5efe4; color: #8a6a3a; i { background: #c9a96e; } }
+  &.is-progress { background: #fbefd6; color: #8a5f1c; i { background: #c9922e; box-shadow: 0 0 0 2px rgba(201, 146, 46, 0.25); } }
+  &.is-sent     { background: #e4eefb; color: #2c5d9e; i { background: #3b7ddd; } }
+  &.is-done     { background: #e2f1e8; color: #1f6b45; i { background: #23875a; } }
+  &.is-back     { background: #efedea; color: #6b6660; i { background: #9b958d; } }
+}
+
+html.dark:not(.light-mode) .wl-pill {
+  &.is-waiting  { background: rgba(214, 178, 106, 0.12); color: #d6b26a; }
+  &.is-progress { background: rgba(224, 178, 80, 0.16); color: #e7bf6b; }
+  &.is-sent     { background: rgba(96, 156, 240, 0.16); color: #8fb8f3; }
+  &.is-done     { background: rgba(74, 222, 128, 0.13); color: #6ee49a; i { background: #4ade80; } }
+  &.is-back     { background: rgba(255, 255, 255, 0.07); color: #b3aea8; }
+}
