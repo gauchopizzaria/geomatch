@@ -148,7 +148,26 @@ function spark(id, data, color) { return chart(id, { type: 'line', data: { label
 const shortDate = s => { const [y, m, d] = s.split('-'); return d + '/' + m; };
 
 /* ───────── Mapas ───────── */
-function tileLayer() { const dark = document.documentElement.dataset.theme === 'dark'; return L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? 'dark_all' : 'light_all'}/{z}/{x}/{y}{r}.png`, { attribution: '&copy; OSM &copy; CARTO', subdomains: 'abcd', maxZoom: 19 }); }
+// Mapa base sem chave de API. A CARTO (basemaps.cartocdn.com) passou a exigir chave e
+// devolvia tiles com "API KEY REQUIRED" (dez/2026). Agora: Esri Gray Canvas (claro/escuro,
+// fundo + camada de nomes; nível nativo até 16, acima disso o Leaflet amplia). Se a Esri
+// falhar, troca sozinho para o OpenStreetMap padrão.
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
+const ESRI_ATTR = 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap';
+function tileLayer() {
+  const shade = document.documentElement.dataset.theme === 'dark' ? 'Dark' : 'Light';
+  const opts = { attribution: ESRI_ATTR, maxZoom: 19, maxNativeZoom: 16 };
+  const base = L.tileLayer(`${ESRI}World_${shade}_Gray_Base/MapServer/tile/{z}/{y}/{x}`, opts);
+  const labels = L.tileLayer(`${ESRI}World_${shade}_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: 16 });
+  const group = L.layerGroup([base, labels]);
+  let errors = 0;
+  base.on('tileerror', () => {
+    if (++errors !== 4 || !group._map) return;
+    const m = group._map; m.removeLayer(group);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 19 }).addTo(m);
+  });
+  return group;
+}
 function makeMap(id, view = [-14.5, -42], zoom = 4, opts = {}) { if (!window.L || !document.getElementById(id)) return null; if (S.maps[id]) { S.maps[id].remove(); } const m = L.map(id, Object.assign({ zoomControl: true, attributionControl: true }, opts)).setView(view, zoom); tileLayer().addTo(m); S.maps[id] = m; return m; }
 function dotIcon(color, size = 10, pulse = false) { return L.divIcon({ className: '', html: `<span style="display:block;width:${size}px;height:${size}px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 0 0 ${pulse ? 3 : 0}px ${color}44,0 1px 3px rgba(0,0,0,.3)"></span>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2] }); }
 
