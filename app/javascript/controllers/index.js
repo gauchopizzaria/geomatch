@@ -76,6 +76,9 @@ application.register("pix-charge", PixChargeController)
 import WithdrawSuccessController from "./withdraw_success_controller"
 application.register("withdraw-success", WithdrawSuccessController)
 
+import PasswordChangeController from "./password_change_controller"
+application.register("password-change", PasswordChangeController)
+
 import BalanceVisibilityController from "./balance_visibility_controller"
 application.register("balance-visibility", BalanceVisibilityController)
 

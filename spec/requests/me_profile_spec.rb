@@ -65,7 +65,7 @@ RSpec.describe "Meu Perfil (/meu-perfil)", type: :request do
     sair = page.css(".me-settings button.me-row").find { |b| b.text.squish == "Sair" }
     expect(sair["data-action"]).to eq("logout-sheet#open")
     expect(page.css(".me-settings .me-row-label").map(&:text))
-      .to eq([ "Privacidade e localização", "Aparência", "Ajuda e suporte", "Sair", "Encerrar conta" ])
+      .to eq([ "Privacidade e localização", "Mudar senha", "Aparência", "Ajuda e suporte", "Sair", "Encerrar conta" ])
     expect(page.at_css(".me-settings a.me-row")["href"]).to eq("/privacidade")
     expect(page.at_css(".me-settings button.me-row--danger")["data-action"]).to eq("delete-account-sheet#open")
     expect(body).to include('id="upgrade-modal-container"')

@@ -1,0 +1,57 @@
+<%# Mudar senha (/meu-perfil/senha, Meu Perfil → Configurações) — PasswordChangesController.
+    Estilos: .wl-page/.wl-appbar/.wl-submit (wallet.scss) + .pw-* (password_change.scss).
+    O olho de cada campo: password_change_controller.js. %>
+<% social = @user.provider.present? %>
+<% provider_name = @user.provider.to_s.include?("apple") ? "Apple" : "Google" %>
+<% errors = @user.errors %>
+<div class="wl-page wl-page--form pw-page" data-controller="password-change">
+  <%= render "pages/wallet_header", back: my_profile_path, title: "Mudar senha",
+             subtitle: "É a senha que você usa para entrar e para confirmar saques." %>
+
+  <% if social %>
+    <p class="wl-note pw-note">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+      <span>Você entra com o <%= provider_name %>. Se nunca criou uma senha no GeoMatch, receba um link por e-mail para criar uma.</span>
+    </p>
+  <% end %>
+
+  <%= form_with model: @user, url: change_password_path, method: :patch, scope: :user, class: "pw-form",
+                data: { turbo: false, action: "submit->password-change#submit" } do |f| %>
+    <% if errors.any? %>
+      <div class="pw-errors" role="alert">
+        <% password_error_messages.each do |message| %>
+          <p><%= message %></p>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% [
+         [ :current_password, "Senha atual", "current-password", true ],
+         [ :password, "Nova senha", "new-password", false ],
+         [ :password_confirmation, "Repita a nova senha", "new-password", false ]
+       ].each do |field, label, autocomplete, autofocus| %>
+      <label class="pw-label" for="pw-<%= field %>"><%= label %></label>
+      <div class="pw-field<%= " has-error" if errors[field].any? %>">
+        <svg class="pw-field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <%= f.password_field field, id: "pw-#{field}", class: "pw-input", autocomplete: autocomplete, required: true,
+                                    autofocus: autofocus && !social, minlength: (field == :current_password ? nil : 6),
+                                    maxlength: 128, data: { password_change_target: "input" } %>
+        <button type="button" class="pw-eye" aria-label="Mostrar senha" aria-pressed="false" data-action="password-change#toggle">
+          <svg class="pw-eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="pw-eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c6.4 0 10 8 10 8a17 17 0 0 1-2.16 3.19M6.6 6.6A17 17 0 0 0 2 12s3.6 8 10 8a9.1 9.1 0 0 0 5.4-1.6"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg>
+        </button>
+      </div>
+      <% if field == :password %><p class="pw-hint">Mínimo de 6 caracteres.</p><% end %>
+    <% end %>
+
+    <p class="pw-mismatch" data-password-change-target="mismatch" hidden>As duas senhas novas não são iguais.</p>
+
+    <button type="submit" class="wl-submit wl-submit--dark pw-submit" data-password-change-target="submit">Salvar nova senha</button>
+  <% end %>
+
+  <div class="pw-forgot">
+    <p><%= social ? "Nunca criou uma senha?" : "Esqueceu a senha atual?" %></p>
+    <%= button_to "Receber link por e-mail", change_password_link_path, method: :post, class: "pw-link-btn",
+                  form: { data: { turbo: false } } %>
+  </div>
+</div>

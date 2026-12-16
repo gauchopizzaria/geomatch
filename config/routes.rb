@@ -132,6 +132,10 @@ Rails.application.routes.draw do
   get "/safety_center/history", to: "users#safety_history",  as: :safety_history
   get "/report_incident",       to: "reports#new",           as: :report_incident # "Fazer uma denúncia"
   get "/meu-perfil",      to: "users#me_profile",      as: :my_profile
+  # Mudar senha (Meu Perfil → configurações)
+  get   "/meu-perfil/senha",      to: "password_changes#edit",      as: :change_password
+  patch "/meu-perfil/senha",      to: "password_changes#update"
+  post  "/meu-perfil/senha/link", to: "password_changes#send_link", as: :change_password_link
   # Privacidade e localização (Meu Perfil → configurações)
   get  "/privacidade",            to: "users#privacy_settings",      as: :privacy_settings
   post "/privacidade/localizacao", to: "users#toggle_share_location", as: :privacy_share_location

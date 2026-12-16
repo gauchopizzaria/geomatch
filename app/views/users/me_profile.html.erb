@@ -293,6 +293,12 @@
         <svg class="me-row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
       <% end %>
 
+      <%= link_to change_password_path, class: "me-row" do %>
+        <svg class="me-row-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2"/></svg>
+        <span class="me-row-label">Mudar senha</span>
+        <svg class="me-row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+      <% end %>
+
       <%# Tema claro/escuro (theme_controller.js) — antes ficava no topo da tela %>
       <button type="button" class="me-row" data-controller="theme" data-action="click->theme#toggle">
         <svg class="me-row-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
