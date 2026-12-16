@@ -41,6 +41,12 @@ module Api
           WithdrawalRequest.where(status: "paid").includes(:user).order(processed_at: :desc).limit(limit).each do |request|
             entries << entry("wd-#{request.id}", request.processed_at || request.updated_at, "withdrawal", request.user, -request.amount_cents, "Saque Pix #{request.id.to_s.first(8)}")
           end
+          # Planos pagos com o saldo (PlanWalletPaymentService): saem da carteira e viram receita
+          Payment.approved.plan_purchase.where(provider: PlanWalletPaymentService::PROVIDER).where.not(paid_at: nil)
+                 .includes(:user, :plan).order(paid_at: :desc).limit(limit).each do |payment|
+            cents = payment.provider_payload.is_a?(Hash) ? payment.provider_payload["amount_cents"].to_i : payment.plan&.price_cents.to_i
+            entries << entry("pl-#{payment.id}", payment.paid_at, "plan", payment.user, -cents, "Plano #{payment.plan&.name} (saldo)")
+          end
           MimoTransaction.where(status: %w[completed refunded]).includes(:sender, :receiver).order(created_at: :desc).limit(limit).each do |mimo|
             ref = "Mimo #{mimo.id.to_s.first(8)}"
             entries << entry("ms-#{mimo.id}", mimo.created_at, "mimo_sent", mimo.sender, -mimo.price_cents, "#{ref} (saldo)") if mimo.payment_id.nil?

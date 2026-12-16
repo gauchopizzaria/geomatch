@@ -93,6 +93,10 @@
           <% else %>
             <span class="pl-cta pl-cta--static"><%= cta_label %></span>
           <% end %>
+          <%# Renovar o plano atual / pagar 1 mês de outro com o saldo da carteira %>
+          <% if cta_kind == :subscribe || is_current %>
+            <%= render "plans/wallet_option", plan: plan, user: current_user, from: "planos" %>
+          <% end %>
         </article>
       <% end %>
     </div>

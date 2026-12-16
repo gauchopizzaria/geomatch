@@ -32,6 +32,11 @@ module PlansHelper
   end
 
   # "R$ 47,99" / "R$ 0"
+  # "R$ 29,90" a partir de centavos (botão "Pagar com o saldo", plans/_wallet_option)
+  def plan_money(cents)
+    number_to_currency(cents.to_i / 100.0, unit: "R$", separator: ",", delimiter: ".", format: "%u %n")
+  end
+
   def plan_price_label(plan)
     cents = plan.price_cents.to_i
     return "R$ 0" if cents.zero?

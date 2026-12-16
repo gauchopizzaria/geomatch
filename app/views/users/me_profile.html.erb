@@ -163,6 +163,13 @@
           </li>
         <% end %>
       </ul>
+
+      <%# Renovar o plano pago com o saldo da carteira (plans/_wallet_option) %>
+      <% if @user.plan && @user.plan.price_cents.to_i.positive? %>
+        <div class="me-plan-wallet">
+          <%= render "plans/wallet_option", plan: @user.plan, user: @user, from: "perfil" %>
+        </div>
+      <% end %>
     </section>
 
     <%# --- 5. PLANOS (carrossel; bolinhas: plans_carousel_controller.js) --- %>

@@ -179,6 +179,8 @@ Rails.application.routes.draw do
 
   post "/checkout",                    to: "checkout#create",                  as: :checkout
   post "/checkout/one_off_message",    to: "checkout#create_one_off_message",  as: :new_one_off_message_payment
+  # Renovar/comprar 1 período do plano com o saldo da carteira (PlanWalletPaymentService)
+  post "/checkout/saldo",              to: "checkout#create_with_wallet",      as: :wallet_checkout
   post "/webhooks/mercado_pago", to: "webhooks/mercado_pago#create", as: :mercado_pago_webhook
 
   # Pix pelo Banco Inter (depósito, Mimo, mensagem avulsa — PixChargeService).

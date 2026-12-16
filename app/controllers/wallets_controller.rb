@@ -134,11 +134,21 @@ class WalletsController < ApplicationController
                                      .latest_first
                                      .limit(50)
                                      .to_a
+    # Planos renovados com o saldo (PlanWalletPaymentService): saída da carteira
+    plans_paid  = mobile_current_user.payments
+                                     .plan_purchase
+                                     .where(provider: PlanWalletPaymentService::PROVIDER)
+                                     .where.not(paid_at: nil)
+                                     .includes(:plan)
+                                     .latest_first
+                                     .limit(50)
+                                     .to_a
 
     entries = (mimos_in.map { |mt| mimo_entry(mt) } +
                mimos_out.map { |mt| mimo_sent_entry(mt) } +
                withdrawals.map { |wr| withdrawal_entry(wr) } +
-               deposits.map { |p| deposit_entry(p) })
+               deposits.map { |p| deposit_entry(p) } +
+               plans_paid.map { |p| plan_entry(p) })
               .sort_by { |entry| entry[:created_at] }
               .reverse
 
@@ -291,6 +301,21 @@ class WalletsController < ApplicationController
       # Sem nome de banco/provedor na tela: para a pessoa é só "saldo adicionado"
       description: "Saldo adicionado",
       status: payment.state,
+      created_at: payment.paid_at || payment.created_at
+    }
+  end
+
+  def plan_entry(payment)
+    amount = payment.provider_payload.is_a?(Hash) ? payment.provider_payload["amount_cents"] : nil
+    days = payment.plan&.duration_days
+    {
+      type: "plan",
+      id: payment.id,
+      amount_cents: -(amount || payment.plan&.price_cents).to_i,
+      description: "Plano #{payment.plan&.name}",
+      detail: days ? "#{days} dias" : nil,
+      status: payment.state,
+      settled: true,
       created_at: payment.paid_at || payment.created_at
     }
   end

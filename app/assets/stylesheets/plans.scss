@@ -330,3 +330,76 @@ body:has(.plans-screen) {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* "Renovar com o saldo" / "Pagar 1 mês com o saldo" (plans/_wallet_option.html.erb):
+   em /plans e no cartão "Seu plano" de Meu Perfil — os dois fundos são escuros */
+.pl-wallet-form { margin: 10px 0 0; }
+
+.pl-wallet {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 9px 18px 9px 16px;
+  border: 1px solid rgba(224, 189, 119, 0.55);
+  border-radius: 18px;
+  background: rgba(224, 189, 119, 0.1);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease, background 0.15s ease;
+
+  svg {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: #e0bd77;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  em {
+    flex-shrink: 0;
+    color: #e0bd77;
+    font-size: 15px;
+    font-style: normal;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  &:hover { background: rgba(224, 189, 119, 0.16); }
+  &:active:not(:disabled) { transform: scale(0.98); }
+  &:disabled { opacity: 0.7; cursor: default; }
+}
+
+.pl-wallet-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  strong { font-size: 14.5px; font-weight: 700; line-height: 18px; }
+  small { color: rgba(255, 255, 255, 0.65); font-size: 12px; line-height: 16px; }
+}
+
+.pl-wallet-short {
+  margin: 10px 2px 0;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 12.5px;
+  line-height: 17px;
+  text-align: center;
+
+  a { color: #e0bd77; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+}
+
+.me-plan-wallet {
+  margin-top: 16px;
+
+  .pl-wallet-form { margin: 0; }
+}

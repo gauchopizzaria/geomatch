@@ -1,6 +1,23 @@
 class CheckoutController < ApplicationController
   before_action :authenticate_user!
-  before_action :set_plan, only: [:create]
+  before_action :set_plan, only: [ :create, :create_with_wallet ]
+  # Contra toque duplo/repetido: cada toque que passa cobra de novo do saldo
+  rate_limit to: 2, within: 1.minute, only: :create_with_wallet, by: -> { current_user.id },
+             with: -> { redirect_to plans_path, alert: "Aguarde um instante antes de pagar de novo.", status: :see_other }
+
+  # POST /checkout/saldo — renova (ou compra) 1 período do plano com o saldo da
+  # carteira (PlanWalletPaymentService). Volta para a tela de onde veio.
+  def create_with_wallet
+    payment = PlanWalletPaymentService.call(user: current_user, plan: @plan)
+    until_label = current_user.premium_until&.strftime("%d/%m/%Y")
+    notice = "Pronto! Seu #{@plan.name} está ativo até #{until_label}. " \
+             "#{helpers.plan_money(payment.provider_payload['amount_cents'])} saiu do saldo da carteira."
+    redirect_to wallet_return_path, notice: notice, status: :see_other
+  rescue ActiveRecord::RecordNotFound, ActionController::ParameterMissing
+    redirect_to plans_path, alert: "Plano não encontrado.", status: :see_other
+  rescue PlanWalletPaymentService::Error => e
+    redirect_to wallet_return_path, alert: e.message, status: :see_other
+  end
 
   def create
     payment = MercadoPago::CheckoutProService.call(user: current_user, plan: @plan)
@@ -55,9 +72,12 @@ class CheckoutController < ApplicationController
     end
   end
 
+  # Só destinos internos conhecidos (nada de redirecionar para URL vinda do usuário)
+  def wallet_return_path
+    params[:from] == "perfil" ? my_profile_path : plans_path
+  end
+
   def set_plan
     @plan = Plan.find(params.require(:plan_id))
   end
 end
-
-
