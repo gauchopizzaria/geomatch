@@ -1,13 +1,19 @@
 <%# "Pagar com o saldo da carteira" (POST /checkout/saldo → PlanWalletPaymentService).
     Em /plans (from: "planos") e no cartão "Seu plano" de Meu Perfil (from: "perfil").
     Só aparece com a carteira ligada, plano pago, sem assinatura no cartão deste plano
-    e com saldo livre que cubra o valor. Estilos: .pl-wallet* em plans.scss. %>
+    e com saldo livre que cubra o valor. Sem saldo suficiente, mostra o aviso com
+    "Adicionar saldo" ao renovar o plano atual ou quando short_note: true (plano grátis).
+    Estilos: .pl-wallet* em plans.scss. %>
 <% if user && PlanWalletPaymentService.available?(user, plan) %>
   <% balance = PlanWalletPaymentService.balance_cents(user) %>
   <% renew   = user.plan_id == plan.id %>
   <% price   = plan_money(plan.price_cents) %>
   <% if balance >= plan.price_cents.to_i %>
     <% until_label = PlanWalletPaymentService.new_expiry(user, plan).strftime("%d/%m/%Y") %>
+    <% label = if renew then "Renovar com o saldo"
+               elsif from == "perfil" then "Ativar o #{plan.name}"
+               else "Pagar 1 mês com o saldo"
+               end %>
     <%= button_to wallet_checkout_path(plan_id: plan.id, from: from), method: :post,
                   class: "pl-wallet",
                   form: { class: "pl-wallet-form",
@@ -16,7 +22,7 @@
                   data: { turbo_submits_with: "Pagando…" } do %>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><path d="M16 14h.01"/></svg>
       <span class="pl-wallet-text">
-        <strong><%= renew ? "Renovar com o saldo" : "Pagar 1 mês com o saldo" %></strong>
+        <strong><%= label %></strong>
         <small>Saldo disponível: <%= plan_money(balance) %></small>
       </span>
       <em><%= price %></em>
@@ -24,6 +30,11 @@
   <% elsif renew && balance.positive? %>
     <p class="pl-wallet-short">
       Seu saldo (<%= plan_money(balance) %>) ainda não cobre a renovação.
+      <%= link_to "Adicionar saldo", mimo_deposit_page_path %>
+    </p>
+  <% elsif local_assigns[:short_note] %>
+    <p class="pl-wallet-short">
+      Dá para pagar com o saldo da carteira: hoje você tem <%= plan_money(balance) %>.
       <%= link_to "Adicionar saldo", mimo_deposit_page_path %>
     </p>
   <% end %>

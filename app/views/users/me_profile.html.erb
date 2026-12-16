@@ -164,11 +164,34 @@
         <% end %>
       </ul>
 
-      <%# Renovar o plano pago com o saldo da carteira (plans/_wallet_option) %>
+      <%# Pagar o plano com o saldo da carteira (plans/_wallet_option): no plano pago,
+          "Renovar com o saldo"; no grátis, "Ativar o Plus/Gold" (com o saldo) para cada plano
+          que o saldo cobre — se não cobre nenhum, um aviso com "Adicionar saldo" %>
       <% if @user.plan && @user.plan.price_cents.to_i.positive? %>
         <div class="me-plan-wallet">
           <%= render "plans/wallet_option", plan: @user.plan, user: @user, from: "perfil" %>
         </div>
+      <% else %>
+        <% wallet_plans = @plans.select { |p| PlanWalletPaymentService.available?(@user, p) } %>
+        <% if wallet_plans.any? %>
+          <% balance = PlanWalletPaymentService.balance_cents(@user) %>
+          <% payable = wallet_plans.select { |p| balance >= p.price_cents.to_i }.sort_by(&:price_cents) %>
+          <div class="me-plan-wallet">
+            <% if payable.any? %>
+              <% payable.each do |offer| %>
+                <%= render "plans/wallet_option", plan: offer, user: @user, from: "perfil" %>
+              <% end %>
+            <% else %>
+              <% cheapest = wallet_plans.min_by(&:price_cents) %>
+              <p class="pl-wallet-short">
+                Ative o <%= wallet_plans.sort_by(&:price_cents).map(&:name).to_sentence(two_words_connector: " ou ", last_word_connector: " ou ") %>
+                com o saldo da carteira. Seu saldo: <%= plan_money(balance) %>
+                (o <%= cheapest.name %> custa <%= plan_money(cheapest.price_cents) %>).
+                <%= link_to "Adicionar saldo", mimo_deposit_page_path %>
+              </p>
+            <% end %>
+          </div>
+        <% end %>
       <% end %>
     </section>
 

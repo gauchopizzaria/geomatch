@@ -402,4 +402,6 @@ body:has(.plans-screen) {
   margin-top: 16px;
 
   .pl-wallet-form { margin: 0; }
+  .pl-wallet-form + .pl-wallet-form { margin-top: 10px; }
+  .pl-wallet-short { margin: 0; }
 }

@@ -95,7 +95,9 @@
           <% end %>
           <%# Renovar o plano atual / pagar 1 mês de outro com o saldo da carteira %>
           <% if cta_kind == :subscribe || is_current %>
-            <%= render "plans/wallet_option", plan: plan, user: current_user, from: "planos" %>
+            <%# No plano grátis, mesmo sem saldo suficiente, avisa que dá para pagar com a carteira %>
+            <%= render "plans/wallet_option", plan: plan, user: current_user, from: "planos",
+                       short_note: current_user.present? && current_user.plan&.price_cents.to_i.zero? %>
           <% end %>
         </article>
       <% end %>

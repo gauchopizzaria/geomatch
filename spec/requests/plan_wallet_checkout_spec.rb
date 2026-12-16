@@ -49,6 +49,58 @@ RSpec.describe "Plano pago com o saldo da carteira", type: :request do
     expect(button.parent["action"]).to include("from=perfil")
   end
 
+  context "no plano grátis" do
+    let(:user) { create(:user, onboarding_completed: true, plan: free_plan) }
+
+    it "Meu Perfil oferece ativar cada plano que o saldo cobre" do
+      user.create_wallet!(balance_cents: 6_000)
+      get "/meu-perfil"
+
+      buttons = Nokogiri::HTML(response.body).css(".me-plan-card .me-plan-wallet .pl-wallet")
+      expect(buttons.map { |b| b.at_css("strong").text }).to eq([ "Ativar o Plus", "Ativar o Gold" ])
+      expect(buttons.first.parent["data-turbo-confirm"]).to start_with("Ativar o Plus por R$ 29,90 usando o saldo da carteira?")
+    end
+
+    it "Meu Perfil só mostra o que o saldo cobre" do
+      user.create_wallet!(balance_cents: 3_000)
+      get "/meu-perfil"
+
+      buttons = Nokogiri::HTML(response.body).css(".me-plan-wallet .pl-wallet")
+      expect(buttons.map { |b| b.at_css("strong").text }).to eq([ "Ativar o Plus" ])
+    end
+
+    it "sem saldo suficiente, Meu Perfil avisa que dá para ativar com o saldo" do
+      get "/meu-perfil"
+
+      note = Nokogiri::HTML(response.body).at_css(".me-plan-wallet .pl-wallet-short")
+      expect(note.text.squish)
+        .to eq("Ative o Plus ou Gold com o saldo da carteira. Seu saldo: R$ 0,00 (o Plus custa R$ 29,90). Adicionar saldo")
+      expect(note.at_css("a")["href"]).to eq("/mimos/depositar")
+    end
+
+    it "/plans mostra Pagar 1 mês com o saldo e, sem saldo, o aviso em cada plano pago" do
+      user.create_wallet!(balance_cents: 3_000)
+      get "/plans"
+
+      expect(card("plus").at_css(".pl-wallet strong").text).to eq("Pagar 1 mês com o saldo")
+      expect(card("gold").at_css(".pl-wallet")).to be_nil
+      expect(card("gold").at_css(".pl-wallet-short").text.squish)
+        .to eq("Dá para pagar com o saldo da carteira: hoje você tem R$ 30,00. Adicionar saldo")
+      expect(card("free").at_css(".pl-wallet, .pl-wallet-short")).to be_nil
+    end
+
+    it "ativa o plano a partir de hoje" do
+      user.create_wallet!(balance_cents: 6_000)
+
+      post "/checkout/saldo", params: { plan_id: gold.id, from: "perfil" }
+
+      expect(response).to redirect_to(my_profile_path)
+      expect(user.reload.plan).to eq(gold)
+      expect(user.premium_until).to be_within(1.minute).of(30.days.from_now)
+      expect(user.wallet.balance_cents).to eq(1_010)
+    end
+  end
+
   it "renova, avisa e volta para a tela de origem" do
     user.create_wallet!(balance_cents: 6_000)
     expected = (user.premium_until + 30.days).strftime("%d/%m/%Y")
