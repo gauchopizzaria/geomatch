@@ -755,26 +755,50 @@ textarea.input{height:auto;min-height:90px;padding:12px 14px;resize:vertical;lin
 .btn.sm.icon{width:32px}
 
 /* ───────── SHELL ───────── */
-.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
-.side{background:var(--side);color:var(--side-ink);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;z-index:30}
-.side-top{padding:18px 18px 12px}
-.side-nav{flex:1;overflow-y:auto;padding:6px 10px 16px;scrollbar-width:thin;scrollbar-color:#3a3029 transparent}
-.nav-group{margin-top:14px}
-.nav-group>span{display:block;font-size:11px;font-weight:600;color:var(--side-muted);padding:0 10px 6px;opacity:.8}
-.nav-item{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:10px;border:0;background:transparent;color:#CFC6BA;font-size:13.5px;font-weight:500;text-align:left;cursor:pointer;text-decoration:none}
-.nav-item:hover{background:var(--side-2);color:#fff}
-.nav-item.on{background:linear-gradient(90deg,rgba(201,160,82,.2),rgba(201,160,82,.06));color:#fff}
+.app{display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh}
+/* Lateral escura em tons de café, com desenhos de fundo bem apagados (shell.html .side-doodles) */
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;z-index:30;overflow:hidden;color:var(--side-ink);
+  background:radial-gradient(120% 55% at 0% 0%,#3A2C20 0%,rgba(58,44,32,0) 70%),linear-gradient(180deg,#1F1813 0%,#14100D 55%,#0F0C0A 100%)}
+.side>*{position:relative;z-index:1}
+.side>.side-doodles{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;stroke:#C9A052;opacity:.09}
+.side-top{padding:22px 16px 4px}
+.brand--side{gap:12px;font-size:22px;font-weight:700;letter-spacing:-.01em;color:#F5EFE6;margin:0 0 20px 4px}
+.brand--side small{font-size:13px;font-weight:500;letter-spacing:0;margin-top:1px;color:var(--side-muted)}
+.brand-logo{width:34px;height:44px;flex:none;fill:url(#logo-gold);filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
+.side-search{display:flex;align-items:center;gap:9px;width:100%;height:36px;padding:0 8px 0 12px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.035);color:var(--side-muted);font:500 14px var(--f-body);cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.side-search:hover{border-color:rgba(201,160,82,.35);background:rgba(255,255,255,.06)}
+.side-search svg.i{width:16px;height:16px}
+.side-search span{flex:1}
+.side-search kbd{font:600 11px var(--f-body);color:var(--side-ink);border:1px solid rgba(255,255,255,.14);border-radius:7px;padding:2px 6px;background:rgba(255,255,255,.05)}
+.side-online{display:flex;align-items:center;gap:9px;margin-top:12px;height:36px;padding:0 12px;border:1px solid rgba(74,222,128,.28);border-radius:12px;background:linear-gradient(90deg,rgba(35,135,90,.22),rgba(35,135,90,.06));color:#F5EFE6;font-size:13.5px;text-decoration:none;white-space:nowrap}
+.side-online:hover{border-color:rgba(74,222,128,.5)}
+.side-online i{width:9px;height:9px;border-radius:50%;flex:none;background:#3DD47A;box-shadow:0 0 0 3px rgba(61,212,122,.18);animation:ping 1.8s infinite}
+.side-online span{flex:1;overflow:hidden;text-overflow:ellipsis}
+.side-online b{font-weight:700}
+.side-online em{font-style:normal;font-size:12.5px;color:#6FD99A}
+.side-nav{flex:1;overflow-y:auto;padding:4px 14px 16px;scrollbar-width:none}
+.side-nav:hover{scrollbar-width:thin;scrollbar-color:#3a3029 transparent}
+.nav-group{margin-top:18px}
+.nav-group>span{display:block;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--side-muted);padding:0 10px 8px;opacity:.75}
+.nav-item{position:relative;display:flex;align-items:center;gap:13px;width:100%;min-height:40px;padding:8px 10px;margin:1px 0;border:1px solid transparent;border-radius:12px;background:transparent;color:#E4DCD0;font-size:14.5px;font-weight:500;text-align:left;cursor:pointer;text-decoration:none;transition:background .15s,color .15s}
+.nav-item svg.i{width:19px;height:19px;color:#A89C8E;stroke-width:1.7}
+.nav-item:hover{background:rgba(255,255,255,.045);color:#fff}
+.nav-item.on{background:linear-gradient(90deg,rgba(201,160,82,.24),rgba(201,160,82,.07));border-color:rgba(201,160,82,.28);color:#fff;font-weight:600}
+.nav-item.on::before{content:"";position:absolute;left:-14px;top:50%;width:3px;height:20px;margin-top:-10px;border-radius:0 3px 3px 0;background:#D6B26A;box-shadow:0 0 10px rgba(214,178,106,.6)}
+.nav-item.on svg.i{color:#E0BD77}
 .nav-item .i.ext{width:13px;height:13px;margin-left:auto;opacity:.45}
-.nav-item.on svg{color:var(--gold)}
-.nav-item .badge{margin-left:auto}
-.nav-item .new{margin-left:auto;font-size:10px;font-weight:700;color:#1A1512;background:var(--gold);padding:1px 6px;border-radius:99px}
-.side-foot{padding:12px;border-top:1px solid #2A221C;display:flex;align-items:center;gap:10px}
+.nav-item .badge{margin-left:auto;min-width:20px;height:20px;font-size:11.5px;box-shadow:0 0 0 3px rgba(184,41,31,.18)}
+.nav-item .badge:not(.gold){background:#C8352A}
+.nav-item .new{margin-left:auto;font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;line-height:1;color:#EAD6AE;background:rgba(201,160,82,.14);border:1px solid rgba(201,160,82,.42);padding:4px 7px;border-radius:99px}
+.side-foot{margin:8px 14px 14px;padding:10px 8px 10px 10px;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:rgba(255,255,255,.04);display:flex;align-items:center;gap:11px}
 .avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--gold);color:#1A1512;flex:none;overflow:hidden}
 .avatar img{width:100%;height:100%;object-fit:cover}
-.side-foot .who{flex:1;font-size:12.5px;line-height:1.3}
-.side-foot .who small{color:var(--side-muted)}
-.side-foot button{background:transparent;border:0;color:var(--side-muted);cursor:pointer;padding:6px;border-radius:8px}
-.side-foot button:hover{color:#fff;background:var(--side-2)}
+.side-foot .avatar{width:38px;height:38px;font:700 16px var(--f-head);background:linear-gradient(145deg,#EBCB8B,#C9A052 60%,#A07A3A);box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.side-foot .who{flex:1;display:flex;flex-direction:column;line-height:1.25;overflow:hidden}
+.side-foot .who b{font-size:14.5px;color:#F5EFE6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-foot .who small{font-size:12.5px;font-weight:600;color:#D6B26A}
+.side-foot button{display:grid;place-items:center;background:transparent;border:0;color:var(--side-muted);cursor:pointer;padding:7px;border-radius:9px}
+.side-foot button:hover{color:#fff;background:rgba(255,255,255,.06)}
 
 .main{display:flex;flex-direction:column;min-height:100vh}
 .topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:12px 28px;display:flex;align-items:center;gap:14px}
@@ -782,6 +806,8 @@ textarea.input{height:auto;min-height:90px;padding:12px 14px;resize:vertical;lin
 .topbar .crumb{font-size:12px;color:var(--muted)}
 .topbar .grow{flex:1}
 .search-trigger{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--muted);cursor:pointer;min-width:240px;font-size:13px}
+/* No computador a busca fica na lateral (#side-search); no celular volta para o topo */
+@media (min-width:901px){.topbar .search-trigger{display:none}}
 .search-trigger kbd{margin-left:auto;font:600 11px var(--f-body);border:1px solid var(--line);border-radius:6px;padding:1px 6px;background:var(--surface-2)}
 .live{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);white-space:nowrap}
 .live i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 color-mix(in srgb,var(--green) 60%,transparent);animation:ping 1.8s infinite}
@@ -1060,7 +1086,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 }
 @media (max-width:900px){
   .app{grid-template-columns:minmax(0,1fr)}
-  .side{position:fixed;left:0;top:0;bottom:0;width:260px;transform:translateX(-100%);transition:transform .25s}
+  .side{position:fixed;left:0;top:0;bottom:0;width:min(272px,86vw);transform:translateX(-100%);transition:transform .25s}
   .side.open{transform:none;box-shadow:20px 0 60px rgba(0,0,0,.35)}
   .menu-btn{display:inline-flex}
   .topbar{padding:10px 16px}
@@ -1104,6 +1130,13 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.6" fill="#1A1512"/></symbol>
+  <defs>
+    <linearGradient id="logo-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#D9BFA6"/><stop offset=".55" stop-color="#B39683"/><stop offset="1" stop-color="#7E6553"/>
+    </linearGradient>
+  </defs>
+  <!-- Logo do app (app/assets/images/logo-geomatch.svg) -->
+  <symbol id="logo" viewBox="0 0 1197.57 1568.65"><path fill-rule="evenodd" clip-rule="evenodd" d="M3.74 621.23c1.98,62.72 22.93,155.75 42.75,208.78 10.99,29.42 21.33,58.38 34.38,87.66 7.29,16.35 32.56,74.18 40.07,82.43 8.42,29.77 89.19,153.31 105.54,178.16 65.25,99.18 115,152.15 187.42,237.27l103.59 107.24c37.78,37.65 79.65,64.83 131.61,29.33l10.07 -10.06c3.4,-0.91 2.08,-0.25 5.91,-2.92l38.52 -36.8c23.73,-25.83 118.25,-117.96 125.95,-138.86 12.33,-9.32 50.31,-60.55 63.8,-78.09 21.41,-27.83 39.52,-53.51 61.69,-84.08 19.41,-26.76 104.85,-157.96 108.54,-179.26 6.97,-5.38 4.68,-3.25 9.63,-12.53 2.93,-5.49 4.31,-8.52 7,-14.12 4.96,-10.33 9.3,-19.28 14.29,-29.7 9.6,-20.08 19.05,-38.9 27.56,-60.67 6.56,-16.76 46.63,-118.37 41.9,-129.54 9.93,-7.27 6.49,-13.76 13.21,-34.17 2.73,-8.29 7.04,-28.56 8.37,-37.24 4.36,-28.48 7.51,-58.67 10.21,-85.82 3.27,-32.88 2.43,-98.75 -4.95,-132.53l-7.43 -39.64c-6.56,-26.15 -19.75,-80.34 -35.17,-103.87 -3.99,-6.08 -4.22,-8.67 -6.98,-15.38l-43.05 -74.94c-71.87,-96.63 -142.5,-155.86 -260.19,-206.44 -69.93,-30.05 -154.87,-44.88 -234.06,-45.44 -11.9,-0.09 -78.4,-0.27 -89.01,7.35 -27.39,-4.7 -123.14,25.89 -158.75,39.98 -10.09,3.99 -14.65,4.34 -21.17,12.09 -24.01,-0.91 -117.54,68.41 -137,85.37 -77.98,67.98 -151.34,170.59 -176.52,273.45 -13.57,55.41 -28.62,141.28 -17.72,202.96zm545.49 -226.7c58.65,-6.92 90.49,-14.76 147.2,22.25 41.5,27.08 23.5,42.57 66.64,-3.91 33.09,-35.65 51.99,-29.15 -22.32,-82.17 -47.81,-34.11 -135.06,-49.22 -200.49,-34.27l-39.41 15.09c-20.45,-1.07 -73.25,40.68 -90.5,58.64 -24.55,25.56 -46.19,59.42 -58.57,95.39 -12.19,35.45 -22.31,92.04 -13.87,135.74 6.39,33.1 22.69,93.45 41.49,109.65 16.52,41.03 75.65,79.11 116.32,96.78 81.27,35.31 179.84,24.97 257.63,-18.96 15.71,-8.87 53.91,-38.59 57.02,-49.01 1.55,-5.2 3.57,-190.54 -2.51,-208.04l-210 -0.82c-4.68,12.31 -8.27,73.56 -0.42,85 9.06,9.05 91.1,-0.9 116,4.74l0.25 81.67c-14.88,13.47 -47.26,25.51 -71.74,29.83 -43.53,7.67 -61.89,-2.5 -97.94,-7.43 -4.76,-4.14 -14.11,-6.62 -20.66,-10.4 -52.28,-30.11 -82.8,-92.39 -83.17,-155.7 -0.47,-80.35 45.49,-142.3 109.04,-164.05zm17.38 970.54l-68.53 -71.29c-1.67,-4.54 -3.35,-7.62 -7.01,-13.01l-17.07 -29.86c-46.41,-78.38 33.29,-162.66 112.16,-96.49 11.08,9.3 7.7,6.96 17.16,9.89 6.43,-8.08 24.07,-20.94 37.92,-26.82 22.3,-9.47 41.59,-3.82 61.65,0.94 26.93,15.82 42.1,40.59 35.57,78.23 -3.06,17.67 -7.37,30.76 -14.2,43.18 -4.77,8.67 -20.55,30.04 -21.37,35.7 -9.12,5.27 -16.5,15.51 -24.99,24.9 -11.09,12.27 -66.29,63.94 -76.58,64.61 -11.73,-2.42 -29.85,-19.87 -34.7,-19.98zm199.2 -1215.43c7.47,8.58 40.47,18.36 59.37,28.68 84.1,45.93 126.84,86.86 180.29,163.43 12.37,17.71 20.66,35.87 30.17,55.83 29.83,62.56 24.75,75.25 35.47,127.01 2.36,11.41 -1.84,4.02 4.27,10.39 -2.35,15.02 0.64,42.36 -0.49,60.22 -1.02,16.15 -5.17,38.95 -7.75,54.59 -13.64,82.74 -61.1,164.86 -118.38,224.97 -13.03,13.67 -10.53,7.21 -15.19,19.81 -5.46,-0.39 -3.25,0.19 -10.51,6.17l-30.6 24.52c-14.97,11.85 -28,20.04 -43.79,29.18 -94.47,54.64 -186.31,72.24 -297.14,63.87 -18.32,-1.38 -50.93,-9.46 -64.63,-7.93 -3.75,-3.12 1.08,-0.05 -5.59,-3.3l-11.48 -3.92c-124.69,-32.72 -242.89,-122.41 -299.23,-240.64 -11.13,-23.36 -18.64,-40.73 -26.39,-67.38l-14.45 -68.95c-2.01,-6.26 -0.4,-3.54 -3.91,-6.95 5.81,-45.28 -8.22,-97.74 21.62,-181.02 85.94,-239.86 297.1,-287.8 305.4,-295.43 12.34,-1.66 26.41,-6.68 37.67,-9.33 35.42,-8.35 87.07,-11.68 123.84,-10.8 71.72,1.73 141.78,27.23 151.45,26.97z"/></symbol>
 </svg>
 
 <!-- ═════════ LOGIN ═════════ -->
@@ -1149,11 +1182,32 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 <!-- ═════════ APP ═════════ -->
 <div id="app" class="app hidden">
   <aside id="side" class="side">
-    <div class="side-top"><div class="brand"><span class="brand-mark"><svg><use href="#pin"/></svg></span><span>GeoMatch<small>Central</small></span></div></div>
+    <!-- Desenhos de fundo bem apagados (coração, curtida, drinque, notas, capelo, café, microfone) -->
+    <svg class="side-doodles" viewBox="0 0 272 960" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <g fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <path transform="translate(30 236) rotate(-14) scale(1.15)" d="M12 20s-7-4.4-9.3-9A5 5 0 0 1 12 5.5 5 5 0 0 1 21.3 11C19 15.6 12 20 12 20z"/>
+        <path transform="translate(206 322) rotate(10) scale(1.1)" d="M7 10v11M3 10h4v11H3zM7 10l4-8a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7"/>
+        <path transform="translate(150 460) rotate(-12) scale(.95)" d="M4 4h16l-8 9zM12 13v7M8 20h8"/>
+        <path transform="translate(26 506) rotate(-6) scale(1.05)" d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>
+        <path transform="translate(212 592) rotate(12) scale(1.05)" d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5"/>
+        <path transform="translate(36 748) rotate(-8) scale(1.05)" d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h2a2 2 0 0 1 0 4h-2M8 2v3M12 2v3"/>
+        <path transform="translate(218 790) rotate(14) scale(1.05)" d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/>
+      </g>
+    </svg>
+    <div class="side-top">
+      <div class="brand brand--side">
+        <svg class="brand-logo" aria-hidden="true"><use href="#logo"/></svg>
+        <span>GeoMatch<small>Central de comando</small></span>
+      </div>
+      <button id="side-search" class="side-search" type="button"></button>
+      <a id="side-online" class="side-online" href="#map" title="Pessoas com o app aberto nos últimos 5 minutos">
+        <i></i><span><b id="side-online-n">—</b> online agora</span><em>ao vivo</em>
+      </a>
+    </div>
     <nav id="nav" class="side-nav" aria-label="Seções"></nav>
     <div class="side-foot">
       <span id="me-avatar" class="avatar">A</span>
-      <div class="who"><b id="me-name">Admin</b><br><small id="me-role">Administrador</small></div>
+      <div class="who"><b id="me-name">Admin</b><small id="me-role">Administrador</small></div>
       <button id="theme-btn" title="Tema claro/escuro" aria-label="Alternar tema"></button>
       <button id="logout-btn" title="Sair" aria-label="Sair"></button>
     </div>
@@ -1683,6 +1737,8 @@ async function go(route) {
 window.addEventListener('hashchange', () => { if (!$('#app').classList.contains('hidden')) go(location.hash.slice(1)); });
 
 /* ───────── Contadores globais (badges) ───────── */
+// "1.284 online agora" da lateral: o mesmo número do card "Online agora" (últimos 5 min)
+function paintOnline(n) { const el = $('#side-online-n'); if (el) el.textContent = n == null ? '—' : fmt(n); }
 async function refreshCounts() {
   const d = await get(`${ADMIN}/stats`); if (!d) return;
   S.cache.stats = d;
@@ -1690,6 +1746,7 @@ async function refreshCounts() {
   S.counts.pending_kyc = d.moderation && d.moderation.pending_kyc;
   S.counts.reported_stories = d.moderation && d.moderation.reported_stories;
   S.counts.pending_payouts = d.wallet && d.wallet.pending_payouts;
+  paintOnline(d.users && d.users.active_now);
   if (S.counts.pending_kyc == null) { const m = await get(`${ADMIN}/moderation`); if (m) S.counts.pending_kyc = (m.pagination && m.pagination.total_count) != null ? m.pagination.total_count : (m.pending || []).length; }
   renderNav();
 }
@@ -1720,7 +1777,7 @@ function paintCmd() { $('#cmd-list').innerHTML = cmdItems.length ? cmdItems.map(
 /* ───────── Sessão ───────── */
 function showApp() {
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
-  $('#me-name').textContent = S.name; $('#me-avatar').textContent = initials(S.name);
+  $('#me-name').textContent = (S.name || 'Admin').split(' ')[0]; $('#me-name').title = S.name; $('#me-avatar').textContent = initials(S.name).charAt(0);
   $('#me-role').textContent = S.demo ? 'Demonstração' : 'Administrador';
   const db = $('#demo-bar'); db.classList.toggle('hidden', !S.demo);
   db.innerHTML = `${ic('info')}<span><b>Modo demonstração.</b> Números e pessoas são exemplos gerados; nenhuma alteração vai para o servidor.</span><button id="demo-exit">Sair da demonstração</button>`;
@@ -1734,7 +1791,8 @@ function boot() {
   $('#theme-btn').innerHTML = ic(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon');
   $('#logout-btn').innerHTML = ic('logout'); $('#menu-btn').innerHTML = ic('menu');
   $('#search-btn').innerHTML = ic('search') + '<span>Buscar ou ir para…</span><kbd>⌘K</kbd>';
-  $('#search-btn').onclick = openCmd; $('#logout-btn').onclick = logout;
+  $('#side-search').innerHTML = ic('search') + '<span>Buscar</span><kbd>⌘K</kbd>';
+  $('#search-btn').onclick = openCmd; $('#side-search').onclick = openCmd; $('#logout-btn').onclick = logout;
   $('#menu-btn').onclick = () => $('#side').classList.toggle('open');
   $('#refresh-btn').onclick = () => { if (S.busy) return; S.tick = REFRESH_SEC; refreshCounts(); go(S.route); };
   $('#theme-btn').onclick = () => { const r = document.documentElement; const nx = r.dataset.theme === 'dark' ? 'light' : 'dark'; r.dataset.theme = nx; store.set('gm_admin_theme', nx); $('#theme-btn').innerHTML = ic(nx === 'dark' ? 'sun' : 'moon'); go(S.route); };

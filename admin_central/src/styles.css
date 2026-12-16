@@ -83,26 +83,50 @@ textarea.input{height:auto;min-height:90px;padding:12px 14px;resize:vertical;lin
 .btn.sm.icon{width:32px}
 
 /* ───────── SHELL ───────── */
-.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
-.side{background:var(--side);color:var(--side-ink);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;z-index:30}
-.side-top{padding:18px 18px 12px}
-.side-nav{flex:1;overflow-y:auto;padding:6px 10px 16px;scrollbar-width:thin;scrollbar-color:#3a3029 transparent}
-.nav-group{margin-top:14px}
-.nav-group>span{display:block;font-size:11px;font-weight:600;color:var(--side-muted);padding:0 10px 6px;opacity:.8}
-.nav-item{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:10px;border:0;background:transparent;color:#CFC6BA;font-size:13.5px;font-weight:500;text-align:left;cursor:pointer;text-decoration:none}
-.nav-item:hover{background:var(--side-2);color:#fff}
-.nav-item.on{background:linear-gradient(90deg,rgba(201,160,82,.2),rgba(201,160,82,.06));color:#fff}
+.app{display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh}
+/* Lateral escura em tons de café, com desenhos de fundo bem apagados (shell.html .side-doodles) */
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;z-index:30;overflow:hidden;color:var(--side-ink);
+  background:radial-gradient(120% 55% at 0% 0%,#3A2C20 0%,rgba(58,44,32,0) 70%),linear-gradient(180deg,#1F1813 0%,#14100D 55%,#0F0C0A 100%)}
+.side>*{position:relative;z-index:1}
+.side>.side-doodles{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;stroke:#C9A052;opacity:.09}
+.side-top{padding:22px 16px 4px}
+.brand--side{gap:12px;font-size:22px;font-weight:700;letter-spacing:-.01em;color:#F5EFE6;margin:0 0 20px 4px}
+.brand--side small{font-size:13px;font-weight:500;letter-spacing:0;margin-top:1px;color:var(--side-muted)}
+.brand-logo{width:34px;height:44px;flex:none;fill:url(#logo-gold);filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
+.side-search{display:flex;align-items:center;gap:9px;width:100%;height:36px;padding:0 8px 0 12px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.035);color:var(--side-muted);font:500 14px var(--f-body);cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.side-search:hover{border-color:rgba(201,160,82,.35);background:rgba(255,255,255,.06)}
+.side-search svg.i{width:16px;height:16px}
+.side-search span{flex:1}
+.side-search kbd{font:600 11px var(--f-body);color:var(--side-ink);border:1px solid rgba(255,255,255,.14);border-radius:7px;padding:2px 6px;background:rgba(255,255,255,.05)}
+.side-online{display:flex;align-items:center;gap:9px;margin-top:12px;height:36px;padding:0 12px;border:1px solid rgba(74,222,128,.28);border-radius:12px;background:linear-gradient(90deg,rgba(35,135,90,.22),rgba(35,135,90,.06));color:#F5EFE6;font-size:13.5px;text-decoration:none;white-space:nowrap}
+.side-online:hover{border-color:rgba(74,222,128,.5)}
+.side-online i{width:9px;height:9px;border-radius:50%;flex:none;background:#3DD47A;box-shadow:0 0 0 3px rgba(61,212,122,.18);animation:ping 1.8s infinite}
+.side-online span{flex:1;overflow:hidden;text-overflow:ellipsis}
+.side-online b{font-weight:700}
+.side-online em{font-style:normal;font-size:12.5px;color:#6FD99A}
+.side-nav{flex:1;overflow-y:auto;padding:4px 14px 16px;scrollbar-width:none}
+.side-nav:hover{scrollbar-width:thin;scrollbar-color:#3a3029 transparent}
+.nav-group{margin-top:18px}
+.nav-group>span{display:block;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--side-muted);padding:0 10px 8px;opacity:.75}
+.nav-item{position:relative;display:flex;align-items:center;gap:13px;width:100%;min-height:40px;padding:8px 10px;margin:1px 0;border:1px solid transparent;border-radius:12px;background:transparent;color:#E4DCD0;font-size:14.5px;font-weight:500;text-align:left;cursor:pointer;text-decoration:none;transition:background .15s,color .15s}
+.nav-item svg.i{width:19px;height:19px;color:#A89C8E;stroke-width:1.7}
+.nav-item:hover{background:rgba(255,255,255,.045);color:#fff}
+.nav-item.on{background:linear-gradient(90deg,rgba(201,160,82,.24),rgba(201,160,82,.07));border-color:rgba(201,160,82,.28);color:#fff;font-weight:600}
+.nav-item.on::before{content:"";position:absolute;left:-14px;top:50%;width:3px;height:20px;margin-top:-10px;border-radius:0 3px 3px 0;background:#D6B26A;box-shadow:0 0 10px rgba(214,178,106,.6)}
+.nav-item.on svg.i{color:#E0BD77}
 .nav-item .i.ext{width:13px;height:13px;margin-left:auto;opacity:.45}
-.nav-item.on svg{color:var(--gold)}
-.nav-item .badge{margin-left:auto}
-.nav-item .new{margin-left:auto;font-size:10px;font-weight:700;color:#1A1512;background:var(--gold);padding:1px 6px;border-radius:99px}
-.side-foot{padding:12px;border-top:1px solid #2A221C;display:flex;align-items:center;gap:10px}
+.nav-item .badge{margin-left:auto;min-width:20px;height:20px;font-size:11.5px;box-shadow:0 0 0 3px rgba(184,41,31,.18)}
+.nav-item .badge:not(.gold){background:#C8352A}
+.nav-item .new{margin-left:auto;font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;line-height:1;color:#EAD6AE;background:rgba(201,160,82,.14);border:1px solid rgba(201,160,82,.42);padding:4px 7px;border-radius:99px}
+.side-foot{margin:8px 14px 14px;padding:10px 8px 10px 10px;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:rgba(255,255,255,.04);display:flex;align-items:center;gap:11px}
 .avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--gold);color:#1A1512;flex:none;overflow:hidden}
 .avatar img{width:100%;height:100%;object-fit:cover}
-.side-foot .who{flex:1;font-size:12.5px;line-height:1.3}
-.side-foot .who small{color:var(--side-muted)}
-.side-foot button{background:transparent;border:0;color:var(--side-muted);cursor:pointer;padding:6px;border-radius:8px}
-.side-foot button:hover{color:#fff;background:var(--side-2)}
+.side-foot .avatar{width:38px;height:38px;font:700 16px var(--f-head);background:linear-gradient(145deg,#EBCB8B,#C9A052 60%,#A07A3A);box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.side-foot .who{flex:1;display:flex;flex-direction:column;line-height:1.25;overflow:hidden}
+.side-foot .who b{font-size:14.5px;color:#F5EFE6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-foot .who small{font-size:12.5px;font-weight:600;color:#D6B26A}
+.side-foot button{display:grid;place-items:center;background:transparent;border:0;color:var(--side-muted);cursor:pointer;padding:7px;border-radius:9px}
+.side-foot button:hover{color:#fff;background:rgba(255,255,255,.06)}
 
 .main{display:flex;flex-direction:column;min-height:100vh}
 .topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:12px 28px;display:flex;align-items:center;gap:14px}
@@ -110,6 +134,8 @@ textarea.input{height:auto;min-height:90px;padding:12px 14px;resize:vertical;lin
 .topbar .crumb{font-size:12px;color:var(--muted)}
 .topbar .grow{flex:1}
 .search-trigger{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--muted);cursor:pointer;min-width:240px;font-size:13px}
+/* No computador a busca fica na lateral (#side-search); no celular volta para o topo */
+@media (min-width:901px){.topbar .search-trigger{display:none}}
 .search-trigger kbd{margin-left:auto;font:600 11px var(--f-body);border:1px solid var(--line);border-radius:6px;padding:1px 6px;background:var(--surface-2)}
 .live{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);white-space:nowrap}
 .live i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 color-mix(in srgb,var(--green) 60%,transparent);animation:ping 1.8s infinite}
@@ -388,7 +414,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 }
 @media (max-width:900px){
   .app{grid-template-columns:minmax(0,1fr)}
-  .side{position:fixed;left:0;top:0;bottom:0;width:260px;transform:translateX(-100%);transition:transform .25s}
+  .side{position:fixed;left:0;top:0;bottom:0;width:min(272px,86vw);transform:translateX(-100%);transition:transform .25s}
   .side.open{transform:none;box-shadow:20px 0 60px rgba(0,0,0,.35)}
   .menu-btn{display:inline-flex}
   .topbar{padding:10px 16px}

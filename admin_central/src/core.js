@@ -203,6 +203,8 @@ async function go(route) {
 window.addEventListener('hashchange', () => { if (!$('#app').classList.contains('hidden')) go(location.hash.slice(1)); });
 
 /* ───────── Contadores globais (badges) ───────── */
+// "1.284 online agora" da lateral: o mesmo número do card "Online agora" (últimos 5 min)
+function paintOnline(n) { const el = $('#side-online-n'); if (el) el.textContent = n == null ? '—' : fmt(n); }
 async function refreshCounts() {
   const d = await get(`${ADMIN}/stats`); if (!d) return;
   S.cache.stats = d;
@@ -210,6 +212,7 @@ async function refreshCounts() {
   S.counts.pending_kyc = d.moderation && d.moderation.pending_kyc;
   S.counts.reported_stories = d.moderation && d.moderation.reported_stories;
   S.counts.pending_payouts = d.wallet && d.wallet.pending_payouts;
+  paintOnline(d.users && d.users.active_now);
   if (S.counts.pending_kyc == null) { const m = await get(`${ADMIN}/moderation`); if (m) S.counts.pending_kyc = (m.pagination && m.pagination.total_count) != null ? m.pagination.total_count : (m.pending || []).length; }
   renderNav();
 }
@@ -240,7 +243,7 @@ function paintCmd() { $('#cmd-list').innerHTML = cmdItems.length ? cmdItems.map(
 /* ───────── Sessão ───────── */
 function showApp() {
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
-  $('#me-name').textContent = S.name; $('#me-avatar').textContent = initials(S.name);
+  $('#me-name').textContent = (S.name || 'Admin').split(' ')[0]; $('#me-name').title = S.name; $('#me-avatar').textContent = initials(S.name).charAt(0);
   $('#me-role').textContent = S.demo ? 'Demonstração' : 'Administrador';
   const db = $('#demo-bar'); db.classList.toggle('hidden', !S.demo);
   db.innerHTML = `${ic('info')}<span><b>Modo demonstração.</b> Números e pessoas são exemplos gerados; nenhuma alteração vai para o servidor.</span><button id="demo-exit">Sair da demonstração</button>`;
@@ -254,7 +257,8 @@ function boot() {
   $('#theme-btn').innerHTML = ic(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon');
   $('#logout-btn').innerHTML = ic('logout'); $('#menu-btn').innerHTML = ic('menu');
   $('#search-btn').innerHTML = ic('search') + '<span>Buscar ou ir para…</span><kbd>⌘K</kbd>';
-  $('#search-btn').onclick = openCmd; $('#logout-btn').onclick = logout;
+  $('#side-search').innerHTML = ic('search') + '<span>Buscar</span><kbd>⌘K</kbd>';
+  $('#search-btn').onclick = openCmd; $('#side-search').onclick = openCmd; $('#logout-btn').onclick = logout;
   $('#menu-btn').onclick = () => $('#side').classList.toggle('open');
   $('#refresh-btn').onclick = () => { if (S.busy) return; S.tick = REFRESH_SEC; refreshCounts(); go(S.route); };
   $('#theme-btn').onclick = () => { const r = document.documentElement; const nx = r.dataset.theme === 'dark' ? 'light' : 'dark'; r.dataset.theme = nx; store.set('gm_admin_theme', nx); $('#theme-btn').innerHTML = ic(nx === 'dark' ? 'sun' : 'moon'); go(S.route); };
