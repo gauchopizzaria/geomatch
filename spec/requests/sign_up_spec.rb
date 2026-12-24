@@ -32,8 +32,8 @@ RSpec.describe "Criar conta", type: :request do
     expect(page.at_css("input.su-submit")["value"]).to eq("Criar conta")
     expect(page.at_css(".su-privacy").text.squish).to eq("Sua localização exata nunca é mostrada")
     expect(page.at_css(".su-login").text.squish).to eq("Já tem conta? Entrar")
-    expect(page.at_css(".au-footer h2").text).to eq("Sobre")
-    expect(page.at_css(".site-footer")).to be_nil
+    expect(page.at_css(".gm-footer-age").text.squish).to eq("18+ · Proibido para menores de 18 anos") # rodapé único
+    expect(page.css(".gm-footer").size).to eq(1)
   end
 
   it "cria a conta com o celular +55 e segue para o onboarding" do

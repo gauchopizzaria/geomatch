@@ -5,6 +5,8 @@ class Users::RegistrationsController < Devise::RegistrationsController
   # e esconder os campos de senha (usuário pode defini-los depois via "Esqueci senha").
   before_action :set_google_session_flag
   before_action :normalize_phone, only: :create
+  before_action -> { page_seo("Criar conta no GeoMatch", "Crie sua conta grátis no GeoMatch e veja quem está a até 300 metros de você. Proibido para menores de 18 anos.") },
+                only: :new
 
   # POST /users — após cadastro bem-sucedido, limpa os dados do Google da sessão.
   def create

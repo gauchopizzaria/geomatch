@@ -135,3 +135,6 @@
 
   <%= link_to "Entendi", done_path, class: "lg-done" %>
 </div>
+
+<%# Página pública: visitante sem login vê o rodapé único (a página é "bare", sem o do layout) %>
+<%= render "shared/public_footer" unless user_signed_in? || turbo_native_app? %>

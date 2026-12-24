@@ -8,7 +8,7 @@
     [ "Como excluir minha conta?",
       "Vá em <strong>Perfil › Configurações › Encerrar conta</strong>. Se precisar de ajuda, mande um e-mail com o assunto “Excluir conta”." ],
     [ "Como cancelar minha assinatura?",
-      "Os planos pagos não renovam sozinhos: valem até a data mostrada em <strong>Planos</strong> e depois voltam para o Free, sem nova cobrança. Para pedir reembolso, mande um e-mail." ],
+      "Depende de como você pagou. No cartão, a assinatura renova todo mês até você cancelar em <strong>Meu Perfil › Cancelar assinatura</strong>. O plano continua até o fim do período já pago. No Pix ou débito, você paga só 1 mês e o plano não renova. Para pedir reembolso, escreva para <a href=\"mailto:#{support_email}\">#{support_email}</a>." ],
     [ "Como denunciar alguém?",
       "Abra o perfil da pessoa e toque em <strong>Denunciar</strong>, no fim da página, ou use <strong>Central de Segurança › Denunciar</strong>. Nossa equipe analisa as denúncias em até 24 horas." ],
     [ "Não recebo notificações",
@@ -78,7 +78,7 @@
           <span><%= question %></span>
           <svg class="hs-faq-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </summary>
-        <p><%= sanitize answer, tags: %w[strong] %></p>
+        <p><%= sanitize answer, tags: %w[strong a], attributes: %w[href] %></p>
       </details>
     <% end %>
   </div>

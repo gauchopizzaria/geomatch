@@ -22,7 +22,7 @@ RSpec.describe "Esqueceu a senha", type: :request do
     expect(page.at_css("input.su-submit")["value"]).to eq("Enviar link")
     expect(page.at_css(".fp-note").text).to eq("Não chegou em alguns minutos? Confira a caixa de spam.")
     expect(page.at_css(".su-login").text.squish).to eq("Lembrou a senha? Entrar")
-    expect(page.at_css(".au-footer")).to be_present
+    expect(page.at_css(".gm-footer")).to be_present
   end
 
   it "Enviar link manda o e-mail de redefinição e mostra \"Link enviado!\"" do

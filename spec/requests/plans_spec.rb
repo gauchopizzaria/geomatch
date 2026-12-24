@@ -54,9 +54,11 @@ RSpec.describe "Planos (/plans)", type: :request do
       page = Nokogiri::HTML(response.body)
 
       plus_perks = card(page, "plus").css(".pl-perks li")
-      expect(plus_perks.size).to eq(8)
+      # "Mensagens ilimitadas" fica fora do Plus até a decisão de negócio (PERKS_PENDING_DECISION)
+      expect(plus_perks.size).to eq(7)
+      expect(plus_perks.map { |li| li.text.squish }).not_to include("Mensagens ilimitadas")
       expect(plus_perks.select { |li| li["class"] == "is-yes" }.map { |li| li.text.squish })
-        .to eq([ "Interação ilimitada no mapa", "Ver quem curtiu você", "Ver quem você curtiu", "Mensagens ilimitadas" ])
+        .to eq([ "Interação ilimitada no mapa", "Ver quem curtiu você", "Ver quem você curtiu" ])
       expect(card(page, "gold").css(".pl-perks li.is-no")).to be_empty
       expect(page.css(".pl-soon")).to be_empty
       expect(plus_perks.find { |li| li.text.squish == "Esconder minha idade" }["class"]).to eq("is-no")

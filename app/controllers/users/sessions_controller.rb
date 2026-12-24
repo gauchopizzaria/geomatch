@@ -1,5 +1,7 @@
 class Users::SessionsController < Devise::SessionsController
   skip_before_action :verify_authenticity_token, only: :destroy
+  before_action -> { page_seo("Entrar no GeoMatch", "Entre na sua conta do GeoMatch e veja quem está perto de você agora.") },
+                only: :new
 
   # Sair. O JS (logout_sheet_controller.js) para o rastreio nativo antes e manda:
   #   platform — "ios" | "android" | "web": de qual aparelho a pessoa está saindo

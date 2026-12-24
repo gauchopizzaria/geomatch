@@ -13,6 +13,20 @@ module PlansHelper
     [ "Voltar perfil não curtido",   "rewind_profile" ]
   ].freeze
 
+  # Card do Plus na página inicial (item 3 dos ajustes do site): rótulo => chave em
+  # plans.features. Só aparecem as que o plano tem no banco. "Mensagens ilimitadas" fica
+  # de fora de propósito: User#can_send_message? libera o Plus, mas o anúncio depende de
+  # decisão de negócio — até lá, o site não promete mensagens ilimitadas no Plus.
+  LANDING_PLUS_PERKS = [
+    [ "Interação ilimitada no mapa", "likes_right_unlimited" ],
+    [ "Veja quem curtiu você",       "see_who_liked_me" ],
+    [ "Veja quem você curtiu",       "see_who_i_liked" ]
+  ].freeze
+
+  def landing_plus_perks(plan)
+    LANDING_PLUS_PERKS.select { |_label, key| plan_page_perk?(plan, key) }.map(&:first)
+  end
+
   # Frase de cada card; plano novo sem frase aqui usa plans.description
   PLAN_TAGLINES = {
     "gold" => "Tudo liberado. Veja sem ser visto e fale com quem quiser.",
@@ -42,6 +56,15 @@ module PlansHelper
     return "R$ 0" if cents.zero?
 
     number_to_currency(cents / 100.0, unit: "R$ ", separator: ",", delimiter: ".", format: "%u%n")
+  end
+
+  # Mensagens no Plus: User#can_send_message? libera sem limite, mas o card dizia "não
+  # incluído". Até a decisão de negócio, o card do Plus não fala de mensagens.
+  PERKS_PENDING_DECISION = { "plus" => %w[unlimited_messages] }.freeze
+
+  def plans_page_perks_for(plan)
+    pending = PERKS_PENDING_DECISION.fetch(plan.code, [])
+    PLANS_PAGE_PERKS.reject { |_label, key| pending.include?(key) }
   end
 
   def plan_page_perk?(plan, key)

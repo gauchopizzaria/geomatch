@@ -45,6 +45,7 @@
 @use "block_confirm_modal";
 @use "crop_screen";
 @use "mimo";
+@use "public_footer";
 
 // Leaflet CSS é carregado via CDN no layout (application.html.erb).
 // @import de .css em DartSass gera browser-level @import — propshaft não serve node_modules.

@@ -5,5 +5,6 @@ class PublicController < ApplicationController
 
   def privacy
     # Renderiza a política de privacidade
+    page_seo(PagesController::PRIVACY_TITLE, PagesController::PRIVACY_DESCRIPTION)
   end
 end

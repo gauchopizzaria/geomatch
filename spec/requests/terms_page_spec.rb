@@ -66,9 +66,9 @@ RSpec.describe "Termos de Uso (/termos)", type: :request do
     page = page_html
 
     expect(page.at_css(".site-header")).to be_present
-    footer_link = page.css(".site-footer a").find { |a| a.text == "Termos de Uso" }
+    footer_link = page.css(".gm-footer a").find { |a| a.text == "Termos de Uso" }
     expect(footer_link["href"]).to eq("/termos")
-    expect(page.css(".site-footer a").map(&:text)).to include("Política de Privacidade")
+    expect(page.css(".gm-footer a").map(&:text)).to include("Política de Privacidade")
   end
 
   it "logado (inclusive sem terminar o cadastro): abre sem navegação, como a política" do

@@ -5,8 +5,6 @@
 User-agent: *
 Allow: /
 Allow: /plans
-Allow: /safety_center
-Allow: /discover_3d
 Allow: /termos
 Allow: /politica-de-privacidade
 Allow: /suporte
@@ -32,6 +30,5 @@ Crawl-delay: 1
 User-agent: ChatGPT-User
 Crawl-delay: 1
 
-# Sitemaps (dinâmica com posts + estática)
+# Sitemap (dinâmico: SitemapsController — só páginas públicas)
 Sitemap: https://geomatchbr.com/sitemap.xml
-Sitemap: https://geomatchbr.com/public/sitemap.xml

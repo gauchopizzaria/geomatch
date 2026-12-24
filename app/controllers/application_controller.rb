@@ -14,6 +14,16 @@ class ApplicationController < ActionController::Base
 
   protected
 
+  # Título e descrição próprios de uma página pública (item 13 dos ajustes do site).
+  # Atualiza também og:/twitter: — a imagem de compartilhamento continua a padrão.
+  def page_seo(title, description)
+    return unless @seo_tags
+
+    @seo_tags.merge!(title: title, description: description,
+                     og_title: title, og_description: description,
+                     tw_title: title, tw_description: description)
+  end
+
   def configure_permitted_parameters
     # Adicionei :terms_of_use e :data_policy na lista de atributos permitidos
     attributes = [

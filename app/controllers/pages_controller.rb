@@ -6,7 +6,15 @@ class PagesController < ApplicationController
   def landing
     redirect_to discover_3d_path if user_signed_in?
     @hide_layout_footer = true
+    @skip_map_libraries = true # a página inicial não tem mapa: sem Mapbox/Turf (layout)
+    # Preços e recursos dos cards Plus e Gold vêm do banco (mesmos números de /plans)
+    plans = Plan.active.where(code: %w[plus gold]).index_by(&:code)
+    @plus_plan = plans["plus"]
+    @gold_plan = plans["gold"]
   end
+
+  PRIVACY_TITLE       = "Política de Privacidade — GeoMatch".freeze
+  PRIVACY_DESCRIPTION = "Como o GeoMatch trata seus dados pessoais: o que coletamos, para quê, com quem compartilhamos e como exercer seus direitos pela LGPD.".freeze
 
   # Termos de Uso (/termos) — URL pública do Google Play Console: abre sem login
   TERMS_URL = "https://geomatchbr.com/termos".freeze
@@ -26,9 +34,12 @@ class PagesController < ApplicationController
   end
 
   def privacy
+    page_seo(PRIVACY_TITLE, PRIVACY_DESCRIPTION)
   end
 
   def suporte
+    page_seo("Ajuda e suporte — GeoMatch",
+             "Perguntas frequentes e contato do suporte do GeoMatch: conta, assinatura, denúncias e notificações.")
   end
 
   # Guia de instalação do app iOS via TestFlight (beta)

@@ -5,9 +5,10 @@
    Imagens:       app/assets/images/geomatch/ (app-mapa.png, app-perfil.png, app-chat.png)
 %>
 
-<!-- Breadcrumb Schema para navegação estruturada -->
+<!-- Breadcrumb Schema para navegação estruturada (raw: o to_json já escapa <, > e &;
+     sem raw o JSON saía com &quot; e ficava ilegível para o Google) -->
 <script type="application/ld+json">
-<%= {
+<%= raw({
   "@context": "https://schema.org/",
   "@type": "BreadcrumbList",
   "itemListElement": [
@@ -22,15 +23,9 @@
       "position": 2,
       "name": "Planos",
       "item": "https://geomatchbr.com/plans"
-    },
-    {
-      "@type": "ListItem",
-      "position": 3,
-      "name": "Central de Segurança",
-      "item": "https://geomatchbr.com/safety_center"
     }
   ]
-}.to_json %>
+}.to_json) %>
 </script>
 
 <% content_for :head do %>
@@ -41,7 +36,7 @@
 <!-- ============ TOPBAR ============ -->
 <header class="topbar">
   <div class="wrap">
-    <a class="wordmark" href="#">
+    <a class="wordmark" href="/">
       <%= image_tag "logo-geomatch.svg", alt: "GeoMatch", class: "wordmark-logo" %>
       <span><span class="wm-geo">Geo</span><span class="wm-match">Match</span></span>
     </a>
@@ -344,6 +339,27 @@
         <p>Oculte sua idade no perfil com um toque. Conecte-se por quem você é — não por quando nasceu.</p>
       </div>
     </div>
+    <%# Plus ao lado do Gold (item 3): preço, frase e recursos lidos do banco (plans).
+        Mensagens não entram no Plus até a decisão de negócio (ver LANDING_PLUS_PERKS). %>
+    <div class="plan-duo<%= ' plan-duo--single' unless @plus_plan %>">
+    <% if @plus_plan %>
+      <div class="gold-panel plus-panel rv" id="plano-plus-landing">
+        <p class="plus-panel-name">GeoMatch <strong><%= @plus_plan.name %></strong></p>
+        <% if (tagline = plan_tagline(@plus_plan)).present? %>
+          <p class="plus-panel-tagline"><%= tagline %></p>
+        <% end %>
+        <ul>
+          <% landing_plus_perks(@plus_plan).each do |label| %>
+            <li><%= label %></li>
+          <% end %>
+        </ul>
+        <div class="gold-price">
+          <p class="price-value"><%= plan_price_label(@plus_plan) %><span style="font-size: 22px;">/mês</span></p>
+          <p class="price-period">Cancele quando quiser</p>
+          <%= link_to "Assinar #{@plus_plan.name}", plans_path(anchor: "plano-#{@plus_plan.code}"), class: "btn btn--dark" %>
+        </div>
+      </div>
+    <% end %>
     <div class="gold-panel rv">
       <ul>
         <li>Interação no mapa ilimitada</li>
@@ -357,11 +373,14 @@
         <li>Badge Gold exclusivo no perfil</li>
       </ul>
       <div class="gold-price">
-        <p class="price-label">A partir de</p>
-        <p class="price-value">R$ 47,90<span style="font-size: 22px;">/mês</span></p>
+        <%# Preço do banco (plans.price_cents do Gold) — o mesmo da página de Planos %>
+        <% if @gold_plan %>
+          <p class="price-value"><%= plan_price_label(@gold_plan) %><span style="font-size: 22px;">/mês</span></p>
+        <% end %>
         <p class="price-period">Cancele quando quiser</p>
-        <%= link_to "Seja Gold — Assine agora", plans_path, class: "btn btn--gold" %>
+        <%= link_to "Seja Gold — Assine agora", plans_path(anchor: "plano-gold"), class: "btn btn--gold" %>
       </div>
+    </div>
     </div>
   </div>
 </section>
@@ -468,7 +487,7 @@
       <p>Não importa quem você é, onde você está ou com quem você quer se conectar. O GeoMatch é pra você.</p>
     </div>
 
-    <p class="final-incl rv">O GeoMatch é um espaço seguro e acolhedor para todos — pessoas hetero, LGBTQIA+, de qualquer região do Brasil, de qualquer idade e qualquer perfil social. Do interior ao litoral, do rolê no parque à festa de gala: onde tem pessoas, tem GeoMatch.</p>
+    <p class="final-incl rv">O GeoMatch é um espaço seguro e acolhedor para todos — pessoas hetero, LGBTQIA+, de qualquer região do Brasil e qualquer perfil social, para maiores de 18 anos (18+). Do interior ao litoral, do rolê no parque à festa de gala: onde tem pessoas, tem GeoMatch.</p>
 
     <div class="final-card rv">
       <h3>Baixe agora e comece a <span class="hl">se conectar.</span></h3>
@@ -482,22 +501,7 @@
 </section>
 
 <!-- ============ FOOTER ============ -->
-<footer class="footer">
-  <div class="wrap">
-    <a class="wordmark" href="#">
-      <%= image_tag "logo-geomatch.svg", alt: "GeoMatch", class: "wordmark-logo" %>
-      <span><span class="wm-geo">Geo</span><span class="wm-match">Match</span></span>
-    </a>
-    <p class="footer-tag">Conexões reais, agora. • 🇧🇷 Feito no Brasil</p>
-    <div class="footer-contact"><span>suporte@geomatchbr.com</span><span>geomatchbr.com</span><a href="https://www.instagram.com/geomatchbr/" target="_blank" rel="noopener noreferrer">@geomatchbr</a></div>
-    <div class="footer-links">
-      <%= link_to "Termos de Uso", terms_path %>
-      <%= link_to "Política de Privacidade", privacy_policy_path %>
-      <%= link_to "Central de Ajuda", suporte_path %>
-    </div>
-    <p class="footer-fine">© 2026 GeoMatch. Todos os direitos reservados.</p>
-  </div>
-</footer>
+<%= render "shared/public_footer" %>
 
 <!-- ============ CTA FIXO MOBILE ============ -->
 <div class="mobile-cta" id="mobile-cta" aria-hidden="true">

@@ -50,10 +50,15 @@ Rails.application.routes.draw do
   get "/profiles", to: redirect("/", status: 301) # lista pública removida (LGPD): expunha nomes completos
   get "notifications/index"
 
-  # Blog
-  get "/blog", to: "blog_posts#index", as: "blog"
-  get "/blog/categoria/:category", to: "blog_posts#index", as: "blog_category"
-  get "/blog/:slug", to: "blog_posts#show", as: "blog_post"
+  # Blog — fora do ar enquanto está vazio (item 11 dos ajustes do site): tudo em /blog vai
+  # para a página inicial com 302 (temporário). O código (BlogPostsController, views e o
+  # admin) fica para o futuro: para voltar, troque os redirects pelas rotas comentadas.
+  #   get "/blog", to: "blog_posts#index", as: "blog"
+  #   get "/blog/categoria/:category", to: "blog_posts#index", as: "blog_category"
+  #   get "/blog/:slug", to: "blog_posts#show", as: "blog_post"
+  get "/blog", to: redirect("/", status: 302), as: "blog"
+  get "/blog/categoria/:category", to: redirect("/", status: 302), as: "blog_category"
+  get "/blog/*rest", to: redirect("/", status: 302), as: "blog_post", format: false
 
   # Stories
   resources :stories, only: [:index, :create]

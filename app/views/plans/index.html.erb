@@ -65,7 +65,7 @@
 
           <% unless theme == "free" %>
             <ul class="pl-perks">
-              <% PlansHelper::PLANS_PAGE_PERKS.each do |label, key| %>
+              <% plans_page_perks_for(plan).each do |label, key| %>
                 <% included = plan_page_perk?(plan, key) %>
                 <li class="<%= included ? 'is-yes' : 'is-no' %>">
                   <% if included %>

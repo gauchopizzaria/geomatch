@@ -55,14 +55,19 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
+    <%# Bibliotecas de mapa: fora da página inicial (@skip_map_libraries em PagesController#landing).
+        data-turbo-track="reload": saindo da página inicial para uma tela com mapa, o Turbo
+        recarrega a página inteira e as bibliotecas entram. %>
+    <% unless @skip_map_libraries %>
     <!-- Leaflet CSS (propshaft não serve node_modules; CDN garante o caminho correto) -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" data-turbo-track="reload">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" data-turbo-track="reload">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" data-turbo-track="reload">
 
     <!-- Mapbox GL (carregado no HEAD para que modules ES6 possam acessar globalmente) -->
-    <link href="https://api.mapbox.com/mapbox-gl-js/v3.0.1/mapbox-gl.css" rel="stylesheet">
-    <script src="https://api.mapbox.com/mapbox-gl-js/v3.0.1/mapbox-gl.js"></script>
+    <link href="https://api.mapbox.com/mapbox-gl-js/v3.0.1/mapbox-gl.css" rel="stylesheet" data-turbo-track="reload">
+    <script src="https://api.mapbox.com/mapbox-gl-js/v3.0.1/mapbox-gl.js" data-turbo-track="reload"></script>
+    <% end %>
     <%# turf é carregado UMA vez (v7, mais abaixo). A carga dupla v6+v7 causava
         corrida entre CDNs — se uma falhasse, turf.circle quebrava o radar. %>
 
@@ -75,7 +80,9 @@
 
   <meta name="vapid-public-key" content="<%= ENV["VAPID_PUBLIC_KEY"] %>">
 
-  <script src="https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js"></script>
+  <% unless @skip_map_libraries %>
+  <script src="https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js" data-turbo-track="reload"></script>
+  <% end %>
 
   <% if request.user_agent.to_s.match?(/Turbo Native/) %>
   <style>[data-hide-in-app] { display: none !important; }</style>
@@ -137,69 +144,10 @@
     <% end %>
 
     <% if content_for?(:auth_chrome) && !user_signed_in? && !turbo_native_app? %>
-      <%= render "shared/auth_footer" unless content_for?(:auth_fullscreen) %>
+      <%= render "shared/public_footer" unless content_for?(:auth_fullscreen) %>
     <% elsif !(user_signed_in? || turbo_native_app? || @hide_layout_footer || content_for?(:bare_page)) %>
-      <!-- O Footer só é renderizado para usuários não autenticados -->
-       <footer class="site-footer">
-      <div class="container footer-inner">
-        <div class="footer-top">
-          <p>O GeoMatch faz parte da GeoMatch Inc.</p>
-        </div>
-
-        <div class="footer-links">
-          <div class="footer-column">
-            <h4>Sobre</h4>
-            <ul>
-              <li><%= link_to "Vagas", "#" %></li>
-              <li><%= link_to "Acessibilidade", "#" %></li>
-              <li><%= link_to "Informações Gerais", "#" %></li>
-              <li><%= link_to "Blog do GeoMatch", "#" %></li>
-            </ul>
-          </div>
-
-          <div class="footer-column">
-            <h4>Ajuda</h4>
-            <ul>
-              <li><%= link_to "Central de Suporte", "/suporte" %></li>
-              <li><%= link_to "Centro de Segurança", "#" %></li>
-              <li><%= link_to "Relatório de Confiança", "#" %></li>
-              <li><%= link_to "Contato", "#" %></li>
-            </ul>
-          </div>
-
-          <div class="footer-column">
-            <h4>Legal</h4>
-            <ul>
-              <li><%= link_to "Termos de Uso", terms_path %></li>
-              <li><%= link_to "Política de Privacidade", privacy_policy_path %></li>
-              <li><%= link_to "Regras de Participação", "#" %></li>
-              <li><%= link_to "Política de Cookies", "#" %></li>
-            </ul>
-          </div>
-
-          <div class="footer-column">
-            <h4>Conecte-se</h4>
-            <ul class="social-links">
-              <li><%= link_to image_tag("facebook.png", alt: "Facebook GeoMatch"), "#" %></li>
-              <li><%= link_to image_tag("linkedin.png", alt: "LinkedIn GeoMatch"), "#" %></li>
-              <li><%= link_to image_tag("instagram.png", alt: "Instagram GeoMatch"), "#" %></li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="footer-bottom">
-          <div class="app-links">
-            <p>Baixe o app:</p>
-            <%= link_to image_tag("appstore.png", alt: "Baixe no App Store"), "#" %>
-            <%= link_to image_tag("googleplay.png", alt: "Baixe no Google Play"), "https://play.google.com/store/apps/details?id=com.geomatch.app", target: "_blank", rel: "noopener" %>
-          </div>
-
-          <p class="copyright">
-            © <%= Time.current.year %> GeoMatch. Todos os direitos reservados.
-          </p>
-        </div>
-      </div>
-    </footer>
+      <%# Visitante sem login: rodapé único das páginas públicas %>
+      <%= render "shared/public_footer" %>
     <% end %>
 
     <!-- JS principal -->
