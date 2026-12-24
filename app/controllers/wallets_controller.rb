@@ -50,7 +50,8 @@ class WalletsController < ApplicationController
       pix_key: params[:pix_key],
       pix_key_type: params[:pix_key_type],
       holder_name: params[:holder_name],
-      holder_cpf: params[:holder_cpf]
+      holder_cpf: params[:holder_cpf],
+      closing_account: params[:closing_account].to_s == "1"
     )
 
     render json: {
@@ -286,7 +287,8 @@ class WalletsController < ApplicationController
       type: "mimo_sent",
       id: mt.id,
       amount_cents: -mt.price_cents,
-      description: "Mimo para #{mt.receiver&.display_name}: #{mt.display_label}",
+      # Sem receiver: convite por SMS ou quem recebeu encerrou a conta (dependent: :nullify)
+      description: "Mimo para #{mt.receiver&.display_name || (mt.receiver_phone.present? ? 'convite por SMS' : 'conta encerrada')}: #{mt.display_label}",
       status: mt.status,
       settled: true,
       created_at: mt.created_at

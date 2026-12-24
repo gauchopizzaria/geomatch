@@ -201,12 +201,27 @@
               <span><%= label %></span>
             </label>
           <% end %>
+          <label class="pe-chip">
+            <%= f.radio_button :interested_in, User::INTERESTED_IN_NOT_INFORMED, class: "pe-chip-input",
+                               checked: @user.interested_in.blank? %>
+            <span>Prefiro não informar</span>
+          </label>
         </div>
-        <% if @user.interested_in.blank? %>
-          <p class="pe-warning">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5h.01"/></svg>
-            Escolha uma opção para aparecer para as pessoas certas.
-          </p>
+        <%# LGPD: pode revelar orientação sexual (User#assign_interested_in_choice) %>
+        <% if @user.consent_granted?("interested_in") %>
+          <p class="pe-hint">Uso nas sugestões autorizado. Para retirar, vá em Privacidade e localização.</p>
+        <% else %>
+          <label class="pe-consent">
+            <%= check_box_tag "user[interested_in_consent]", "1", false %>
+            <span>Autorizo o uso dessa informação, que pode revelar minha orientação sexual, para sugerir perfis.</span>
+          </label>
+        <% end %>
+        <% if User.show_interested_in_column? %>
+          <label class="pe-consent">
+            <%= hidden_field_tag "user[show_interested_in]", "0", id: nil %>
+            <%= check_box_tag "user[show_interested_in]", "1", @user.show_interested_in %>
+            <span>Mostrar no meu perfil</span>
+          </label>
         <% end %>
       </fieldset>
     </section>

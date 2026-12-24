@@ -166,7 +166,7 @@ bin/kamal rollback
 - **Nunca** expor endpoint sem `authenticate_user!` (web) ou `authenticate_api_user!` (API)
 - Controllers da API **sempre** herdam de `API::V1::BaseController`
 - Controllers admin **sempre** herdam de `API::V1::Admin::BaseController`
-- `API::LocationsController` é exceção intencional: sem JWT (legacy Android)
+- `API::LocationsController` (POST /api/atualizar_localizacao) exige JWT Bearer desde as correções LGPD (branch correcoes-lgpd) — os apps nativos precisam mandar o header `Authorization: Bearer <token>`
 - Usuários banidos são bloqueados em dois pontos: `active_for_authentication?` (Devise) e verificação no JWT handler — **não remover nenhum dos dois**
 
 ### Limites de plano (não alterar sem revisão de negócio)

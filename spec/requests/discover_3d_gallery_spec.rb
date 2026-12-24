@@ -33,7 +33,7 @@ RSpec.describe "Explorar cidades (/discover_3d/gallery)", type: :request do
     expect(page.at_css(".ce-count").text.squish).to eq("1 pessoa em Itabuna")
     expect(page.at_css(".ce-favorites")["href"]).to eq("/favorites")
     expect(page.css(".profile-card").size).to eq(1)
-    expect(page.at_css(".profile-card-name strong").text).to eq("Felipe Alves")
+    expect(page.at_css(".profile-card-name strong").text).to eq("Felipe") # só o primeiro nome (LGPD)
   end
 
   describe "curtir pelo card (fica em Explorar cidades)" do

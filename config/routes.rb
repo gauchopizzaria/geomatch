@@ -33,6 +33,9 @@ Rails.application.routes.draw do
   # Exclusão de Conta e Dados — página pública exigida pela Google Play Store
   get  '/exclusao-de-conta', to: 'account_deletions#new',    as: :account_deletion
   post '/exclusao-de-conta', to: 'account_deletions#create'
+  # Link do e-mail de confirmação (posse da conta): GET mostra o botão, POST confirma
+  get  '/exclusao-de-conta/confirmar', to: 'account_deletions#confirm',  as: :confirm_account_deletion
+  post '/exclusao-de-conta/confirmar', to: 'account_deletions#finalize'
   # -----------------------------------------------------------
 
   # Path configuration para Hotwire Native iOS
@@ -44,7 +47,7 @@ Rails.application.routes.draw do
   # Páginas estáticas existentes (Mantidas)
   get "/terms",    to: redirect("/termos", status: 301) # antigo endereço dos Termos
   get "/privacy",  to: "public#privacy", as: :privacy_policy
-  get "/profiles", to: "public#profiles", as: :public_profiles
+  get "/profiles", to: redirect("/", status: 301) # lista pública removida (LGPD): expunha nomes completos
   get "notifications/index"
 
   # Blog
@@ -139,7 +142,12 @@ Rails.application.routes.draw do
   # Privacidade e localização (Meu Perfil → configurações)
   get  "/privacidade",            to: "users#privacy_settings",      as: :privacy_settings
   post "/privacidade/localizacao", to: "users#toggle_share_location", as: :privacy_share_location
+  post "/privacidade/localizacao/autorizacao", to: "users#location_consent", as: :privacy_location_consent
   post "/privacidade/idade",       to: "users#toggle_hide_age",       as: :privacy_hide_age
+  # Aceites (LGPD): novo aceite dos Termos/Política e autorizações opcionais
+  get  "/aceite",                        to: "consents#show",            as: :legal_consent
+  post "/aceite",                        to: "consents#create"
+  post "/privacidade/autorizacoes/:kind", to: "consents#update_optional", as: :privacy_consent
   # Congelar conta (folha "Encerrar conta" de Meu Perfil)
   post "/conta/congelar",          to: "users#freeze_account",        as: :freeze_account
   get  "/conta/congelada",         to: "users#account_frozen",        as: :account_frozen
@@ -304,7 +312,6 @@ Rails.application.routes.draw do
         get :analytics,   to: 'analytics#show'
         get :heatmap,     to: 'heatmap#index'
         get :performance, to: 'performance#show'
-        get :word_cloud,  to: 'word_cloud#index'
         get :insights,    to: 'insights#show'
         get :bi_export,   to: 'bi_export#show'
         get :engagement,             to: 'engagement#show'

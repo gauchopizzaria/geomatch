@@ -13,7 +13,11 @@
 
       <div class="field">
         <%= f.label :birthdate, "Data de Nascimento" %>
-        <%= f.date_field :birthdate, class: "form-input" %>
+        <%# Depois do onboarding só o suporte corrige (User#birthdate_locked_after_onboarding) %>
+        <% birthdate_locked = resource.onboarding_completed? && resource.birthdate_in_database.present? %>
+        <%= f.date_field :birthdate, class: "form-input", disabled: birthdate_locked,
+                                     max: Date.current - User::MINIMUM_AGE.years %>
+        <% if birthdate_locked %><small class="form-hint">Para corrigir a data, fale com o suporte.</small><% end %>
       </div>
 
       <%# --- 2. Escolaridade --- %>

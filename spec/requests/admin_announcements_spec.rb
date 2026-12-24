@@ -7,7 +7,7 @@ RSpec.describe "Admin · Avisos", type: :request do
   let(:admin) { create(:user, username: "Admin", admin: true, onboarding_completed: true) }
   let(:params) do
     { announcement: { title: "Chegou o áudio no chat 🎙️", body: "Segure o microfone para gravar.\nSolte para enviar.",
-                      link_url: "/matches", link_label: "Abrir o chat", send_push: "1", show_in_app: "1" } }
+                      link_url: "/matches", link_label: "Abrir o chat", send_push: "1", show_in_app: "1", category: "service" } }
   end
 
   before { sign_in admin, scope: :user }
@@ -52,6 +52,15 @@ RSpec.describe "Admin · Avisos", type: :request do
     expect(AnnouncementDeliveryJob).to have_been_enqueued.with(announcement.id)
     expect(response).to redirect_to("/admin/avisos")
     expect(flash[:notice]).to include("Aviso enviado para 1 conta")
+  end
+
+  it "promoção conta só quem autorizou novidades e promoções" do
+    create(:user, onboarding_completed: true).record_consent!("marketing", granted: true, version: nil)
+    create(:user, onboarding_completed: true)
+
+    post "/admin/avisos", params: { announcement: params[:announcement].merge(category: "promotional") }
+
+    expect(Announcement.last).to have_attributes(category: "promotional", recipients_count: 1)
   end
 
   it "sem título ou mensagem não envia e mostra o erro com os campos preenchidos" do

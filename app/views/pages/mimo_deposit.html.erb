@@ -41,7 +41,8 @@
 
   <p class="wl-note">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V5.5A1.5 1.5 0 0 0 17.5 4h-12A1.5 1.5 0 0 0 4 5.5V18a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-3"/><path d="M20 8H6a2 2 0 0 1-2-2"/><path d="M20 12h-3a2 2 0 0 0 0 4h3z"/></svg>
-    <span>O saldo fica guardado na sua carteira, e você pode sacar via Pix quando quiser.</span>
+    <%# Mínimo de saque da Central (AppConfig.mimo(:min_withdrawal_cents), WithdrawalService) %>
+    <span>O saldo fica guardado na sua carteira. <% min_cents = WithdrawalService.minimum_amount_cents %>Saque via Pix a partir de <%= number_to_currency(min_cents / 100.0, unit: "R$ ", separator: ",", delimiter: ".", precision: (min_cents % 100).zero? ? 0 : 2) %>.</span>
   </p>
 
   <p class="wl-error" role="alert" data-wallet-target="error"></p>

@@ -29,7 +29,7 @@ RSpec.describe "Privacidade e localização (/privacidade)", type: :request do
 
   describe "GET /privacidade" do
     it "monta a tela do mockup: resumo, controles com o estado atual, política em tópicos e contato" do
-      user.update_columns(invisible: false, share_location: nil)
+      user.update_columns(invisible: false, share_location: true)
 
       get "/privacidade"
       expect(response).to have_http_status(:ok)
@@ -40,7 +40,7 @@ RSpec.describe "Privacidade e localização (/privacidade)", type: :request do
       expect(page.css(".prv-summary li strong").map(&:text))
         .to eq([ "Sua posição nunca é exata", "Só quem está perto te vê", "Você decide quando aparecer" ])
 
-      controls = page.css(".prv-control")
+      controls = page.css(".prv-control[data-controller=privacy-toggle]") # interruptores (as autorizações vêm em outra seção)
       expect(controls.map { |c| c.at_css("strong").text.squish })
         .to eq([ "Localização em tempo real", "Modo oculto no mapa Gold", "Oculto em Explorar cidades Gold", "Esconder minha idade Gold" ])
       expect(controls.map { |c| c["data-privacy-toggle-url-value"] })
@@ -65,22 +65,22 @@ RSpec.describe "Privacidade e localização (/privacidade)", type: :request do
   end
 
   describe "POST /privacidade/localizacao" do
-    it "desliga: tira do mapa de todo mundo na hora e para de gravar a posição" do
+    it "desliga: tira do mapa de todo mundo na hora, apaga a posição e para de gravar" do
       place(user)
 
       expect { post "/privacidade/localizacao" }
         .to have_broadcasted_to("map_updates").with(action: "leave", user_id: user.id)
-      expect(JSON.parse(response.body)).to eq("share_location" => false)
-      expect(user.reload.share_location).to be(false)
+      expect(JSON.parse(response.body)).to eq("share_location" => false, "location_consent" => "off")
+      expect(user.reload).to have_attributes(share_location: false, latitude: nil, longitude: nil, last_location_updated_at: nil)
 
       post "/users/update_location", params: { latitude: -14.7, longitude: -39.2 }, as: :json
-      expect(user.reload.latitude.to_f).to eq(origin[0])
+      expect(user.reload.latitude).to be_nil
     end
 
     it "liga de novo" do
       user.update_columns(share_location: false)
       post "/privacidade/localizacao"
-      expect(JSON.parse(response.body)).to eq("share_location" => true)
+      expect(JSON.parse(response.body)).to eq("share_location" => true, "location_consent" => "foreground")
     end
   end
 

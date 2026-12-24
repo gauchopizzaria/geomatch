@@ -10,7 +10,10 @@
      data-verified-url="<%= image_path('icone-verificar.png') %>"
      style="display: none;"></div>
 
+<%# data-location-consent: undecided | off | foreground | background (User#location_consent_state) %>
 <div id="current-user-data" data-invisible="<%= current_user.invisible %>" data-sharing-location="<%= current_user.sharing_location? %>"
+     data-location-consent="<%= current_user.location_consent_state %>"
+     data-location-consent-url="<%= privacy_location_consent_path %>"
      data-can-invisible="<%= current_user.can_use_invisible_mode? %>"
      data-hobbies="<%= current_user.hobbies_list.map { |h| h.strip.downcase }.to_json %>"></div>
 
@@ -49,6 +52,9 @@
 
   <%# Avisos dos botões (tempo real, modo oculto) — preenchido por showMapToast em map_3d.js %>
   <%= render "shared/map_toast" %>
+
+  <%# Autorização de localização: aparece ANTES do pedido do sistema (map_3d.js) %>
+  <%= render "users/location_consent_sheet" %>
 
   <div class="map-fab-container">
     <%# Tempo real: seta cheia = ligado; seta riscada (.is-off) = desligado %>

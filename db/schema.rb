@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -98,6 +98,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_100000) do
 
   create_table "announcements", force: :cascade do |t|
     t.text "body", null: false
+    t.string "category", default: "promotional", null: false
     t.datetime "created_at", null: false
     t.datetime "finished_at"
     t.string "link_label"
@@ -631,6 +632,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_100000) do
     t.index ["user_id"], name: "index_subscriptions_on_user_id"
   end
 
+  create_table "user_consents", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.boolean "granted", null: false
+    t.string "ip"
+    t.string "kind", null: false
+    t.string "source"
+    t.string "user_agent"
+    t.bigint "user_id", null: false
+    t.string "version"
+    t.index ["user_id", "kind", "created_at"], name: "index_user_consents_on_user_id_and_kind_and_created_at"
+  end
+
   create_table "user_coupons", force: :cascade do |t|
     t.datetime "applied_at", null: false
     t.bigint "coupon_id", null: false
@@ -711,6 +724,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_100000) do
     t.datetime "reset_password_sent_at"
     t.string "reset_password_token"
     t.boolean "share_location"
+    t.boolean "show_interested_in", default: false, null: false
     t.string "smoking"
     t.string "state"
     t.string "street"

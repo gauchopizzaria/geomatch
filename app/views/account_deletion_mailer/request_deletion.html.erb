@@ -1,6 +1,6 @@
 <h2>Solicitação de Exclusão de Conta — GeoMatch</h2>
 
-<p>Uma nova solicitação de exclusão de conta e dados foi enviada pela página pública <strong>/exclusao-de-conta</strong>.</p>
+<p>Uma nova solicitação de exclusão de conta e dados foi enviada pela página pública <strong>/exclusao-de-conta</strong>. <strong>A posse da conta foi confirmada</strong> pelo link enviado ao email cadastrado.</p>
 
 <table cellpadding="6" style="border-collapse: collapse;">
   <tr>
@@ -11,6 +11,12 @@
     <td><strong>Email da conta:</strong></td>
     <td><%= @email %></td>
   </tr>
+  <% if @user_id %>
+  <tr>
+    <td><strong>Usuário (id interno):</strong></td>
+    <td><%= @user_id %></td>
+  </tr>
+  <% end %>
   <tr>
     <td><strong>Motivo:</strong></td>
     <td><%= @reason %></td>
@@ -20,5 +26,15 @@
     <td><%= Time.current.strftime('%d/%m/%Y %H:%M') %> (horário do servidor)</td>
   </tr>
 </table>
+
+<% if @blockers.any? %>
+<p><strong>Atenção antes de apagar:</strong></p>
+<ul>
+  <% @blockers.each do |blocker| %>
+    <li><%= blocker %></li>
+  <% end %>
+</ul>
+<p>Pague o saldo da carteira via Pix ao titular e não apague registros de Mimos enviados (ficam com quem recebeu).</p>
+<% end %>
 
 <p>Ação necessária: localizar a conta pelo email informado e processar a exclusão conforme a política de privacidade.</p>

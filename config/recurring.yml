@@ -26,6 +26,16 @@ production:
     class: BolsaoReconciliationJob
     queue: default
     schedule: every day at 3am
+  # Stories e arquivos com mais de STORY_RETENTION_DAYS (padrão 30 dias): PurgeOldStoriesJob
+  purge_old_stories:
+    class: PurgeOldStoriesJob
+    queue: default
+    schedule: every day at 4am
+  # Documento e selfie da verificação vencidos (KycDocuments.retention_days): PurgeKycDocumentsJob
+  purge_kyc_documents:
+    class: PurgeKycDocumentsJob
+    queue: default
+    schedule: every day at 4:15am
   # Saques com Pix enviado ao Mercado Pago: confirma e dá baixa nos que compensaram.
   # (config/schedule.yml é do Sidekiq, que não roda em produção — lá o Solid Queue só
   # lê este arquivo)

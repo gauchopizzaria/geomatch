@@ -58,6 +58,7 @@
         name: "Nome completo"
         username: "Nome completo"
         phone: "Celular"
+        birthdate: "Data de nascimento"
         terms_of_use: "Os Termos de Uso"
         data_policy: "A Política de Uso de Dados"
         current_password: "Senha atual"

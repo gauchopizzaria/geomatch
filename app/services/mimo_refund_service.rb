@@ -56,10 +56,15 @@ class MimoRefundService
     @sdk ||= ::Mercadopago::SDK.new(access_token)
   end
 
+  # Sem pagamento no Mercado Pago (Mimo pago com saldo ou por Pix do Inter, que não tem
+  # mercado_pago_payment_id) não há estorno externo: credit_sender_wallet! devolve o valor
+  # para a carteira de quem enviou. Devolução automática pelo Pix do Inter ainda não existe.
   def refund_at_mercado_pago!
     mp_payment_id = payment&.mercado_pago_payment_id
     unless mp_payment_id.present?
-      Rails.logger.warn "[MimoRefundService] mimo_transaction=#{mimo_transaction.id} sem mercado_pago_payment_id — pulando estorno externo"
+      origin = payment ? "Pix #{payment.provider}" : "saldo da carteira"
+      Rails.logger.info "[MimoRefundService] mimo_transaction=#{mimo_transaction.id} sem pagamento no Mercado Pago " \
+                        "(#{origin}) — o valor volta para a carteira de quem enviou"
       return
     end
 
@@ -69,16 +74,18 @@ class MimoRefundService
     response = normalize_response(result)
 
     raise ProviderError, "Mercado Pago não confirmou o estorno" if response.blank?
+
+    @refunded_externally = true
   rescue ConfigurationError, ProviderError
     raise
   rescue => e
     raise ProviderError, "Falha ao chamar o estorno no Mercado Pago: #{e.message}"
   end
 
-  # Mimo pago com o saldo da carteira (sem Payment do Mercado Pago): não há estorno
-  # externo — o valor volta para o saldo de quem enviou.
+  # Sem estorno no Mercado Pago (pago com saldo ou por Pix do Inter): o valor pago
+  # volta para o saldo de quem enviou. Antes, com Payment do Inter, nada voltava.
   def credit_sender_wallet!
-    return if payment.present?
+    return if @refunded_externally
 
     wallet = mimo_transaction.sender.wallet || mimo_transaction.sender.create_wallet!
     wallet.with_lock do

@@ -3,7 +3,9 @@ module Api
     module Admin
       # GET /api/v1/admin/bi_export
       # Retorna CSV com dados agregados e anonimizados.
-      # NENHUM dado pessoal (nome, e-mail, telefone) é incluído.
+      # NENHUM dado pessoal (nome, e-mail, telefone) é incluído. Como no MarketReport,
+      # grupos com menos de MarketReport::MIN_GROUP_SIZE (50) pessoas ficam de fora
+      # (k-anonimato): um recorte pequeno identificaria a pessoa.
       class BiExportController < BaseController
         def show
           rows = generate_rows
@@ -30,7 +32,7 @@ module Api
                 ELSE 'Não informado'
               END AS faixa_etaria,
               COALESCE(NULLIF(u.gender, ''), 'Não informado')          AS genero,
-              COALESCE(NULLIF(u.education_level, ''), 'Não informado') AS escolaridade,
+              COALESCE(NULLIF(u.education_level::text, ''), 'Não informado') AS escolaridade,
               COALESCE(
                 NULLIF(TRIM(SPLIT_PART(u.hobbies, ',', 1)), ''),
                 'Não informado'
@@ -52,6 +54,7 @@ module Api
             WHERE u.birthdate IS NOT NULL
               AND u.banned_at IS NULL
             GROUP BY cidade, faixa_etaria, genero, escolaridade, interesse_principal
+            HAVING COUNT(DISTINCT u.id) >= #{MarketReport::MIN_GROUP_SIZE.to_i}
             ORDER BY vol_mensagens DESC
             LIMIT 5000
           SQL

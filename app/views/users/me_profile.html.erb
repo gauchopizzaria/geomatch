@@ -404,9 +404,27 @@
         </li>
       <% end %>
     </ul>
-    <p class="ds-note">Tem Plus ou Gold? O plano acaba junto com a conta e nada mais é cobrado: os planos não renovam sozinhos.</p>
+    <p class="ds-note">A assinatura no cartão será cancelada e não haverá novas cobranças.</p>
+
+    <%# Dinheiro a receber ou Mimos enviados: a conta não pode ser apagada pelo app ainda
+        (AccountClosure; o servidor confere de novo em Users::RegistrationsController#destroy).
+        O formulário fica escondido, mas continua na página para o delete_account_sheet_controller. %>
+    <% closure_blockers = AccountClosure.blockers(@user) %>
+    <% if closure_blockers.any? %>
+      <div class="ds-blockers" role="alert">
+        <strong class="ds-blockers-title">Antes de encerrar</strong>
+        <% closure_blockers.each do |blocker| %>
+          <p><%= blocker.message %></p>
+          <% if blocker.action_path %>
+            <%= link_to blocker.action_label, blocker.action_path, class: "ds-blockers-action", data: { turbo: false } %>
+          <% end %>
+        <% end %>
+      </div>
+      <button type="button" class="ls-stay ds-stay" data-action="delete-account-sheet#close">Manter minha conta</button>
+    <% end %>
 
     <%= form_with url: user_registration_path, method: :delete, id: "ds-form", class: "ds-form",
+                  html: { hidden: closure_blockers.any? },
                   data: { action: "submit->delete-account-sheet#submit" } do %>
       <label class="ds-label" for="ds-confirm">Para confirmar, digite <strong>ENCERRAR</strong></label>
       <input type="text" id="ds-confirm" class="ds-input" placeholder="ENCERRAR" autocomplete="off"

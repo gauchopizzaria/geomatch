@@ -61,6 +61,15 @@
         </div>
       </div>
 
+      <% if Announcement.column_names.include?("category") %>
+        <div>
+          <%= f.label :category, "Tipo de aviso", class: "block text-sm font-semibold text-slate-200" %>
+          <%= f.select :category, Announcement::CATEGORY_LABELS.invert, {},
+                class: "mt-1.5 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" %>
+          <p class="mt-1 text-xs text-slate-500">Promoção ou novidade só chega a quem autorizou receber (LGPD). Use “Serviço ou segurança” só para avisos sobre a conta, mudanças nos termos ou segurança.</p>
+        </div>
+      <% end %>
+
       <div class="flex flex-wrap gap-x-6 gap-y-2 pt-1">
         <label class="inline-flex items-center gap-2 text-sm text-slate-200">
           <%= f.check_box :send_push, class: "w-4 h-4 accent-amber-500" %>
@@ -75,6 +84,9 @@
       <div class="rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm text-slate-300">
         Vai para <strong class="text-white"><%= count_label.(@audience_count) %></strong>
         (todas, menos banidas e congeladas).
+        <% if @marketing_count %>
+          Promoções: só <strong class="text-white"><%= count_label.(@marketing_count) %></strong> autorizaram receber.
+        <% end %>
         <strong class="text-white"><%= count_label.(@push_count) %></strong> <%= @push_count == 1 ? "tem" : "têm" %> push ativo em algum aparelho.
       </div>
 

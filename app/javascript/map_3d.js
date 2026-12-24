@@ -1,4 +1,4 @@
-import { toggleLiveTracking, startLiveTracking, resetTracking, isCurrentlyTracking } from "./live_location";
+import { toggleLiveTracking, startLiveTracking, resetTracking, isCurrentlyTracking, stopNativeTracking } from "./live_location";
 import { openUpgradeModal } from "./upgrade_modal";
 import { MAP_TOASTS, showMapToast, hideMapToast } from "./map_toast";
 // Turf.js é esperado estar disponível globalmente (ex: via CDN)
@@ -159,6 +159,52 @@ function showGenderHUD(state) {
 }
 
 // Aviso em pílula no topo (#map-toast): showMapToast / MAP_TOASTS em map_toast.js
+
+// --- Autorização de localização (LGPD) ---
+// #current-user-data[data-location-consent]: undecided | off | foreground | background
+// (User#location_consent_state). Nada de GPS antes da resposta; segundo plano nativo
+// só com "background" (autorização registrada em user_consents).
+function locationConsentData() { return document.getElementById('current-user-data'); }
+function locationConsent() { return locationConsentData()?.dataset.locationConsent || 'undecided'; }
+function locationAllowed(state = locationConsent()) { return state === 'foreground' || state === 'background'; }
+
+// Abre a folha (users/_location_consent_sheet) e grava a escolha. Resolve com o novo estado.
+function askLocationConsent() {
+  const sheet = document.getElementById('location-consent-sheet');
+  const data = locationConsentData();
+  if (!sheet || !data) return Promise.resolve(locationConsent());
+
+  sheet.hidden = false;
+  return new Promise((resolve) => {
+    sheet.querySelectorAll('[data-location-choice]').forEach((button) => {
+      button.onclick = async () => {
+        const buttons = sheet.querySelectorAll('button');
+        buttons.forEach((b) => { b.disabled = true; });
+        let state = locationConsent();
+        try {
+          const response = await fetch(data.dataset.locationConsentUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || ''
+            },
+            body: JSON.stringify({ choice: button.dataset.locationChoice })
+          });
+          if (response.ok) state = (await response.json()).location_consent || state;
+        } catch (error) {
+          console.warn('[GeoMatch] Não deu para salvar a autorização de localização:', error);
+        }
+        data.dataset.locationConsent = state;
+        data.dataset.sharingLocation = String(locationAllowed(state));
+        if (state !== 'background') stopNativeTracking();
+        buttons.forEach((b) => { b.disabled = false; });
+        sheet.hidden = true;
+        resolve(state);
+      };
+    });
+  });
+}
 
 // Halo em volta do botão tocado (o olho fica com o halo verde do mockup)
 function pingFab(button, ms = 900) {
@@ -417,16 +463,12 @@ function resetCamera() {
   map.easeTo({ pitch: 0, bearing: 0, duration: 800, easing: t => t });
 }
 
+// Sem data de nascimento (ou data inválida) não mostra idade nenhuma — antes caía
+// numa idade inventada (25), que podia esconder a falta do dado
 function calculateAge(birthdate) {
-  if (!birthdate) {
-    console.error('[GeoMatch] user.birthdate ausente — usando idade padrão 25');
-    return 25;
-  }
+  if (!birthdate) return null;
   const birth = new Date(birthdate);
-  if (isNaN(birth.getTime())) {
-    console.error('[GeoMatch] user.birthdate inválido:', birthdate, '— usando idade padrão 25');
-    return 25;
-  }
+  if (isNaN(birth.getTime())) return null;
   const today = new Date();
   let age = today.getFullYear() - birth.getFullYear();
   const monthDiff = today.getMonth() - birth.getMonth();
@@ -703,7 +745,7 @@ async function loadNearbyUsers(latitude, longitude, rangeMeters, genderFilter) {
     const response = await fetch(url, { signal: nearbyFetchController.signal });
     if (!response.ok) throw new Error("Falha na rede");
     const users = await response.json();
-    console.log('[GeoMatch Debug] Usuários:', users);
+    console.log('[GeoMatch] Usuários por perto:', users.length);
 
     if (users.length === 0) {
       // Resposta vazia — não limpa marcadores existentes.
@@ -1070,7 +1112,7 @@ function initializeMapAndLocation() {
   const initialCenter = hasDbCoords ? [dbLng, dbLat] : [-39.2781, -14.7876];
 
   // Inicia em 2D (pitch 0, bearing 0)
-  console.log('[GeoMatch] Criando Mapbox Map com center:', initialCenter, 'hasDbCoords:', hasDbCoords);
+  console.log('[GeoMatch] Criando Mapbox Map — hasDbCoords:', hasDbCoords);
   map = new mapboxgl.Map({
     container: 'map-3d',
     style: 'mapbox://styles/mapbox/standard',
@@ -1157,7 +1199,7 @@ function initializeMapAndLocation() {
       // flyTo causaria o salto visível porque anima desde a posição errada até a correta.
       map.jumpTo({ center: [coords.lng, coords.lat], zoom: 14 });
 
-      console.log(`[GeoMatch] Posição definida via ${coords.source}: ${coords.lat}, ${coords.lng}`);
+      console.log(`[GeoMatch] Posição definida via ${coords.source}`);
       updateRadarVisuals();
       loadNearbyUsers(fixedUserLat, fixedUserLng, currentRangeMeters, currentGenderFilter);
     } else {
@@ -1273,7 +1315,17 @@ document.addEventListener("turbo:load", () => {
     const dbLng = parseFloat(mapContainer.dataset.userLng) || null;
     const hasDbCoords = dbLat && dbLng && dbLat !== 0 && dbLng !== 0;
 
-    window._locationPromise = new Promise((resolve) => {
+    // Antes do pedido do sistema: quem ainda não respondeu vê a folha de autorização.
+    // Sem autorização, nada de GPS (nem a posição antiga do banco).
+    window._locationDecision = locationConsent() === 'undecided'
+      ? askLocationConsent()
+      : Promise.resolve(locationConsent());
+
+    window._locationPromise = window._locationDecision.then((state) => new Promise((resolve) => {
+      if (!locationAllowed(state)) {
+        resolve(null);
+        return;
+      }
       if (!('geolocation' in navigator)) {
         console.log('[GeoMatch] Geolocation indisponível — usando coords do banco');
         resolve(hasDbCoords
@@ -1304,7 +1356,7 @@ document.addEventListener("turbo:load", () => {
         // posição salva no banco (o bairro de antes)
         { enableHighAccuracy: true, maximumAge: 30000, timeout: 8000 }
       );
-    });
+    }));
   }
 
   // Sincronização: revela o mapa apenas quando os TRÊS flags forem verdadeiros:
@@ -1513,24 +1565,16 @@ document.addEventListener("turbo:load", () => {
   };
 
   if (fabLiveTracking) {
-    fabLiveTracking.addEventListener("click", () => {
-      const isNowTracking = toggleLiveTracking(map, fabLiveTracking, trackingCallback);
-      const metaUserId = document.querySelector('meta[name="current-user-id"]');
-      const userId = metaUserId ? metaUserId.content : null;
-      fabLiveTracking.classList.toggle("is-off", !isNowTracking);
-
-      if (isNowTracking) {
-        showMapToast(MAP_TOASTS.trackingOn);
-        if (window.Android && userId) {
-          const apiToken = document.querySelector('meta[name="api-token"]')?.content ?? '';
-          window.Android.iniciarRastreioSegundoPlano(userId, apiToken);
-        }
-      } else {
-        showMapToast(MAP_TOASTS.trackingOff);
-        if (window.Android) {
-          window.Android.pararRastreioSegundoPlano();
-        }
+    fabLiveTracking.addEventListener("click", async () => {
+      // Localização não autorizada: pergunta antes de ligar
+      if (!isCurrentlyTracking() && !locationAllowed()) {
+        if (!locationAllowed(await askLocationConsent())) return;
       }
+      // O segundo plano nativo (iPhone/Android) só liga com autorização registrada
+      const isNowTracking = toggleLiveTracking(map, fabLiveTracking, trackingCallback,
+                                               { background: locationConsent() === 'background' });
+      fabLiveTracking.classList.toggle("is-off", !isNowTracking);
+      showMapToast(isNowTracking ? MAP_TOASTS.trackingOn : MAP_TOASTS.trackingOff);
     });
   }
 
@@ -1635,21 +1679,24 @@ document.addEventListener("turbo:load", () => {
     });
   }
 
-  // Liga rastreamento automaticamente ao abrir o mapa — sempre ligado por padrão,
-  // sem depender do estado anterior da sessão ou de qualquer storage.
-  setTimeout(() => {
-    if (fabLiveTracking) {
-      const metaUserId = document.querySelector('meta[name="current-user-id"]');
-      const userId = metaUserId ? metaUserId.content : null;
-      startLiveTracking(map, fabLiveTracking, trackingCallback);
+  // Liga o rastreamento ao abrir o mapa — só depois da autorização (folha de
+  // localização). Sem ela, o mapa abre sem a sua posição e o app continua usável.
+  const decision = window._locationDecision || Promise.resolve(locationConsent());
+  decision.then((state) => setTimeout(() => {
+    if (!fabLiveTracking) return;
+    if (locationAllowed(state)) {
+      startLiveTracking(map, fabLiveTracking, trackingCallback, { background: state === 'background' });
       fabLiveTracking.classList.remove("is-off");
       showMapToast(MAP_TOASTS.trackingOn);
-      if (window.Android && userId) {
-        const apiToken = document.querySelector('meta[name="api-token"]')?.content ?? '';
-        window.Android.iniciarRastreioSegundoPlano(userId, apiToken);
-      }
+    } else {
+      fabLiveTracking.classList.add("is-off");
+      showMapToast({
+        icon: "navOff", tone: "sand", title: "Localização desligada",
+        text: "Você não aparece no mapa. Ative para ver quem está perto.", duration: 8000,
+        action: { label: "Ativar", onClick: () => fabLiveTracking.click() }
+      });
     }
-  }, 1000);
+  }, 1000));
 
   if (hiddenRefreshInterval) clearInterval(hiddenRefreshInterval);
   hiddenRefreshInterval = setInterval(() => {
@@ -1663,6 +1710,7 @@ document.addEventListener("turbo:load", () => {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
     if (!("geolocation" in navigator)) return;
+    if (!locationAllowed()) return; // sem autorização, sem GPS
     navigator.geolocation.getCurrentPosition(
       (position) => {
         fixedUserLat = position.coords.latitude;

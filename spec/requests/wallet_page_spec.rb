@@ -117,7 +117,7 @@ RSpec.describe "Adicionar saldo (/mimos/depositar)", type: :request do
     expect(page.at_css(".wl-after").text.squish).to eq("Saldo depois: R$ 70,00")
     expect(page.css(".wl-preset").map { |b| b.text.squish }).to eq([ "R$ 20", "R$ 50", "R$ 100", "Outro" ])
     expect(page.at_css(".wl-preset.is-active").text).to eq("R$ 50")
-    expect(page.at_css(".wl-note").text.squish).to eq("O saldo fica guardado na sua carteira, e você pode sacar via Pix quando quiser.")
+    expect(page.at_css(".wl-note").text.squish).to eq("O saldo fica guardado na sua carteira. Saque via Pix a partir de R$ 300.")
     expect(page.at_css(".wl-submit").text.squish).to eq("Adicionar R$ 50,00")
     expect(page.at_css(".wl-footer-note")).to be_nil
     expect(response.body).not_to include("Mercado Pago")

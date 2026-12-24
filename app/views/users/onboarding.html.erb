@@ -56,15 +56,29 @@
         Quero conhecer <span class="ob-required">*</span>
       </label>
       <div class="ob-radio-group" data-radio-group="interested_in">
-        <% [['Mulheres','👩','Mulher'],['Homens','👨','Homem'],['Todos','💛','Todos']].each do |label, emoji, valor| %>
-          <label class="ob-gender-btn <%= 'selected' if current_user.interested_in == valor %>">
+        <% chosen = params.dig(:user, :interested_in).presence || current_user.interested_in %>
+        <% [['Mulheres','👩','Mulher'],['Homens','👨','Homem'],['Todos','💛','Todos'],
+            ['Prefiro não informar','🤐',User::INTERESTED_IN_NOT_INFORMED]].each do |label, emoji, valor| %>
+          <label class="ob-gender-btn <%= 'selected' if chosen == valor %>">
             <input type="radio" name="user[interested_in]" value="<%= valor %>"
-                   <%= 'checked' if current_user.interested_in == valor %>>
+                   <%= 'checked' if chosen == valor %>>
             <span class="gender-emoji"><%= emoji %></span>
             <span><%= label %></span>
           </label>
         <% end %>
       </div>
+      <%# LGPD: pode revelar orientação sexual. Autorização desmarcada; "Prefiro não informar"
+          dispensa a autorização e mostra sugestões gerais (User#assign_interested_in_choice). %>
+      <label class="ob-consent">
+        <input type="checkbox" name="user[interested_in_consent]" value="1"
+               <%= 'checked' if params.dig(:user, :interested_in_consent) == '1' %>>
+        <span>Autorizo o uso dessa informação, que pode revelar minha orientação sexual, para sugerir perfis.</span>
+      </label>
+      <label class="ob-consent">
+        <input type="checkbox" name="user[show_interested_in]" value="1"
+               <%= 'checked' if params.dig(:user, :show_interested_in) == '1' %>>
+        <span>Mostrar no meu perfil <small>(opcional — fica escondido se desmarcado)</small></span>
+      </label>
     </div>
 
     <%# --- Escolaridade --- %>

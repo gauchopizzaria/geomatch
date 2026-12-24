@@ -7,8 +7,9 @@
 
     <p class="gm-del-intro">
       Esta é a página oficial de solicitação de <strong>exclusão de conta e dados</strong> do
-      aplicativo <strong>GeoMatch</strong>. Preencha o formulário abaixo e nossa equipe processará
-      a remoção permanente da sua conta.
+      aplicativo <strong>GeoMatch</strong>. Preencha o formulário abaixo: para confirmar que a conta
+      é sua, enviamos um link para o e-mail cadastrado. Depois que você abrir o link e confirmar,
+      nossa equipe processa a remoção permanente da sua conta.
     </p>
 
     <div class="gm-del-info">
@@ -78,94 +79,4 @@
   </div>
 </div>
 
-<style>
-  /* Página de Exclusão de Conta — usa as variáveis de tema do GeoMatch
-     (herda light/dark automaticamente, tipografia Poppins do body) */
-  .gm-del-page {
-    display: flex;
-    justify-content: center;
-    padding: 40px 16px 60px;
-    background: var(--color-background);
-  }
-
-  .gm-del-card {
-    width: 100%;
-    max-width: 560px;
-    background: var(--color-section-light);
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius, 20px);
-    box-shadow: var(--shadow-sm);
-    padding: 2.5rem 2rem;
-  }
-
-  .gm-del-brand {
-    text-align: center;
-    font-size: 2.2rem;
-    font-weight: 800;
-    color: var(--color-primary);
-    margin: 0 0 4px;
-    letter-spacing: -0.5px;
-  }
-
-  .gm-del-title {
-    text-align: center;
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--color-text);
-    margin: 0 0 18px;
-  }
-
-  .gm-del-intro {
-    font-size: 0.95rem;
-    color: var(--color-text-secondary);
-    line-height: 1.6;
-    margin-bottom: 18px;
-  }
-
-  .gm-del-info {
-    background: var(--color-section-gray);
-    border: 1px solid var(--color-border);
-    border-radius: 12px;
-    padding: 14px 16px;
-    margin-bottom: 24px;
-
-  }
-
-  .gm-del-info p {
-    font-size: 0.85rem;
-    color: var(--color-text-secondary);
-    line-height: 1.5;
-    margin: 0 0 8px;
-  }
-
-  .gm-del-info p:last-child { margin-bottom: 0; }
-
-  .gm-del-form {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-  }
-
-  .gm-del-form textarea.ob-input { resize: vertical; }
-
-  .gm-del-hp {
-    position: absolute;
-    left: -9999px;
-    opacity: 0;
-    height: 0;
-    overflow: hidden;
-  }
-
-  .gm-del-footer-note {
-    text-align: center;
-    font-size: 0.85rem;
-    color: var(--color-text-secondary);
-    margin-top: 8px;
-  }
-
-  .gm-del-footer-note a {
-    color: var(--color-primary);
-    font-weight: 600;
-    text-decoration: none;
-  }
-</style>
+<%= render "account_deletions/styles" %>

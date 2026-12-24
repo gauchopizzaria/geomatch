@@ -84,7 +84,7 @@ function ensureHeartbeat() {
     const lng = window._presenceLng;
     const now = new Date().toISOString();
 
-    console.log(`[Presence/Heartbeat] ⏱ ${now} | lat=${lat?.toFixed(5) ?? '—'} lng=${lng?.toFixed(5) ?? '—'}`);
+    console.log(`[Presence/Heartbeat] ⏱ ${now} | posição ${lat != null && lng != null ? 'disponível' : '—'}`);
 
     if (!lat || !lng) return;
 
@@ -139,7 +139,7 @@ function setupVisibilityBeacon() {
       new Blob([body.toString()], { type: 'application/x-www-form-urlencoded' })
     );
 
-    console.log(`[Presence/Beacon] sendBeacon(lat=${lat.toFixed(5)}, lng=${lng.toFixed(5)}) → ${accepted ? '✅ aceito' : '❌ rejeitado'}`);
+    console.log(`[Presence/Beacon] sendBeacon → ${accepted ? '✅ aceito' : '❌ rejeitado'}`);
   });
 
   console.log('[Presence/Beacon] Listener de visibilitychange registado.');

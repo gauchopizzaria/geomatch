@@ -36,7 +36,7 @@ class PushSubscriptionsController < ApplicationController
   # authenticate_user! já garante current_user presente — guard explícito abaixo é defensivo,
   # útil se algum dia trocarmos a auth ou o app tentar registrar antes do login.
   def create_apns
-    Rails.logger.info "[APNs] Tentativa de registro para o usuário: #{current_user&.email || 'sem sessão'}"
+    Rails.logger.info "[APNs] Tentativa de registro para o usuário: #{current_user ? "User##{current_user.id}" : 'sem sessão'}"
 
     return head :unauthorized if current_user.blank?
 
@@ -56,7 +56,7 @@ class PushSubscriptionsController < ApplicationController
   # Usa @current_fcm_user (setado por authenticate_for_fcm!) — aceita Bearer JWT
   # do app nativo ou sessão Devise como fallback.
   def create_fcm
-    Rails.logger.info "[FCM] Tentativa de registro para o usuário: #{@current_fcm_user&.email || 'sem sessão'}"
+    Rails.logger.info "[FCM] Tentativa de registro para o usuário: #{@current_fcm_user ? "User##{@current_fcm_user.id}" : 'sem sessão'}"
 
     return head :unauthorized if @current_fcm_user.blank?
 

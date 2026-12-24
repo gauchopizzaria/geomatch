@@ -6,8 +6,23 @@ RSpec.describe AnnouncementDeliveryJob, type: :job do
   let(:admin) { create(:user, admin: true) }
 
   def announcement(**attrs)
+    # "service" = vai para todas as contas; promoção só para quem autorizou (teste no fim)
     Announcement.create!({ title: "Nova versão", body: "Veja o que mudou", status: "sending", sent_at: Time.current,
-                           sent_by: admin }.merge(attrs))
+                           sent_by: admin, category: "service" }.merge(attrs))
+  end
+
+  it "promoção: folha e push só para quem autorizou novidades e promoções" do
+    allow(NotificationChannel).to receive(:broadcast_to)
+    yes = create(:user).tap { |u| u.update_columns(apns_token: "y", last_seen_at: Time.current) }
+    yes.record_consent!("marketing", granted: true, version: nil)
+    create(:user).tap { |u| u.update_columns(apns_token: "n", last_seen_at: Time.current) } # não autorizou
+    a = announcement(category: "promotional")
+
+    described_class.perform_now(a.id)
+
+    expect(ActionCable.server).not_to have_received(:broadcast).with("announcements", anything)
+    expect(NotificationChannel).to have_received(:broadcast_to).with(yes, hash_including(id: a.id)).once
+    expect(AnnouncementPushBatchJob).to have_been_enqueued.with(a.id, [ yes.id ])
   end
 
   before { allow(ActionCable.server).to receive(:broadcast) }

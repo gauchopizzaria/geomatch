@@ -24,8 +24,8 @@ class AnnouncementDeliveryJob < ApplicationJob
     return if announcement.push_batches_total.positive? # já dividido (job repetido)
 
     if announcement.show_in_app
-      if announcement.segmented?
-        # Segmento: só quem é do segmento e está com o app aberto agora
+      if announcement.targeted?
+        # Segmento ou promoção: só quem está no público e com o app aberto agora
         announcement.audience_scope.where("users.last_seen_at > ?", 10.minutes.ago).find_each do |user|
           NotificationChannel.broadcast_to(user, **announcement.sheet_payload)
         end

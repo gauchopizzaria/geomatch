@@ -311,8 +311,11 @@ RSpec.describe "Admin · Central (API)", type: :request do
 
   describe "comunicação (push por segmento)" do
     it "estima o alcance e envia só para o segmento; agendado espera a hora" do
-      person(city: "Salvador").update_columns(fcm_token: "a")
-      person(city: "Recife").update_columns(fcm_token: "b")
+      # Promoção (o padrão): só quem autorizou novidades e promoções
+      person(city: "Salvador").tap { |u| u.update_columns(fcm_token: "a") }.record_consent!("marketing", granted: true, version: nil)
+      person(city: "Recife").tap { |u| u.update_columns(fcm_token: "b") }.record_consent!("marketing", granted: true, version: nil)
+      person(city: "Salvador").update_columns(fcm_token: "c") # não autorizou
+      expect(json_get("broadcasts/estimate", city: "Salvador", category: "service")["reach"]).to eq(2)
 
       expect(json_get("broadcasts/estimate", city: "Salvador")["reach"]).to eq(1)
 

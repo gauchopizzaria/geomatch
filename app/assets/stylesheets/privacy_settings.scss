@@ -199,6 +199,21 @@
   }
 }
 
+// Suas autorizações (UserConsent): botão Retirar/Autorizar das opcionais
+.prv-control form { margin: 0; flex: none; }
+.prv-consent-btn {
+  border: 1px solid var(--prv-border);
+  background: var(--prv-surface);
+  color: var(--prv-link);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.prv-control-text small { font-weight: 400; color: var(--prv-muted); }
+
 .prv-gold {
   padding: 3px 7px 2px;
   border-radius: 999px;

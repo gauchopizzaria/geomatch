@@ -56,13 +56,13 @@ class DiscoveryService
 
       {
         id: u.id,
-        username: u.username,
+        username: u.first_name, # só o primeiro nome (LGPD); map_3d.js lê esta chave
         latitude: approx_lat,
         longitude: approx_lng,
         gender: u.gender,
         city: u.city,
         bio: u.bio,
-        interested_in: u.interested_in,
+        interested_in: u.public_interested_in, # só com "Mostrar no meu perfil" (LGPD)
         hobbies_list: u.hobbies_list,
         avatar_url: effective_avatar_path(u),
         distance_km: distance,

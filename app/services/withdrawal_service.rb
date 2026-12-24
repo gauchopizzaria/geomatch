@@ -31,9 +31,17 @@ class WithdrawalService
 
   # pix_key/pix_key_type são opcionais aqui: se omitidos, usa o que estiver
   # salvo em user_wallets (ver WalletsController#update_pix_key).
-  def self.request!(user:, amount_cents:, pix_key: nil, pix_key_type: nil, holder_name: nil, holder_cpf: nil)
+  #
+  # closing_account: saque para encerrar a conta (AccountClosure). Libera abaixo do mínimo
+  # e sem a espera de 24h, mas só do saldo inteiro, sem outro saque em andamento e sem
+  # Mimo no prazo de liberação — e uma vez só. A solicitação nasce com a nota
+  # CLOSING_NOTE para o admin ver o motivo antes de aprovar.
+  CLOSING_NOTE = "Saque para encerramento de conta (liberado abaixo do mínimo)"
+
+  def self.request!(user:, amount_cents:, pix_key: nil, pix_key_type: nil, holder_name: nil, holder_cpf: nil,
+                    closing_account: false)
     new(user: user, amount_cents: amount_cents, pix_key: pix_key, pix_key_type: pix_key_type,
-        holder_name: holder_name, holder_cpf: holder_cpf).request!
+        holder_name: holder_name, holder_cpf: holder_cpf, closing_account: closing_account).request!
   end
 
   # Aprovação apenas sinaliza a decisão — o dinheiro continua reservado em
@@ -111,7 +119,9 @@ class WithdrawalService
   end
   private_class_method :release_pending_reservation!
 
-  def initialize(user:, amount_cents:, pix_key:, pix_key_type: nil, holder_name: nil, holder_cpf: nil)
+  def initialize(user:, amount_cents:, pix_key:, pix_key_type: nil, holder_name: nil, holder_cpf: nil,
+                 closing_account: false)
+    @closing_account = closing_account == true
     @user         = user
     @amount_cents = amount_cents.to_i
     @pix_key      = pix_key
@@ -122,8 +132,12 @@ class WithdrawalService
 
   def request!
     validate_identity!
-    validate_minimum!
-    validate_rate_limit!
+    if closing_account
+      validate_closing_account!
+    else
+      validate_minimum!
+      validate_rate_limit!
+    end
 
     ActiveRecord::Base.transaction do
       wallet = user.wallet || user.create_wallet!
@@ -143,12 +157,17 @@ class WithdrawalService
                 "#{on_hold} de mimos recebidos ficam disponíveis para saque 2 dias depois do recebimento"
         end
 
+        if closing_account && (amount_cents != wallet.available_balance_cents || wallet.pending_withdrawal_cents.positive?)
+          raise InsufficientBalanceError, "para encerrar a conta, saque o saldo inteiro (#{Money.new(wallet.available_balance_cents, 'BRL').format})"
+        end
+
         @withdrawal_request = user.withdrawal_requests.create!(
           amount_cents: amount_cents,
           pix_key: effective_pix_key,
           pix_key_type: effective_pix_key_type,
           holder_name: wallet.payout_holder_name,
-          holder_cpf: wallet.payout_holder_cpf
+          holder_cpf: wallet.payout_holder_cpf,
+          admin_notes: (CLOSING_NOTE if closing_account)
         )
 
         # A chave usada fica salva para o próximo saque
@@ -162,7 +181,7 @@ class WithdrawalService
 
   private
 
-  attr_reader :user, :amount_cents, :pix_key, :pix_key_type, :holder_name, :holder_cpf,
+  attr_reader :closing_account, :user, :amount_cents, :pix_key, :pix_key_type, :holder_name, :holder_cpf,
               :withdrawal_request, :effective_pix_key, :effective_pix_key_type
 
   # Titular dos saques: informado no 1º saque, travado depois (só o suporte troca —
@@ -216,6 +235,13 @@ class WithdrawalService
     if amount_cents < self.class.minimum_amount_cents
       raise MinimumAmountError, "o valor mínimo para saque é #{Money.new(self.class.minimum_amount_cents, 'BRL').format}"
     end
+  end
+
+  def validate_closing_account!
+    raise MinimumAmountError, "não há saldo para sacar" unless amount_cents.positive?
+    return unless user.withdrawal_requests.where(admin_notes: CLOSING_NOTE).where.not(status: "rejected").exists?
+
+    raise RateLimitedError, "o saque para encerrar a conta já foi solicitado — fale com o suporte"
   end
 
   def validate_rate_limit!

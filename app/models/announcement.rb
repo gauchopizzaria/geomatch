@@ -9,7 +9,10 @@
 #   - push: iPhone (APNs), Android (FCM) e navegador (Web Push), em lotes
 #     (AnnouncementPushBatchJob + BulkPushSender).
 #
-# Quem recebe: contas não banidas e não congeladas (Announcement.audience).
+# Quem recebe: contas não banidas e não congeladas (Announcement.audience). Aviso
+# promocional (category "promotional", o padrão) só vai para quem autorizou
+# "Novidades e promoções" (UserConsent "marketing"); aviso de serviço ou segurança
+# (category "service") vai para todos.
 class Announcement < ApplicationRecord
   TITLE_MAX = 60
   BODY_MAX  = 500
@@ -19,6 +22,9 @@ class Announcement < ApplicationRecord
   SHOW_IN_APP_FOR = 30.days
 
   STATUSES = %w[scheduled sending sent].freeze
+  CATEGORIES = %w[promotional service].freeze
+  CATEGORY_LABELS = { "promotional" => "Promoção ou novidade (só quem autorizou)",
+                      "service"     => "Serviço ou segurança (todas as contas)" }.freeze
   # Segmento da tela "Comunicação" da Central: { city, plan, gender, inactive_days }
   SEGMENT_KEYS = %w[city plan gender inactive_days].freeze
   GENDER_DB = { "male" => %w[Homem homem Masculino], "female" => %w[Mulher mulher Feminino],
@@ -33,6 +39,7 @@ class Announcement < ApplicationRecord
   validates :body,  presence: true, length: { maximum: BODY_MAX }
   validates :link_label, length: { maximum: LABEL_MAX }
   validates :status, inclusion: { in: STATUSES }
+  validates :category, inclusion: { in: CATEGORIES }, if: -> { has_attribute?(:category) }
   validate  :link_url_is_safe
   validate  :goes_somewhere
 
@@ -61,7 +68,25 @@ class Announcement < ApplicationRecord
     if filters["inactive_days"].to_i.positive?
       scope = scope.where("users.last_seen_at IS NULL OR users.last_seen_at < ?", filters["inactive_days"].to_i.days.ago)
     end
+    scope = scope.where(id: UserConsent.granted_user_ids("marketing")) if marketing_only?
     scope
+  end
+
+  # Sem a coluna (migration não aplicada) todo aviso conta como promocional
+  def promotional?
+    !has_attribute?(:category) || category != "service"
+  end
+
+  # Promoção só para quem autorizou. Sem a tabela user_consents (migration não
+  # aplicada em produção) não há como saber quem autorizou: segue como antes.
+  def marketing_only?
+    promotional? && UserConsent.available?
+  end
+
+  # Vai só para parte das contas (segmento ou autorização de promoções): a entrega e
+  # a folha "Novidade" conferem pessoa a pessoa
+  def targeted?
+    segmented? || marketing_only?
   end
 
   def push_audience_scope
@@ -88,7 +113,7 @@ class Announcement < ApplicationRecord
       .where("sent_at >= ?", since)
       .where.not(id: AnnouncementView.where(user_id: user.id).select(:announcement_id))
       .order(sent_at: :desc).limit(10)
-      .find { |announcement| !announcement.segmented? || announcement.audience_scope.exists?(user.id) }
+      .find { |announcement| !announcement.targeted? || announcement.audience_scope.exists?(user.id) }
   end
 
   def sending? = status == "sending"

@@ -591,6 +591,44 @@ html.dark:not(.light-mode) {
 }
 
 // =========================================================
+// Autorização de localização (users/_location_consent_sheet, map_3d.js)
+// =========================================================
+.lc-backdrop {
+  position: fixed; inset: 0; z-index: 100002; // acima do carregamento do mapa (.map-loading, 99999)
+  display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  &[hidden] { display: none; }
+}
+.lc-sheet {
+  width: 100%; max-width: 480px;
+  padding: 24px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  border-radius: 24px 24px 0 0;
+  background: #fff; color: #151515;
+  text-align: center;
+}
+.lc-icon svg { width: 40px; height: 40px; fill: none; stroke: #8a6a3a; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lc-title { margin: 8px 0 8px; font-size: 20px; font-weight: 700; }
+.lc-text { margin: 0 0 18px; font-size: 15px; line-height: 1.45; color: #3a3530; }
+.lc-actions { display: flex; flex-direction: column; gap: 10px; }
+.lc-btn {
+  min-height: 48px; border-radius: 999px;
+  border: 1px solid #ebe4da; background: #fff; color: #151515;
+  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  &:disabled { opacity: 0.6; }
+}
+.lc-btn--primary { border: 0; color: #fff; background: linear-gradient(180deg, #b8914f, #7f633a); }
+.lc-btn--ghost { border-color: transparent; color: #57544f; }
+.lc-note { margin: 14px 0 0; font-size: 12.5px; color: #57544f; }
+
+.dark-mode, html.dark:not(.light-mode) {
+  .lc-sheet { background: #222; color: #f8f2e7; }
+  .lc-text, .lc-note { color: #c9c4bc; }
+  .lc-btn { background: #2c2c2c; border-color: #3a3a3a; color: #f8f2e7; }
+  .lc-btn--ghost { background: transparent; border-color: transparent; color: #c9c4bc; }
+}
+
+// =========================================================
 // MINI CARD CINEMATOGRÁFICO (GLASSMORPHISM)
 // =========================================================
 

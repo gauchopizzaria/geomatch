@@ -52,7 +52,7 @@ class MimoPaymentService
                                       description: "Mimo GeoMatch: #{selection.description}")
     payment
   rescue => e
-    Rails.logger.error "[MimoPaymentService] Falha ao criar checkout — sender=#{sender&.id} receiver=#{receiver&.id || receiver_phone} error=#{e.class}: #{e.message}"
+    Rails.logger.error "[MimoPaymentService] Falha ao criar checkout — sender=#{sender&.id} receiver=#{receiver&.id || (receiver_phone ? 'convite por celular' : '-')} error=#{e.class}: #{e.message}"
     mimo_transaction.mark_failed! if mimo_transaction&.may_mark_failed?
     raise
   end

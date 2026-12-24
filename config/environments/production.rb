@@ -30,7 +30,8 @@ Rails.application.configure do
   # Logging
   # --------------------------
   config.log_tags = [:request_id]
-  config.log_level = :debug
+  # :info — o :debug grava SQL com valores e parâmetros, o que pode incluir dados pessoais
+  config.log_level = :info
 
   if ENV["RAILS_LOG_TO_STDOUT"].present?
     logger           = ActiveSupport::Logger.new(STDOUT)

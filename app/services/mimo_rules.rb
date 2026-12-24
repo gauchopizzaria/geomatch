@@ -5,10 +5,20 @@
 module MimoRules
   module_function
 
+  # Mimo para telefone (quem ainda não tem conta): o pagamento e o SMS existem, mas o
+  # resgate (quem cria conta pelo convite recebe o valor) e a devolução depois de
+  # gift_claim_days, não. Até existirem, o envio fica desligado mesmo que a Central ligue
+  # phone_gift_enabled — senão quem paga perde o dinheiro. Ligue só junto com o resgate.
+  PHONE_GIFT_READY = false
+
+  def phone_gift_available?
+    PHONE_GIFT_READY && AppConfig.mimo(:phone_gift_enabled) == true
+  end
+
   def check_send!(sender:, price_cents:, phone_gift: false)
     raise MimoSelection::InvalidError, "Os Mimos estão desligados no momento." unless AppConfig.app(:mimos_enabled) == true
 
-    if phone_gift && AppConfig.mimo(:phone_gift_enabled) != true
+    if phone_gift && !phone_gift_available?
       raise MimoSelection::InvalidError, "Mandar mimo para um telefone está desligado no momento."
     end
 

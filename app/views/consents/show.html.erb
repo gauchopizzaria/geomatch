@@ -1,0 +1,46 @@
+<%# Novo aceite (ConsentsController#show): aparece para quem ainda não aceitou a versão
+    atual dos Termos e da Política (LegalDocuments). Reaproveita os estilos .su-* da tela
+    Criar conta (auth.scss). Daqui dá para sair ou encerrar a conta. %>
+<% provide :auth_chrome, "1" %>
+
+<div class="su-page">
+  <h1 class="su-title">Atualizamos nossos termos</h1>
+  <p class="su-subtitle">Para continuar usando o GeoMatch, leia e aceite a nova versão.</p>
+
+  <%= form_with url: legal_consent_path, method: :post, scope: :consent, class: "su-card", data: { turbo: false } do |f| %>
+    <p class="su-privacy" style="margin-top:0">
+      Termos de Uso versão <%= LegalDocuments::TERMS_VERSION %> ·
+      Política de Privacidade versão <%= LegalDocuments::PRIVACY_VERSION %>
+    </p>
+
+    <div class="su-terms">
+      <label class="su-check">
+        <%= f.check_box :terms_of_use, id: "consent-terms" %>
+        <span class="su-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <span>Tenho 18 anos ou mais e li e aceito os <%= link_to "Termos de Uso", terms_path, target: "_blank", rel: "noopener" %>.</span>
+      </label>
+      <label class="su-check">
+        <%= f.check_box :data_policy, id: "consent-privacy" %>
+        <span class="su-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <span>Li a <%= link_to "Política de Privacidade", privacy_path, target: "_blank", rel: "noopener" %> e sei como meus dados são usados.</span>
+      </label>
+      <label class="su-check">
+        <%= f.check_box :marketing_opt_in, id: "consent-marketing", checked: @marketing_granted %>
+        <span class="su-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <span>Quero receber novidades e promoções. <small>(opcional)</small></span>
+      </label>
+    </div>
+
+    <%= f.submit "Aceitar e continuar", class: "su-submit" %>
+  <% end %>
+
+  <p class="su-login">
+    <%= link_to "Sair", destroy_user_session_path, data: { turbo_method: :delete } %>
+    ·
+    <%= link_to "Encerrar minha conta", user_registration_path,
+                data: { turbo_method: :delete,
+                        turbo_confirm: "Encerrar a conta apaga seu perfil de forma permanente. Continuar?" } %>
+    ·
+    <%= link_to "Suporte", suporte_path %>
+  </p>
+</div>

@@ -13,6 +13,25 @@ class Users::RegistrationsController < Devise::RegistrationsController
     end
   end
 
+  # DELETE /users — "Encerrar conta". Antes de apagar, confere se há dinheiro a pagar
+  # ou registros de outra pessoa que seriam apagados junto (AccountClosure). Com
+  # bloqueio, nada é apagado: a pessoa volta ao perfil com o motivo e o que fazer.
+  def destroy
+    blockers = AccountClosure.blockers(resource)
+    return super if blockers.empty?
+
+    respond_to do |format|
+      format.json do
+        render json: { error: "account_closure_blocked",
+                       blockers: blockers.map { |b| { code: b.code, message: b.message, action_path: b.action_path } } },
+               status: :unprocessable_entity
+      end
+      format.any do
+        redirect_to my_profile_path(encerrar: 1), alert: blockers.map(&:message).join(" "), status: :see_other
+      end
+    end
+  end
+
   # Novos usuários vão para onboarding antes de entrar no app
   def after_sign_up_path_for(_resource)
     onboarding_path
@@ -20,6 +39,21 @@ class Users::RegistrationsController < Devise::RegistrationsController
 
   def after_inactive_sign_up_path_for(_resource)
     onboarding_path
+  end
+
+  protected
+
+  # Liga a exigência das caixas de aceite (User#signup_consent_context) só no
+  # cadastro por este formulário — também quando ele veio do Google.
+  def build_resource(hash = {})
+    super
+    return unless action_name == "create"
+
+    resource.signup_consent_context = {
+      ip: request.remote_ip,
+      user_agent: request.user_agent,
+      source: @from_google ? "signup_google" : "signup_web"
+    }
   end
 
   private

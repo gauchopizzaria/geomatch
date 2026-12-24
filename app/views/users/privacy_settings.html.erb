@@ -16,6 +16,10 @@
   ]
 %>
 <div class="privacy-settings">
+  <%# Sem segundo plano autorizado: para o rastreio nativo que ainda estiver rodando %>
+  <% unless @user.location_consent_state == "background" %>
+    <div data-controller="native-location-guard" hidden></div>
+  <% end %>
 
   <%# --- 1. TOPO --- %>
   <div class="prv-header">
@@ -84,6 +88,49 @@
       </div>
     <% end %>
   </div>
+
+  <%# --- 3b. AUTORIZAÇÕES (UserConsent): o que foi aceito e quando; opcionais podem ser retiradas --- %>
+  <% if UserConsent.available? %>
+    <% consents = @user.latest_consents %>
+    <h2 class="prv-section-title" id="prv-consents">Suas autorizações</h2>
+    <div class="prv-card prv-controls">
+      <% UserConsent::REQUIRED_KINDS.each do |kind| %>
+        <% row = consents[kind] %>
+        <div class="prv-control">
+          <div class="prv-control-text">
+            <strong><%= UserConsent::LABELS[kind] %></strong>
+            <span>
+              <% if row&.granted %>
+                Aceita em <%= row.created_at.in_time_zone.strftime("%d/%m/%Y às %H:%M") %> · versão <%= row.version %>
+              <% else %>
+                Ainda não registrado
+              <% end %>
+            </span>
+          </div>
+        </div>
+      <% end %>
+      <% UserConsent::OPTIONAL_KINDS.each do |kind| %>
+        <% row = consents[kind] %>
+        <%# Localização em segundo plano e "Quem quero conhecer" só aparecem depois de respondidos %>
+        <% next if row.nil? && kind != "marketing" %>
+        <div class="prv-control <%= 'is-on' if row&.granted %>">
+          <div class="prv-control-text">
+            <strong><%= UserConsent::LABELS[kind] %> <small>(opcional)</small></strong>
+            <span>
+              <% if row %>
+                <%= row.granted ? "Autorizado" : "Retirado" %> em <%= row.created_at.in_time_zone.strftime("%d/%m/%Y às %H:%M") %>
+              <% else %>
+                Não autorizado
+              <% end %>
+            </span>
+          </div>
+          <%= button_to (row&.granted ? "Retirar" : "Autorizar"), privacy_consent_path(kind),
+                        params: { granted: !row&.granted }, method: :post,
+                        class: "prv-consent-btn", form: { data: { turbo: false } } %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
 
   <%# --- 4. POLÍTICA DE PRIVACIDADE (tópicos) --- %>
   <div class="prv-policy-head">

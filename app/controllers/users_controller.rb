@@ -187,9 +187,42 @@ class UsersController < ApplicationController
   # do mapa na hora e para de gravar a posição (update_location / nearby).
   def toggle_share_location
     sharing = !current_user.sharing_location?
-    current_user.update_column(:share_location, sharing)
-    broadcast_map_leave(current_user) unless sharing
-    render json: { share_location: sharing }
+    current_user.set_share_location!(sharing)
+    unless sharing
+      withdraw_background_location!("location_off")
+      broadcast_map_leave(current_user)
+    end
+    render json: { share_location: sharing, location_consent: current_user.location_consent_state }
+  end
+
+  # Tela de autorização do mapa (antes do pedido do sistema). choice:
+  #   background — "Autorizar em segundo plano" (grava UserConsent background_location)
+  #   foreground — "Só com o app aberto"
+  #   none       — "Agora não" (some do mapa e apaga a posição)
+  # Sem a tabela user_consents (migration não aplicada) não há como registrar o
+  # segundo plano: vale como "só com o app aberto".
+  def location_consent
+    context = { ip: request.remote_ip, user_agent: request.user_agent, source: "map_prompt" }
+
+    case params[:choice].to_s
+    when "background"
+      current_user.set_share_location!(true)
+      current_user.record_consent!("background_location", granted: true, context: context, version: nil) if UserConsent.available?
+    when "foreground"
+      current_user.set_share_location!(true)
+      # Registra a recusa do segundo plano (se já não estiver registrada)
+      if UserConsent.available? && current_user.latest_consents["background_location"]&.granted != false
+        current_user.record_consent!("background_location", granted: false, context: context, version: nil)
+      end
+    when "none"
+      current_user.set_share_location!(false)
+      withdraw_background_location!("map_prompt")
+      broadcast_map_leave(current_user)
+    else
+      return render(json: { error: "Escolha inválida" }, status: :unprocessable_entity)
+    end
+
+    render json: { location_consent: current_user.location_consent_state }
   end
 
   # =========================================================
@@ -281,9 +314,14 @@ class UsersController < ApplicationController
       return redirect_to(lead_path)
     end
 
-    # 0. GARANTE LOCALIZAÇÃO (fallback DEV)
+    # 0. SEM POSIÇÃO: em desenvolvimento usa uma posição fixa (seed em Itabuna/BA); fora
+    #    dele, nunca inventa a posição de ninguém — a tela pede para ativar a localização
     if current_user.latitude.nil? || current_user.longitude.nil?
-      current_user.update(latitude: -14.7876, longitude: -39.2781)
+      if Rails.env.development?
+        current_user.update(latitude: -14.7876, longitude: -39.2781)
+      else
+        @missing_location = true
+      end
     end
 
     # 1. POPUP DE MATCH (Se acabou de dar match)
@@ -305,6 +343,8 @@ class UsersController < ApplicationController
     # pluck(:liked_id) pega tanto likes quanto rejects (ambos estão na tabela likes)
     ignored_ids = current_user.likes.pluck(:liked_id) + current_user.excluded_user_ids
     
+    return if @missing_location
+
     @next_user, @distance = AdvancedDiscoveryService.new(current_user)
                                       .find_next_eligible_user(ignored_ids, @lead_filters.to_discovery)
   end
@@ -397,7 +437,22 @@ class UsersController < ApplicationController
       ProfilePrompt.sync!(@user, rows)
     end
 
+    # "Quem quero conhecer": exige a autorização (ou "Prefiro não informar")
+    if user_update_params.key?(:interested_in)
+      choice_error = @user.assign_interested_in_choice(
+        user_update_params.delete(:interested_in), consent: params.dig(:user, :interested_in_consent),
+        show: params.dig(:user, :show_interested_in)
+      )
+      if choice_error
+        @user.assign_attributes(user_update_params)
+        @user.errors.add(:base, choice_error)
+        @tab = "edit"
+        return render(:edit, status: :unprocessable_entity)
+      end
+    end
+
     if @user.update(user_update_params)
+      @user.record_interested_in_consent!(interested_in_consent_context)
       # Volta para a aba em que a pessoa tocou "Salvar" (Editar ou Pré-visualizar)
       back_to = params[:return_tab] == "preview" ? preview_profile_path : edit_profile_path
       flash[:profile_saved] = true # aviso "Perfil atualizado" (shared/_profile_saved_toast)
@@ -577,14 +632,22 @@ class UsersController < ApplicationController
     @errors << "Telefone é obrigatório"                  if permitted[:phone].blank?
     @errors << "Informe o CEP para localizarmos você"    if permitted[:zip_code].blank?
 
+    # "Quem quero conhecer": exige a autorização (ou "Prefiro não informar")
+    choice_error = current_user.assign_interested_in_choice(
+      permitted[:interested_in], consent: params.dig(:user, :interested_in_consent),
+      show: params.dig(:user, :show_interested_in)
+    )
+    @errors << choice_error if choice_error
+
     if @errors.any?
       render :onboarding, status: :unprocessable_entity
       return
     end
 
-    current_user.assign_attributes(permitted)
+    current_user.assign_attributes(permitted.except(:interested_in))
 
     if current_user.save
+      current_user.record_interested_in_consent!(interested_in_consent_context)
       # update_column vai direto no banco, sem validações/callbacks
       # garante que onboarding_completed persiste mesmo que geocoder ou outra
       # callback interfira no save principal
@@ -621,22 +684,47 @@ class UsersController < ApplicationController
 
     unless front.present? && back.present? && selfie.present?
       Rails.logger.error "[send_verification] Documentos incompletos para User##{current_user.id}. Recebidos: #{params.to_unsafe_h.keys}"
-      flash[:alert] = "Por favor, envie as três fotos obrigatórias para continuar."
+      flash.now[:alert] = "Por favor, envie as três fotos obrigatórias para continuar."
       render :verification and return
     end
 
+    # Autorização obrigatória (LGPD): análise do documento e da selfie, inclusive pelo Google
+    unless ActiveModel::Type::Boolean.new.cast(params[:identity_verification_consent])
+      flash.now[:alert] = "Para enviar, marque a autorização de análise dos documentos."
+      render :verification, status: :unprocessable_entity and return
+    end
+
+    # "Pedir revisão humana" (depois de uma recusa): vai direto para a equipe, sem a IA
+    human_review = ActiveModel::Type::Boolean.new.cast(params[:human_review]) &&
+                   current_user.ai_moderation_status == "rejected"
+    previous = current_user.ai_moderation_details
+
     begin
       Rails.logger.info "[send_verification] Anexando documentos KYC para User##{current_user.id}"
+      if UserConsent.available?
+        current_user.record_consent!("identity_verification", granted: true, version: nil,
+                                     context: { ip: request.remote_ip, user_agent: request.user_agent, source: "verification" })
+      end
       current_user.document_front.attach(front)
       current_user.document_back.attach(back)
       current_user.selfie_with_document.attach(selfie)
-      current_user.update_columns(
-        ai_moderation_status:  "pending",
-        ai_moderation_score:   nil,
-        ai_moderation_details: nil
-      )
-      AnalyzeVerificationPhotoJob.perform_later(current_user.id)
-      flash[:notice] = "Documentos enviados com sucesso! Nossa equipe irá analisar seu KYC em breve."
+
+      if human_review
+        current_user.update_columns(
+          ai_moderation_status:  "manual_review",
+          ai_moderation_score:   nil,
+          ai_moderation_details: { reason: "human_review_requested", previous_reason: (previous || {})["reason"] }
+        )
+        flash[:notice] = "Documentos enviados para revisão da nossa equipe."
+      else
+        current_user.update_columns(
+          ai_moderation_status:  "pending",
+          ai_moderation_score:   nil,
+          ai_moderation_details: nil
+        )
+        AnalyzeVerificationPhotoJob.perform_later(current_user.id)
+        flash[:notice] = "Documentos enviados com sucesso! Nossa equipe irá analisar seu KYC em breve."
+      end
       redirect_to my_profile_path
     rescue => e
       Rails.logger.error "[send_verification] Erro ao anexar documentos para User##{current_user.id}: #{e.message}"
@@ -732,7 +820,7 @@ class UsersController < ApplicationController
     payload = {
       action:        "update",
       user_id:       user.id,
-      username:      user.display_name.presence || user.username,
+      username:      user.first_name, # só o primeiro nome (LGPD)
       lat:           approx_lat,
       lng:           approx_lng,
       avatar_url:    if user.has_real_avatar?
@@ -745,7 +833,7 @@ class UsersController < ApplicationController
       bio:           user.bio,
       city:          user.city,
       gender:        user.gender,
-      interested_in: user.interested_in,
+      interested_in: user.public_interested_in, # só com "Mostrar no meu perfil"
       hobbies_list:  user.hobbies_list,
       age:           user.public_age # sem data de nascimento; nil se a idade estiver escondida
     }
@@ -761,6 +849,18 @@ class UsersController < ApplicationController
   # Tira o marcador do mapa de todo mundo (modo oculto ligado / localização desligada)
   def broadcast_map_leave(user)
     ActionCable.server.broadcast("map_updates", { action: "leave", user_id: user.id })
+  end
+
+  def interested_in_consent_context
+    { ip: request.remote_ip, user_agent: request.user_agent, source: action_name }
+  end
+
+  # Localização desligada: o segundo plano deixa de estar autorizado (nova linha)
+  def withdraw_background_location!(source)
+    return unless UserConsent.available? && current_user.consent_granted?("background_location")
+
+    current_user.record_consent!("background_location", granted: false, version: nil,
+                                 context: { ip: request.remote_ip, user_agent: request.user_agent, source: source })
   end
 
   def user_params

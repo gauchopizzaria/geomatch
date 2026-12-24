@@ -25,7 +25,10 @@ RSpec.describe "Criar conta", type: :request do
     expect(page.at_css("#su-password-hint").text.squish).to eq("Mínimo de 6 caracteres")
     expect(page.css(".su-eye").size).to eq(2)
     expect(page.css(".su-check").map { |c| c.text.squish })
-      .to eq([ "Li e aceito os Termos de Uso", "Aceito a Política de Uso de Dados" ])
+      .to eq([ "Tenho 18 anos ou mais e li e aceito os Termos de Uso.",
+               "Li a Política de Privacidade e sei como meus dados são usados.",
+               "Quero receber novidades e promoções. (opcional)" ])
+    expect(page.css(".su-check input[type=checkbox]").map { |c| c["checked"] }).to all(be_nil) # todas desmarcadas
     expect(page.at_css("input.su-submit")["value"]).to eq("Criar conta")
     expect(page.at_css(".su-privacy").text.squish).to eq("Sua localização exata nunca é mostrada")
     expect(page.at_css(".su-login").text.squish).to eq("Já tem conta? Entrar")

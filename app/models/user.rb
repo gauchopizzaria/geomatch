@@ -5,10 +5,51 @@ class User < ApplicationRecord
          :omniauthable, omniauth_providers: %i[google_oauth2]
 
 
- 
-  # Garante que os checkboxes foram marcados no cadastro
-  validates :terms_of_use, acceptance: { message: 'devem ser aceitos para prosseguir.' }
-  validates :data_policy, acceptance: { message: 'deve ser aceita para prosseguir.' }
+  # --- Aceite dos Termos e da Política (LGPD) ---
+  # Só no cadastro pelo formulário (Users::RegistrationsController preenche
+  # signup_consent_context, inclusive no cadastro iniciado pelo Google). Falha também
+  # quando a caixa não vem no pedido (allow_nil: false). Seeds, testes e admin criam
+  # contas sem esse contexto e não passam por aqui.
+  attr_accessor :signup_consent_context, :marketing_opt_in
+
+  validates :terms_of_use, acceptance: { accept: [ "1", "true", true ], allow_nil: false,
+                                         message: 'devem ser aceitos para prosseguir.' },
+                           on: :create, if: :signup_consent_context
+  validates :data_policy, acceptance: { accept: [ "1", "true", true ], allow_nil: false,
+                                        message: 'deve ser aceita para prosseguir.' },
+                          on: :create, if: :signup_consent_context
+
+  # Grava os aceites dentro da mesma transação que cria a conta
+  after_create :record_signup_consents, if: :signup_consent_context
+
+  has_many :user_consents # sem dependent: a prova do aceite fica após a exclusão
+
+  # Link do e-mail que confirma a posse da conta na página pública /exclusao-de-conta
+  # (AccountDeletionsController). Deixa de valer em 24h ou se o e-mail mudar.
+  generates_token_for :account_deletion, expires_in: 24.hours do
+    email
+  end
+
+  # --- Idade mínima: só maiores de 18 anos ---
+  # Vale para qualquer caminho que grave a data (onboarding, Editar perfil, /users/edit,
+  # APIs). Roda só quando a data muda: contas antigas com data faltando ou de menor não
+  # quebram ao salvar outras coisas (plano, carteira…) — elas são listadas para revisão
+  # manual em `bin/rails users:age_review`.
+  MINIMUM_AGE   = 18
+  MIN_BIRTHDATE = Date.new(1900, 1, 1)
+  # Depois do onboarding a data só muda pelo suporte, que marca isto antes de salvar
+  attr_accessor :birthdate_correction
+
+  validate :birthdate_must_be_adult, if: :will_save_change_to_birthdate?
+  validate :birthdate_locked_after_onboarding, on: :update, if: :will_save_change_to_birthdate?
+
+  def self.adult_birthdate?(date, today: Date.current)
+    return false if date.nil? || date > today || date < MIN_BIRTHDATE
+
+    age = today.year - date.year
+    age -= 1 if today < date + age.years
+    age >= MINIMUM_AGE
+  end
 
   # --- Associações ---
   belongs_to :plan
@@ -69,7 +110,10 @@ class User < ApplicationRecord
   # =========================================================
   has_one  :wallet, class_name: 'UserWallet', dependent: :destroy
   has_many :mimo_transactions_sent,     class_name: 'MimoTransaction', foreign_key: :sender_id,   dependent: :destroy
-  has_many :mimo_transactions_received, class_name: 'MimoTransaction', foreign_key: :receiver_id, dependent: :destroy
+  # Quem recebeu encerrou a conta: o registro fica para quem enviou (o histórico
+  # financeiro de uma pessoa não some com a exclusão da outra) — só sem o destinatário.
+  # Quem ENVIOU Mimos pagos não encerra pelo app (AccountClosure): sender_id é NOT NULL.
+  has_many :mimo_transactions_received, class_name: 'MimoTransaction', foreign_key: :receiver_id, dependent: :nullify
   has_many :withdrawal_requests, dependent: :destroy
 
   # Atributo virtual — coupon_code chega junto do form de onboarding/perfil,
@@ -164,9 +208,12 @@ class User < ApplicationRecord
   # de 5 min tolera bloqueios breves de ecrã e quedas de rede temporárias.
   # Quem fechar o app sem fazer logout desaparece ao fim de 5 min de inatividade.
   scope :online_on_map, -> { where('last_location_updated_at >= ?', 5.minutes.ago) }
-  # "Localização em tempo real" (tela Privacidade): quem desligou não aparece no mapa.
-  # nil = nunca mexeu = compartilhando.
-  scope :sharing_location, -> { where(share_location: [ true, nil ]) }
+  # "Localização em tempo real": só quem autorizou aparece no mapa (LGPD).
+  # nil = ainda não respondeu à tela de autorização = não compartilha.
+  scope :sharing_location, -> { where(share_location: true) }
+
+  # Desligar a localização (por qualquer caminho) apaga a última posição guardada
+  before_save :forget_location_when_sharing_off
   
   # --- Callbacks ---
   after_create :attach_default_avatar
@@ -347,7 +394,136 @@ class User < ApplicationRecord
       email&.split('@')&.first || "Usuário"
     end
   end
-  
+
+  # Só o primeiro nome — o que outros usuários veem no mapa, nos stories e nas
+  # prévias (LGPD: minimização). Nunca cai para o e-mail, ao contrário de display_name.
+  def first_name
+    username.to_s.split.first.presence || "Usuário"
+  end
+
+  # --- Aceites e autorizações (UserConsent) ---
+
+  # Grava um aceite/autorização. context: { ip:, user_agent:, source: }
+  def record_consent!(kind, granted:, context: {}, version: LegalDocuments.version_for(kind))
+    UserConsent.create!(
+      user_id: id, kind: kind.to_s, granted: granted, version: version,
+      ip: context[:ip], user_agent: context[:user_agent].to_s.first(500).presence,
+      source: context[:source]
+    )
+  end
+
+  def latest_consents
+    return {} unless UserConsent.available?
+
+    UserConsent.latest_for(id)
+  end
+
+  def consent_granted?(kind)
+    latest_consents[kind.to_s]&.granted == true
+  end
+
+  # Aceitou a versão atual dos Termos e da Política? Sem a tabela (migration não
+  # aplicada) não há como saber — não bloqueia ninguém.
+  def accepted_current_legal_terms?
+    return true unless UserConsent.available?
+
+    latest = latest_consents
+    UserConsent::REQUIRED_KINDS.all? do |kind|
+      row = latest[kind]
+      row&.granted && row.version == LegalDocuments.version_for(kind)
+    end
+  end
+
+  # --- "Quem quero conhecer" (interested_in) — pode revelar orientação sexual ---
+  # Usado nas sugestões só com autorização (UserConsent "interested_in"); enviado a
+  # outros usuários só com "Mostrar no meu perfil" (show_interested_in) ligado.
+  INTERESTED_IN_NOT_INFORMED = "nao_informar".freeze # valor do formulário; grava nil
+  INTERESTED_IN_CONSENT_ERROR =
+    "Para usar \"Quem quero conhecer\" nas sugestões, marque a autorização ou escolha \"Prefiro não informar\"".freeze
+
+  def self.show_interested_in_column?
+    column_names.include?("show_interested_in")
+  rescue ActiveRecord::ActiveRecordError
+    false
+  end
+
+  # O que outros usuários podem ver (mapa, broadcast, perfil, APIs)
+  def public_interested_in
+    return nil unless has_attribute?(:show_interested_in) && show_interested_in
+
+    interested_in.presence
+  end
+
+  # Aplica a escolha do onboarding/Editar perfil. Devolve a mensagem de erro (ou nil).
+  # Depois do save, chame record_interested_in_consent!(context).
+  def assign_interested_in_choice(value, consent:, show:)
+    value = value.to_s.strip
+    @pending_interested_in_consent = nil
+
+    if value.blank? || value == INTERESTED_IN_NOT_INFORMED
+      self.interested_in = nil
+      self.show_interested_in = false if has_attribute?(:show_interested_in)
+      return nil
+    end
+
+    consent = ActiveModel::Type::Boolean.new.cast(consent) || false
+    # Valor salvo antes da autorização existir e não mudado agora: não trava o resto do
+    # perfil (fica escondido dos outros — public_interested_in)
+    unchanged = interested_in_in_database.present? && value == interested_in_in_database
+    return INTERESTED_IN_CONSENT_ERROR unless consent || unchanged || consent_granted?("interested_in")
+
+    @pending_interested_in_consent = true if consent && !consent_granted?("interested_in")
+    self.interested_in = value
+    self.show_interested_in = (ActiveModel::Type::Boolean.new.cast(show) || false) if has_attribute?(:show_interested_in)
+    nil
+  end
+
+  def record_interested_in_consent!(context)
+    return unless @pending_interested_in_consent && UserConsent.available?
+
+    record_consent!("interested_in", granted: true, context: context, version: nil)
+    @pending_interested_in_consent = nil
+  end
+
+  # Retirar a autorização apaga o valor (e o "Mostrar no meu perfil")
+  def forget_interested_in!
+    attrs = { interested_in: nil }
+    attrs[:show_interested_in] = false if has_attribute?(:show_interested_in)
+    update_columns(attrs)
+  end
+
+  # Aceite dos Termos e da Política (e a escolha de promoções) numa vez só
+  def accept_legal_terms!(context:, marketing: nil)
+    transaction do
+      record_consent!("terms", granted: true, context: context)
+      record_consent!("privacy", granted: true, context: context)
+      record_consent!("marketing", granted: marketing, context: context, version: nil) unless marketing.nil?
+    end
+  end
+
+  def birthdate_must_be_adult
+    return if birthdate.nil? # obrigatoriedade fica no onboarding; aqui só o valor
+
+    if birthdate > Date.current
+      errors.add(:birthdate, :future, message: "não pode ser no futuro")
+    elsif birthdate < MIN_BIRTHDATE
+      errors.add(:birthdate, :too_old, message: "não é válida")
+    elsif !User.adult_birthdate?(birthdate)
+      errors.add(:birthdate, :underage, message: "mostra menos de 18 anos. O GeoMatch é só para maiores de 18 anos")
+    end
+  end
+  private :birthdate_must_be_adult
+
+  # Preencher uma data que faltava pode; trocar a já informada, só o suporte
+  def birthdate_locked_after_onboarding
+    return if birthdate_correction
+    return unless onboarding_completed_in_database
+    return if birthdate_in_database.nil?
+
+    errors.add(:birthdate, :locked, message: "não pode ser alterada. Para corrigir, fale com o suporte")
+  end
+  private :birthdate_locked_after_onboarding
+
   def age
     return nil unless birthdate
     today = Date.current
@@ -452,7 +628,26 @@ class User < ApplicationRecord
   METERS_PER_DEGREE = 111_320.0
 
   def sharing_location?
-    share_location != false
+    share_location == true
+  end
+
+  # Liga/desliga a localização passando pelo before_save (desligar apaga a posição).
+  # Sem validações: contas antigas com algum dado fora do padrão não travam aqui.
+  def set_share_location!(value)
+    self.share_location = value
+    save!(validate: false)
+  end
+
+  # Estado da autorização de localização (tela do mapa, live_location.js):
+  #   "undecided"  — ainda não respondeu (share_location nil)
+  #   "off"        — "Agora não" ou desligou em Privacidade
+  #   "foreground" — só com o app aberto
+  #   "background" — também em segundo plano (exige UserConsent "background_location")
+  def location_consent_state
+    return "undecided" if share_location.nil?
+    return "off" unless share_location
+
+    consent_granted?("background_location") ? "background" : "foreground"
   end
 
   # Fora do mapa dos outros: modo oculto, localização desligada ou conta congelada
@@ -672,15 +867,47 @@ class User < ApplicationRecord
   # Conta apagada ou banida: a assinatura no cartão (Mercado Pago) não pode continuar
   # cobrando. Falha no Mercado Pago não impede apagar a conta — fica no log, e se uma
   # cobrança dessa assinatura chegar depois, o webhook cancela (SubscriptionService).
+  # Conta encerrada ou banida: cancela no Mercado Pago as assinaturas de cartão. O que
+  # falhar vai para o CancelPreapprovalJob (tenta de novo e alerta o suporte se desistir) —
+  # os ids são lidos antes, porque na exclusão as linhas somem junto com o usuário.
   def cancel_card_subscriptions(by: "account_deleted")
-    return unless subscriptions.open.exists?
+    open_ids = subscriptions.open.where.not(mp_preapproval_id: [ nil, "" ]).pluck(:mp_preapproval_id)
+    return if open_ids.empty? && !subscriptions.open.exists?
 
-    MercadoPago::SubscriptionService.new.cancel_all!(self, by: by)
+    failed_ids =
+      begin
+        MercadoPago::SubscriptionService.new.cancel_all!(self, by: by).map(&:mp_preapproval_id)
+      rescue StandardError => e
+        Rails.logger.error "[Subscription] User##{id}: #{e.class}: #{e.message}"
+        open_ids
+      end
+
+    failed_ids.compact_blank.uniq.each do |preapproval_id|
+      CancelPreapprovalJob.perform_later(preapproval_id, id, by)
+    end
   rescue StandardError => e
     Rails.logger.error "[Subscription] User##{id}: #{e.class}: #{e.message}"
   end
 
   private
+
+  def forget_location_when_sharing_off
+    return unless will_save_change_to_share_location? && share_location == false
+
+    self.latitude = nil
+    self.longitude = nil
+    self.last_location_updated_at = nil if has_attribute?(:last_location_updated_at)
+  end
+
+  # Cadastro pelo formulário: prova do aceite dos Termos, da Política e da escolha de
+  # promoções. Roda no after_create — se falhar, a conta também não é criada. Sem a
+  # tabela (migration não aplicada em produção) o cadastro segue como antes.
+  def record_signup_consents
+    return unless UserConsent.available?
+
+    marketing = ActiveModel::Type::Boolean.new.cast(marketing_opt_in) || false
+    accept_legal_terms!(context: signup_consent_context, marketing: marketing)
+  end
 
   # Listas: sem vazios e repetidos, só opções conhecidas; "Prefiro não informar" vale sozinho
   def normalize_profile_details

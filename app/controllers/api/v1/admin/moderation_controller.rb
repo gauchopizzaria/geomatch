@@ -16,7 +16,11 @@ module Api
           verified_users = verified_scope.page(params[:page]).per(PAGE_SIZE)
           rejected_users = rejected_scope.page(params[:page]).per(PAGE_SIZE)
 
-          Rails.logger.debug "[Moderation#index] Pendentes: #{pending_scope.count} | Verificados: #{verified_scope.count} | Recusados: #{rejected_scope.count}"
+          # Quem recebeu os links dos documentos (LGPD). Registro por abertura de arquivo
+          # depende do acesso restrito aos documentos (proposta do Passo 8.4).
+          listed = (pending_users.to_a + verified_users.to_a + rejected_users.to_a)
+                     .select { |u| KycDocuments.attached?(u) }.map(&:id).uniq
+          audit!("kyc_documents_listed", 0, user_ids: listed) if listed.any?
 
           render json: {
             pending:  pending_users.map  { |u| serialize(u) },
@@ -33,11 +37,14 @@ module Api
           render json: { pending: [], verified: [], rejected: [], pagination: { current_page: 1, total_pages: 0, total_count: 0 } }, status: :ok
         end
 
-        # Marca usuário como verificado e remove a foto de verificação
+        # Aprova a verificação e apaga documento e selfie (decisão tomada — LGPD).
+        # Antes chamava user.verification_photo, que não existe no User.
         def verify_user
           user = User.find(params[:id])
           user.update!(verified: true)
-          user.verification_photo.purge_later if user.verification_photo.attached?
+          user.update_columns(ai_moderation_status: "approved")
+          purge_kyc_documents(user)
+          audit!("verify_user", user, decision: "approved")
           render json: { id: user.id, verified: true, message: 'Usuário verificado com sucesso.' }
         rescue ActiveRecord::RecordNotFound
           api_not_found('Usuário não encontrado.')
@@ -49,8 +56,13 @@ module Api
         def reject_photo
           user = User.find(params[:id])
           reason = params[:reason].presence || 'Documentos não correspondem ao perfil.'
+          # Recusa registrada: a pessoa vê o motivo e pode pedir revisão humana (tela de verificação)
+          user.update_columns(ai_moderation_status: "rejected",
+                              ai_moderation_details: { reason: "admin_rejected", message: reason.to_s.first(300) })
           purge_kyc_documents(user)
-          Rails.logger.info "[MODERATION] Documentos recusados para User##{user.id} (#{user.email}). Motivo: #{reason}"
+          audit!("reject_photo", user, decision: "rejected", reason: reason.to_s.first(300))
+          UserMailer.verification_rejected(user).deliver_later
+          Rails.logger.info "[MODERATION] Documentos recusados para User##{user.id}."
           render json: { id: user.id, message: 'Documentos removidos.' }
         rescue ActiveRecord::RecordNotFound
           api_not_found('Usuário não encontrado.')
@@ -71,6 +83,7 @@ module Api
             ai_moderation_details: nil
           )
           AnalyzeVerificationPhotoJob.perform_later(user.id)
+          audit!("kyc_reanalyze", user)
           render json: { success: true, message: "Reanálise enfileirada com sucesso." }
         rescue ActiveRecord::RecordNotFound
           api_not_found("Usuário não encontrado.")
@@ -84,7 +97,8 @@ module Api
             ai_moderation_score:   nil,
             ai_moderation_details: nil
           )
-          Rails.logger.info "[MODERATION] Rejeição revertida para User##{user.id} (#{user.email})."
+          audit!("kyc_undo_rejection", user)
+          Rails.logger.info "[MODERATION] Rejeição revertida para User##{user.id}."
           render json: { id: user.id, message: 'Rejeição revertida. O usuário pode reenviar os documentos.' }
         rescue ActiveRecord::RecordNotFound
           api_not_found('Usuário não encontrado.')
@@ -98,6 +112,7 @@ module Api
 
           user.ban!
           purge_kyc_documents(user)
+          audit!("ban_user", user, source: "moderation")
           render json: { id: user.id, banned: true, message: 'Conta banida e documentos removidos.' }
         rescue ActiveRecord::RecordNotFound
           api_not_found('Usuário não encontrado.')
@@ -147,9 +162,7 @@ module Api
         end
 
         def purge_kyc_documents(user)
-          user.document_front.purge_later          if user.document_front.attached?
-          user.document_back.purge_later           if user.document_back.attached?
-          user.selfie_with_document.purge_later    if user.selfie_with_document.attached?
+          KycDocuments.purge!(user)
         end
       end
     end

@@ -22,7 +22,7 @@ RSpec.describe "Favoritos (/favorites)", type: :request do
 
     expect(page.at_css(".fv-title").text).to eq("Favoritos")
     expect(page.at_css("#favorites-count").text).to eq("2 perfis salvos")
-    expect(page.css(".fv-card-name strong").map(&:text)).to eq([ "João", "Maria Clara" ]) # mais recente primeiro
+    expect(page.css(".fv-card-name strong").map(&:text)).to eq([ "João", "Maria" ]) # mais recente primeiro
     expect(page.css(".fv-card-place").map(&:text)).to eq([ "Recife, PE", "Salvador, BA" ])
     expect(page.at_css("#favorite-card-#{maria.id} a.fv-card-link")["href"]).to eq("/users/#{maria.id}")
 

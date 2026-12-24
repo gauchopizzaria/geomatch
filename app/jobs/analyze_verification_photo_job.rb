@@ -13,7 +13,8 @@ class AnalyzeVerificationPhotoJob < ApplicationJob
       document_front_url: user.document_front.url,
       document_back_url:  user.document_back.url,
       selfie_url:         user.selfie_with_document.url,
-      expected_name:      user.display_name
+      expected_name:      user.username, # nome completo: exige nome e sobrenome
+      expected_birthdate: user.birthdate
     )
 
     user.update_columns(
@@ -35,11 +36,11 @@ class AnalyzeVerificationPhotoJob < ApplicationJob
     case status
     when :approved
       user.update(verified: true)
+      # Decisão tomada: documento e selfie não são mais necessários (LGPD)
+      KycDocuments.purge!(user, later: false)
       Rails.logger.info "[AnalyzeVerificationPhotoJob] User##{user_id} verificado automaticamente pela IA."
     when :rejected
-      user.document_front.purge
-      user.document_back.purge
-      user.selfie_with_document.purge
+      KycDocuments.purge!(user, later: false)
       UserMailer.verification_rejected(user).deliver_later
       Rails.logger.info "[AnalyzeVerificationPhotoJob] User##{user_id} documentos removidos pela IA (KYC rejeitado)."
     when :manual_review

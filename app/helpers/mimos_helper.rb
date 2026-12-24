@@ -32,6 +32,17 @@ module MimosHelper
     "#{rate.frac.zero? ? rate.to_i : rate.round(2).to_s('F').tr('.', ',')}%"
   end
 
+  # "88%": o que fica com quem recebe
+  def mimo_receiver_percent
+    rate = (1 - MimoFeeCalculator.service_fee_rate) * 100
+    "#{rate.frac.zero? ? rate.to_i : rate.round(2).to_s('F').tr('.', ',')}%"
+  end
+
+  # Ainda não enviou nenhum Mimo pago: mostra o aviso de primeiro envio (pages/_mimo_first_notice)
+  def mimo_first_send?(user)
+    user.present? && !user.mimo_transactions_sent.where(status: %w[completed refunded]).exists?
+  end
+
   def mimo_hold_days
     (UserWallet::RECEIVED_MIMO_HOLD / 1.day).to_i
   end

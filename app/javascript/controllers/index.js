@@ -121,6 +121,9 @@ application.register("privacy-toggle", PrivacyToggleController)
 import LogoutSheetController from "./logout_sheet_controller"
 application.register("logout-sheet", LogoutSheetController)
 
+import NativeLocationGuardController from "./native_location_guard_controller"
+application.register("native-location-guard", NativeLocationGuardController)
+
 import DeleteAccountSheetController from "./delete_account_sheet_controller"
 application.register("delete-account-sheet", DeleteAccountSheetController)
 

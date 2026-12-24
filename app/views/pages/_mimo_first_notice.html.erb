@@ -1,0 +1,20 @@
+<%# Aviso antes do primeiro envio de Mimo (Passo 11.4 das correções LGPD). Aparece até a
+    pessoa ter um Mimo pago (MimosHelper#mimo_first_send?). Locals:
+      who:          primeiro nome de quem recebe (ou nil)
+      value_target: nome do target Stimulus que recebe "R$ 8,80" (ou nil para mostrar o %) %>
+<div class="ms-first-notice" role="note">
+  <strong>Antes do seu primeiro Mimo</strong>
+  <ul>
+    <li>A taxa do serviço é de <%= mimo_fee_percent %> do valor.</li>
+    <li>
+      <%= who || "Quem recebe" %> recebe
+      <% if value_target %>
+        <strong data-<%= value_target %>></strong> na carteira (<%= mimo_receiver_percent %> do valor).
+      <% else %>
+        <%= mimo_receiver_percent %> do valor na carteira.
+      <% end %>
+    </li>
+    <li>A pessoa não tem nenhuma obrigação de responder ou de retribuir.</li>
+    <li>É um presente simbólico: não compra encontro, conversa nem qualquer contrapartida.</li>
+  </ul>
+</div>

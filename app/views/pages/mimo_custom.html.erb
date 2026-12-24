@@ -47,6 +47,9 @@
       <span>Celular de quem vai receber</span>
       <input type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(00) 00000-0000"
              data-mimo-custom-target="phone" data-action="input->mimo-custom#maskPhone">
+      <% unless MimoRules.phone_gift_available? %>
+        <small>No momento, Mimos só vão para quem já tem GeoMatch: abra o perfil ou a conversa da pessoa e toque em Mimo.</small>
+      <% end %>
     </label>
   <% end %>
 
@@ -85,6 +88,9 @@
   <p class="ms-field-hint">Uma mensagem que vai junto com o presente</p>
 
   <div class="ms-custom-footer">
+    <% if mimo_first_send?(current_user) %>
+      <%= render "pages/mimo_first_notice", who: who, value_target: nil %>
+    <% end %>
     <p class="ms-custom-fee">
       <%= who ? "#{who} recebe" : "Quem recebe ganha" %> o valor na carteira GeoMatch (taxa de <%= mimo_fee_percent %>).
     </p>

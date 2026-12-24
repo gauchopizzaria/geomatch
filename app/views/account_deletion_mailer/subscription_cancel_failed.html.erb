@@ -1,0 +1,12 @@
+<h2>ALERTA — assinatura não cancelada no Mercado Pago</h2>
+
+<p>A conta abaixo foi encerrada ou banida, mas o cancelamento da assinatura de cartão no Mercado Pago falhou em todas as tentativas automáticas.</p>
+
+<table cellpadding="6" style="border-collapse: collapse;">
+  <tr><td><strong>Assinatura (preapproval):</strong></td><td><%= @preapproval_id %></td></tr>
+  <tr><td><strong>Usuário (id interno):</strong></td><td><%= @user_id %></td></tr>
+  <tr><td><strong>Motivo:</strong></td><td><%= @reason %></td></tr>
+  <tr><td><strong>Último erro:</strong></td><td><%= @error %></td></tr>
+</table>
+
+<p><strong>Ação necessária:</strong> cancele esta assinatura à mão no painel do Mercado Pago, para que não haja novas cobranças. Se alguma cobrança já caiu depois do encerramento, devolva.</p>

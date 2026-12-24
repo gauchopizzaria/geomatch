@@ -19,7 +19,7 @@ module Api
       #   kyc_ai_auto_approve_threshold → IA só aprova sozinha acima disso
       #   min_ios/android_version → guardado para o app nativo (/configurations/native.json)
       class AppSettingsController < BaseController
-        NUMERIC = %w[map_radius_m free_messages_per_day max_photos stories_hours].freeze
+        NUMERIC = %w[map_radius_m free_messages_per_day max_photos stories_hours kyc_documents_retention_days].freeze
         BOOLEAN = %w[stories_enabled mimos_enabled wallet_enabled city_search_enabled voice_messages_enabled maintenance_mode].freeze
 
         def show
@@ -41,6 +41,9 @@ module Api
           errors << "Mensagens do Free precisam ser 0 ou mais." if changes["free_messages_per_day"]&.negative?
           errors << "Fotos no perfil: de 1 a 12." if changes["max_photos"] && !changes["max_photos"].between?(1, 12)
           errors << "Duração do story: de 1 a 168 horas." if changes["stories_hours"] && !changes["stories_hours"].between?(1, 168)
+          if changes["kyc_documents_retention_days"] && !changes["kyc_documents_retention_days"].between?(1, 30)
+            errors << "Prazo dos documentos da verificação: de 1 a 30 dias."
+          end
           likes = incoming.key?("free_likes_per_day") ? incoming["free_likes_per_day"].to_i : nil
           errors << "Curtidas do Free precisam ser 1 ou mais." if likes && likes < 1
           return render(json: { error: errors.to_sentence }, status: :unprocessable_entity) if errors.any?

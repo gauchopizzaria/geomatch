@@ -55,8 +55,9 @@ RSpec.describe "Editar Perfil (/profile/edit)", type: :request do
       expect(page.css('input[name="user[gender]"]').map { |radio| radio["value"] })
         .to eq([ "Homem", "Mulher", "Não Binário", "Outro" ])
       expect(page.at_css('input[name="user[gender]"][checked]')["value"]).to eq("Homem")
-      expect(page.css('input[name="user[interested_in]"][checked]')).to be_empty
-      expect(page.css(".pe-warning").size).to eq(1) # só "Quero conhecer" está vazio
+      checked = page.css('input[name="user[interested_in]"][checked]').map { |i| i["value"] }
+      expect(checked).to eq([ User::INTERESTED_IN_NOT_INFORMED ]) # sem escolha = "Prefiro não informar"
+      expect(page.css(".pe-warning").size).to eq(0) # "Quero conhecer" vazio = "Prefiro não informar" (LGPD), sem aviso
 
       expect(page.at_css("select#user_state option[selected]")["value"]).to eq("BA")
       expect(page.at_css("input#user_city")["value"]).to eq("Salvador")

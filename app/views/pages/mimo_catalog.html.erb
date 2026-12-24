@@ -39,7 +39,12 @@
       <span>Celular de quem vai receber</span>
       <input type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(00) 00000-0000"
              data-mimo-send-target="phone" data-action="input->mimo-send#maskPhone">
-      <small>A pessoa ainda não tem GeoMatch? Ela recebe um SMS para resgatar o mimo.</small>
+      <%# Convite por celular desligado até existir o resgate (MimoRules::PHONE_GIFT_READY) %>
+      <% if MimoRules.phone_gift_available? %>
+        <small>A pessoa ainda não tem GeoMatch? Ela recebe um SMS para resgatar o mimo.</small>
+      <% else %>
+        <small>No momento, Mimos só vão para quem já tem GeoMatch: abra o perfil ou a conversa da pessoa e toque em Mimo.</small>
+      <% end %>
     </label>
   <% end %>
 
@@ -89,7 +94,8 @@
 
       <div class="ms-grid">
         <% category[:items].each do |item| %>
-          <% tiers = item.tier_list.map { |t| t.merge(price: mimo_money(t[:price_cents])) } %>
+          <% tiers = item.tier_list.map { |t| t.merge(price: mimo_money(t[:price_cents]),
+                                                      receiver: mimo_money(MimoFeeCalculator.receiver_value_cents(t[:price_cents]))) } %>
           <button type="button" class="ms-card<%= " is-selected" if item == first_item %>"
                   data-mimo-send-target="card"
                   data-action="mimo-send#choose"
@@ -133,6 +139,11 @@
       <input type="text" class="ms-note-input" maxlength="<%= MimoSelection::MESSAGE_MAX %>"
              placeholder="Escreva um recadinho (opcional)" aria-label="Recadinho (opcional)"
              enterkeyhint="send" data-mimo-send-target="message">
+
+      <% if mimo_first_send?(current_user) %>
+        <%= render "pages/mimo_first_notice", who: (@receiver ? mimo_first_name(@receiver) : nil),
+                                              value_target: "mimo-send-target=receiverValue" %>
+      <% end %>
 
       <p class="ms-sheet-error" role="alert" data-mimo-send-target="error" hidden></p>
 

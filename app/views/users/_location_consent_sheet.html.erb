@@ -1,0 +1,23 @@
+<%# Autorização de localização (LGPD) — map_3d.js abre esta folha antes de pedir a
+    permissão do sistema, quando a pessoa ainda não respondeu (location_consent
+    "undecided") ou toca no botão de tempo real com a localização desligada. A escolha
+    vai para POST /privacidade/localizacao/autorizacao (UsersController#location_consent).
+    Estilos .lc-* em discover.scss. %>
+<div class="lc-backdrop" id="location-consent-sheet" hidden>
+  <div class="lc-sheet" role="dialog" aria-modal="true" aria-labelledby="lc-title">
+    <span class="lc-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+    </span>
+    <h2 class="lc-title" id="lc-title">Usar sua localização</h2>
+    <p class="lc-text">
+      Autorizo o uso da minha localização, inclusive com o app em segundo plano, para aparecer
+      de forma aproximada a quem está a até 300 m. Posso desligar quando quiser.
+    </p>
+    <div class="lc-actions">
+      <button type="button" class="lc-btn lc-btn--primary" data-location-choice="background">Autorizar em segundo plano</button>
+      <button type="button" class="lc-btn" data-location-choice="foreground">Só com o app aberto</button>
+      <button type="button" class="lc-btn lc-btn--ghost" data-location-choice="none">Agora não</button>
+    </div>
+    <p class="lc-note">Você pode mudar isso em Meu Perfil › Privacidade e localização.</p>
+  </div>
+</div>

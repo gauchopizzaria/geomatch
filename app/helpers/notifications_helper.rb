@@ -30,7 +30,7 @@ module NotificationsHelper
   # Distância em km — nil se faltar localização ou se a pessoa estiver invisível /
   # tiver desligado o compartilhamento
   def shared_distance_km(viewer, other)
-    return nil if other.invisible? || other.share_location == false
+    return nil if other.invisible? || !other.sharing_location?
     return nil if [ viewer.latitude, viewer.longitude, other.latitude, other.longitude ].any?(&:blank?)
 
     Geocoder::Calculations.distance_between(

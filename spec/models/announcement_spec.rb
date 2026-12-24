@@ -4,7 +4,8 @@ RSpec.describe Announcement, type: :model do
   let(:admin) { create(:user, admin: true) }
 
   def announcement(**attrs)
-    Announcement.create!({ title: "Novidade", body: "Texto", status: "sent", sent_at: Time.current, sent_by: admin }.merge(attrs))
+    Announcement.create!({ title: "Novidade", body: "Texto", status: "sent", sent_at: Time.current, sent_by: admin,
+                           category: "service" }.merge(attrs))
   end
 
   describe "validações" do

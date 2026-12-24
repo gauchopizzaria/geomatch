@@ -82,12 +82,17 @@
       <label class="su-check">
         <%= f.check_box :terms_of_use, id: "terms-check" %>
         <span class="su-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-        <span>Li e aceito os <%= link_to "Termos de Uso", terms_path, target: "_blank", rel: "noopener" %></span>
+        <span>Tenho 18 anos ou mais e li e aceito os <%= link_to "Termos de Uso", terms_path, target: "_blank", rel: "noopener" %>.</span>
       </label>
       <label class="su-check">
         <%= f.check_box :data_policy, id: "policy-check" %>
         <span class="su-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-        <span>Aceito a <%= link_to "Política de Uso de Dados", privacy_path, target: "_blank", rel: "noopener" %></span>
+        <span>Li a <%= link_to "Política de Privacidade", privacy_path, target: "_blank", rel: "noopener" %> e sei como meus dados são usados.</span>
+      </label>
+      <label class="su-check">
+        <%= f.check_box :marketing_opt_in, id: "marketing-check" %>
+        <span class="su-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <span>Quero receber novidades e promoções. <small>(opcional)</small></span>
       </label>
     </div>
 

@@ -16,7 +16,7 @@ class AppConfig < ApplicationRecord
     "custom_enabled"           => true,   # "Mimo do seu jeito"
     "custom_min_cents"         => 500,
     "custom_max_cents"         => 50_000,
-    "phone_gift_enabled"       => true,   # mandar mimo para um telefone (convite por SMS)
+    "phone_gift_enabled"       => false,  # mandar mimo para um telefone (convite por SMS) — ver MimoRules::PHONE_GIFT_READY
     "gift_claim_days"          => 30,
     "daily_send_limit_cents"   => 0,      # 0 = sem limite
     "min_withdrawal_cents"     => 30_000,
@@ -39,7 +39,10 @@ class AppConfig < ApplicationRecord
     "maintenance_mode"              => false,
     "min_ios_version"               => "",
     "min_android_version"           => "",
-    "kyc_ai_auto_approve_threshold" => 0.9
+    "kyc_ai_auto_approve_threshold" => 0.9,
+    # Prazo máximo (dias) para apagar documento e selfie da verificação (KycDocuments).
+    # É o número mostrado na autorização da tela de verificação.
+    "kyc_documents_retention_days"  => 30
   }.freeze
 
   def self.available?

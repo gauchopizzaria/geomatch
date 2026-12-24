@@ -14,6 +14,7 @@ export default class extends Controller {
     "phone", "chips", "chip", "section", "card",
     "bar", "barIcon", "barName",
     "sheet", "sheetIcon", "sheetName", "tiers", "message", "error", "send", "sendLabel", "payHint",
+    "receiverValue", // aviso do primeiro envio (pages/_mimo_first_notice): quanto a pessoa recebe
     "info"
   ]
 
@@ -144,6 +145,7 @@ export default class extends Controller {
     if (!tier) return
 
     this.sendLabelTarget.textContent = `Enviar ${tier.label} · ${tier.price}`
+    if (this.hasReceiverValueTarget) this.receiverValueTarget.textContent = tier.receiver || ""
 
     // Sem pessoa cadastrada (convite por celular) é sempre Pix/cartão; com pessoa, só
     // quando o saldo não cobre

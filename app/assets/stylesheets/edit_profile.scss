@@ -552,6 +552,14 @@
   }
 }
 
+// "Quem quero conhecer": autorização e "Mostrar no meu perfil" (LGPD)
+.pe-consent {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin-top: 12px; font-size: 14px; line-height: 1.4; cursor: pointer;
+  input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: #8a6a3a; }
+}
+.pe-hint { margin: 10px 0 0; font-size: 13px; opacity: 0.8; }
+
 .pe-warning {
   display: flex;
   gap: 5px;

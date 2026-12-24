@@ -83,6 +83,10 @@ class MimoTransaction < ApplicationRecord
   end
 
   def exactly_one_recipient
+    # Destinatário que encerrou a conta (User#mimo_transactions_received, dependent:
+    # :nullify): o registro antigo fica sem os dois e continua podendo ser atualizado.
+    return if persisted? && !will_save_change_to_receiver_id? && !will_save_change_to_receiver_phone?
+
     has_receiver = receiver_id.present?
     has_phone    = receiver_phone.present?
 

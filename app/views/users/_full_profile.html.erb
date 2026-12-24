@@ -26,8 +26,9 @@
 <% favorite_id = local_assigns.key?(:favorite_id) ? favorite_id : current_user.favorites.where(favorited_user_id: user.id).pick(:id) %>
 <% own_profile = user == current_user %>
 <% has_photos  = user.has_real_avatar? || user.album_photos.attached? %>
-<% first_name  = user.display_name.to_s.split.first %>
-<% shown_name  = in_map ? user.display_name : first_name %>
+<% first_name  = user.first_name %>
+<%# Mapa e perfil: só o primeiro nome (LGPD) %>
+<% shown_name  = first_name %>
 <% place       = profile_place(user) %>
 <% hobbies = user.hobbies_list.map(&:to_s).map(&:strip).compact_blank %>
 <% my_hobbies = own_profile ? [] : current_user.hobbies_list.map { |h| h.to_s.strip.downcase } %>

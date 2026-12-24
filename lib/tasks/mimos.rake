@@ -150,4 +150,25 @@ namespace :mimos do
   rescue StandardError => e
     "erro ao consultar: #{e.class}: #{e.message}"
   end
+
+  # Passo 11.1 das correções LGPD: Mimos para celular já pagos e nunca resgatados (o
+  # resgate e a devolução automática não existem). Lista para devolver à mão — sem
+  # telefone nem nome, só ids, datas e valores.
+  #   bin/rails mimos:phone_gifts_pending
+  desc "Lista Mimos por celular pagos e não resgatados (para devolver)"
+  task phone_gifts_pending: :environment do
+    days  = AppConfig.mimo(:gift_claim_days).to_i
+    scope = MimoTransaction.pending_claim.where.not(receiver_phone: [ nil, "" ]).includes(:payment).order(:created_at)
+
+    puts "Mimos por celular pagos e não resgatados: #{scope.count} (prazo de resgate configurado: #{days} dias)"
+    scope.find_each do |mimo|
+      age = ((Time.current - mimo.created_at) / 1.day).floor
+      puts [
+        "mimo=#{mimo.id}", "enviado=#{mimo.created_at.to_date}", "dias=#{age}#{' (vencido)' if age > days}",
+        "valor=#{Money.new(mimo.price_cents, 'BRL').format}", "remetente=User##{mimo.sender_id}",
+        "pagamento=#{mimo.payment_id || 'saldo'}", "via=#{mimo.payment&.provider || 'carteira'}",
+        "mp_payment_id=#{mimo.payment&.mercado_pago_payment_id || '-'}"
+      ].join("  ")
+    end
+  end
 end

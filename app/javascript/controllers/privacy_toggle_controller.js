@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { openUpgradeModal } from "../upgrade_modal"
 import { showToast } from "../show_toast"
+import { stopNativeTracking } from "../live_location"
 
 // Interruptor da tela Privacidade e localização (e "Não mostrar minha idade" de Meu Perfil).
 //   POST url → { [key]: bool }   (ligado = valor true)
@@ -43,6 +44,8 @@ export default class extends Controller {
 
       const data = await response.json()
       this.checkedValue = data[this.keyValue] === true
+      // Localização desligada (ou sem segundo plano autorizado): para o rastreio nativo já
+      if (this.keyValue === "share_location" && data.location_consent !== "background") stopNativeTracking()
       this.announce()
     } catch (error) {
       console.error("[GeoMatch] Interruptor de privacidade:", error)

@@ -12,11 +12,12 @@ class Admin::AnnouncementsController < Admin::BaseController
 
   def create
     @announcement = Announcement.new(announcement_params.merge(
-      status:           "sending",
-      sent_by:          current_user,
-      sent_at:          Time.current,
-      recipients_count: Announcement.audience.count
+      status:  "sending",
+      sent_by: current_user,
+      sent_at: Time.current
     ))
+    # Promoção conta só quem autorizou; serviço/segurança, todas as contas
+    @announcement.recipients_count = @announcement.audience_scope.count
 
     if @announcement.save
       AnnouncementDeliveryJob.perform_later(@announcement.id)
@@ -62,7 +63,9 @@ class Admin::AnnouncementsController < Admin::BaseController
   private
 
   def announcement_params
-    params.require(:announcement).permit(:title, :body, :link_url, :link_label, :send_push, :show_in_app)
+    keys = [ :title, :body, :link_url, :link_label, :send_push, :show_in_app ]
+    keys << :category if Announcement.column_names.include?("category")
+    params.require(:announcement).permit(*keys)
   end
 
   def load_page
@@ -70,6 +73,8 @@ class Admin::AnnouncementsController < Admin::BaseController
     @views_by_id     = AnnouncementView.where(announcement_id: @announcements.map(&:id)).group(:announcement_id).count
     @audience_count  = Announcement.audience.count
     @push_count      = Announcement.push_audience.count
+    # Quantas contas autorizaram promoções (nil enquanto a migration não for aplicada)
+    @marketing_count = Announcement.audience.where(id: UserConsent.granted_user_ids("marketing")).count if UserConsent.available?
     @channels        = BulkPushSender.channels_status
     @my_devices      = my_devices
   end

@@ -11,6 +11,12 @@
 <% available_cents = @wallet ? @wallet.withdrawable_cents : 0 %>
 <% on_hold_cents   = @wallet ? @wallet.on_hold_cents : 0 %>
 <% minimum_cents   = WithdrawalService.minimum_amount_cents %>
+<%# ?encerrar=1 (vem de "Encerrar conta" com saldo, AccountClosure): saque do saldo inteiro,
+    liberado abaixo do mínimo — o "mínimo" da tela vira o próprio saldo e o POST leva
+    closing_account=1 (WithdrawalService confere tudo de novo). %>
+<% closing = params[:encerrar] == "1" && @wallet && available_cents.positive? &&
+             on_hold_cents.zero? && @wallet.pending_withdrawal_cents.to_i.zero? %>
+<% minimum_cents = available_cents if closing %>
 <% key_types = [
      [ "cpf",    "CPF",       "000.000.000-00",          "numeric", '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.4 1.7-2 3-2s2.4.6 3 2M14 10h4M14 13.5h3"/>' ],
      [ "phone",  "Celular",   "(00) 00000-0000",         "tel",     '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>' ],
@@ -35,7 +41,7 @@
      data-wallet-key-type-value="<%= saved_type %>"
      data-wallet-identity-value="<%= identity ? "locked" : "new" %>"
      data-wallet-password-required-value="<%= password_required %>"
-     data-wallet-withdraw-url-value="<%= withdraw_wallet_path %>"
+     data-wallet-withdraw-url-value="<%= closing ? withdraw_wallet_path(closing_account: 1) : withdraw_wallet_path %>"
      data-wallet-wallet-page-url-value="<%= mimo_wallet_page_path %>">
 
   <%= render "pages/wallet_header", back: mimo_wallet_page_path, title: "Sacar via Pix",
@@ -109,7 +115,11 @@
 
   <p class="wl-meta">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-    <span>Saque mínimo de <%= money.(minimum_cents) %> · cai em até 1 dia útil</span>
+    <% if closing %>
+      <span>Saque para encerrar a conta: o saldo inteiro, mesmo abaixo do mínimo · cai em até 1 dia útil. Depois que o Pix cair, volte em Meu Perfil para encerrar.</span>
+    <% else %>
+      <span>Saque mínimo de <%= money.(minimum_cents) %> · cai em até 1 dia útil</span>
+    <% end %>
   </p>
 
   <p class="wl-error" role="alert" data-wallet-target="error"></p>

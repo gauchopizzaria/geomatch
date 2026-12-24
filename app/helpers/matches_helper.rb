@@ -42,7 +42,7 @@ module MatchesHelper
   def connection_chip_text(match, viewer)
     other    = match.other_user(viewer)
     distance = match.has_attribute?(:distance_m) ? match.distance_m : nil
-    sharing  = [ viewer, other ].none? { |person| person.share_location == false }
+    sharing  = [ viewer, other ].all?(&:sharing_location?)
 
     if distance && sharing
       distance < 300 ? "Vocês se conectaram a menos de 300 m" : "Vocês se conectaram a #{approx_km_label(distance / 1000.0)}"

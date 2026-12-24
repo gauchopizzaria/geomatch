@@ -11,6 +11,16 @@
       Envie as <strong>três fotos</strong> abaixo com boa iluminação e nitidez.
     </p>
 
+    <%# Recusa: motivo e pedido de revisão humana (UsersController#send_verification) %>
+    <% rejected = current_user.ai_moderation_status == "rejected" %>
+    <% if rejected %>
+      <div class="kyc-rejected" role="status">
+        <strong>Sua verificação não foi aprovada</strong>
+        <p><%= UserMailer.rejection_reason_text(current_user.ai_moderation_details) %></p>
+        <p>Envie novas fotos abaixo. Se achar que houve engano, marque “Quero revisão por uma pessoa da equipe”.</p>
+      </div>
+    <% end %>
+
     <%= form_with url: send_verification_path, method: :patch, local: true, multipart: true, data: { turbo: false }, class: "verification-form" do |f| %>
 
       <%# --- Etapa 1 --- %>
@@ -91,10 +101,19 @@
         </label>
       </div>
 
-      <div class="kyc-notice">
-        <i class="fas fa-lock"></i>
-        Seus documentos são usados exclusivamente para verificar sua identidade e não são compartilhados.
-      </div>
+      <%# Autorização obrigatória e desmarcada (LGPD). Prazo: KycDocuments.retention_days %>
+      <label class="kyc-consent">
+        <input type="checkbox" name="identity_verification_consent" value="1" required>
+        <span>Autorizo a análise do meu documento e da minha selfie, inclusive por serviço automatizado do Google,
+          só para confirmar minha identidade. Eles serão apagados em até <%= KycDocuments.retention_days %> dias.</span>
+      </label>
+
+      <% if rejected %>
+        <label class="kyc-consent">
+          <input type="checkbox" name="human_review" value="1">
+          <span>Quero revisão por uma pessoa da equipe (sem a análise automática).</span>
+        </label>
+      <% end %>
 
       <div class="actions">
         <%= f.submit "Enviar para Análise", class: "btn-submit-gold", id: "btn-submit-kyc" %>
@@ -289,6 +308,20 @@
   }
 
   .kyc-notice i { color: var(--color-primary); flex-shrink: 0; margin-top: 2px; }
+
+  /* Autorização (LGPD) e recusa com motivo */
+  .kyc-consent {
+    display: flex; align-items: flex-start; gap: 10px;
+    font-size: 0.85rem; line-height: 1.45; text-align: left;
+    color: var(--color-text); margin-bottom: 1rem; cursor: pointer;
+  }
+  .kyc-consent input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: var(--color-primary); }
+  .kyc-rejected {
+    text-align: left; font-size: 0.88rem; line-height: 1.45;
+    border: 1px solid rgba(220, 80, 60, 0.4); background: rgba(220, 80, 60, 0.08);
+    border-radius: 12px; padding: 12px 14px; margin-bottom: 1.25rem;
+  }
+  .kyc-rejected p { margin: 6px 0 0; }
 
   /* Botões */
   .btn-submit-gold {

@@ -175,11 +175,21 @@
 
 /* --- GRUPOS DE SELEÇÃO (gênero, interesse, etc.) --- */
 .ob-gender-options,
+// "Quem quero conhecer": autorização e "Mostrar no meu perfil" (LGPD)
+.ob-consent {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin-top: 12px; font-size: 14px; line-height: 1.4; cursor: pointer;
+  input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: #8a6a3a; }
+  small { opacity: 0.75; }
+}
+
 .ob-radio-group {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
+
+.ob-radio-group[data-radio-group="interested_in"] { grid-template-columns: repeat(2, 1fr); }
 
 .ob-gender-btn {
   display: flex;

@@ -5,6 +5,7 @@ class ApplicationController < ActionController::Base
   before_action :disable_cache_for_auth, if: :devise_controller?
   before_action :update_last_seen, if: :user_signed_in?
   before_action :redirect_frozen_account!, if: :user_signed_in?
+  before_action :require_current_legal_consent!, if: :user_signed_in?
   before_action :require_onboarding!, if: :user_signed_in?
   before_action :set_default_seo_tags
   before_action :maintenance_gate!
@@ -17,7 +18,7 @@ class ApplicationController < ActionController::Base
     # Adicionei :terms_of_use e :data_policy na lista de atributos permitidos
     attributes = [
       :username, :bio, :birthdate, :avatar, :gender, :phone, :address,
-      :terms_of_use, :data_policy,
+      :terms_of_use, :data_policy, :marketing_opt_in,
       :education_level, :zip_code, :street, :neighborhood, :city, :state
     ]
 
@@ -59,6 +60,24 @@ class ApplicationController < ActionController::Base
     return unless current_user.account_frozen?
 
     redirect_to account_frozen_return_path
+  end
+
+  # Novo aceite (LGPD): quem não aceitou a versão atual dos Termos e da Política
+  # (LegalDocuments) vê /aceite antes de continuar. Só em navegação de página (GET
+  # HTML): pedidos JSON/XHR do mapa, chat etc. seguem. Termos, Política, suporte,
+  # exclusão de conta e sair (Devise) ficam sempre abertos.
+  LEGAL_CONSENT_OPEN = %w[pages public consents account_deletions].freeze
+
+  def require_current_legal_consent!
+    return unless request.get? && request.format.html?
+    return if request.xhr? || turbo_frame_request?
+    return if request.path.start_with?("/api/")
+    return if devise_controller?
+    return if LEGAL_CONSENT_OPEN.include?(controller_path)
+    return if current_user.accepted_current_legal_terms?
+
+    store_location_for(:user, request.fullpath)
+    redirect_to legal_consent_path
   end
 
   def require_onboarding!

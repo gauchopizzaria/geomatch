@@ -16,7 +16,8 @@ class StoriesController < ApplicationController
       # 2. Buscar stories próximos (ex: 50 km)
       # Excluir stories muito antigos (ex: 24 horas)
       @stories = Story.nearby(current_lat, current_lng, 50)
-                      .where('created_at >= ?', AppConfig.app(:stories_hours).to_i.hours.ago) # duração: Central
+                      .where('stories.created_at >= ?', AppConfig.app(:stories_hours).to_i.hours.ago) # duração: Central
+                      .where(user_id: visible_author_ids)
                       .includes(:user)
                       .distinct
                       .order(created_at: :desc)
@@ -55,6 +56,18 @@ class StoriesController < ApplicationController
   end
 
   private
+
+  # Autores cujos stories eu posso ver: fora quem bloqueei ou me bloqueou, contas
+  # ocultas, congeladas, banidas e quem não autorizou a localização
+  # (User.sharing_location). Os meus aparecem sempre.
+  def visible_author_ids
+    others = User.visible
+                 .where(banned_at: nil)
+                 .sharing_location
+                 .where.not(id: current_user.excluded_user_ids)
+                 .select(:id)
+    User.where(id: others).or(User.where(id: current_user.id)).select(:id)
+  end
 
   def story_params
     # Permitir o anexo de mídia (Active Storage) e a legenda

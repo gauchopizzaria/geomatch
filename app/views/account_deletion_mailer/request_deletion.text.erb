@@ -2,10 +2,16 @@ Solicitação de Exclusão de Conta — GeoMatch
 ============================================
 
 Uma nova solicitação de exclusão de conta e dados foi enviada pela página pública /exclusao-de-conta.
+A posse da conta foi confirmada pelo link enviado ao email cadastrado.
 
 Nome:               <%= @name %>
 Email da conta:     <%= @email %>
-Motivo:             <%= @reason %>
+<% if @user_id %>Usuário (id):       <%= @user_id %>
+<% end %>Motivo:             <%= @reason %>
 Data da solicitação: <%= Time.current.strftime('%d/%m/%Y %H:%M') %> (horário do servidor)
 
-Ação necessária: localizar a conta pelo email informado e processar a exclusão conforme a política de privacidade.
+<% if @blockers.any? %>Atenção antes de apagar:
+<% @blockers.each do |blocker| %>- <%= blocker %>
+<% end %>Pague o saldo da carteira via Pix ao titular e não apague registros de Mimos enviados.
+
+<% end %>Ação necessária: localizar a conta pelo email informado e processar a exclusão conforme a política de privacidade.

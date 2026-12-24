@@ -7,7 +7,7 @@ RSpec.describe "Folha Novidade", type: :request do
   let(:me)    { create(:user, onboarding_completed: true, plan: free_plan).tap { |u| u.update_columns(created_at: 3.days.ago) } }
   let!(:announcement) do
     Announcement.create!(title: "Chegou o áudio", body: "Segure o microfone.\nSolte para enviar.", link_url: "/matches",
-                         link_label: "Abrir o chat", status: "sent", sent_at: 1.hour.ago, sent_by: admin)
+                         link_label: "Abrir o chat", status: "sent", sent_at: 1.hour.ago, sent_by: admin, category: "service")
   end
 
   before { sign_in me, scope: :user }

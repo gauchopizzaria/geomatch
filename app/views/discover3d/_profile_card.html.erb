@@ -1,11 +1,11 @@
 <%# Card de perfil de "Explorar cidades" e de Favoritos (layout do mockup) %>
 <% photo_url = user.avatar_url %>
 <% location_text = [user.city, user.state].compact_blank.join(", ").presence || user.country.presence || "Localização oculta" %>
-<% _parts = user.display_name.to_s.split; short_name = _parts.size > 1 ? "#{_parts.first} #{_parts.last}" : _parts.first.to_s %>
+<% short_name = user.first_name %>
 
 <article class="profile-card">
-  <%= link_to user_path(user), class: "profile-card-link", aria: { label: "Ver perfil de #{user.display_name}" } do %>
-    <%= image_tag photo_url, class: "profile-card-img", alt: user.display_name, loading: "lazy" %>
+  <%= link_to user_path(user), class: "profile-card-link", aria: { label: "Ver perfil de #{user.first_name}" } do %>
+    <%= image_tag photo_url, class: "profile-card-img", alt: user.first_name, loading: "lazy" %>
   <% end %>
 
   <div class="profile-card-overlay"></div>
@@ -41,7 +41,7 @@
           method: :post,
           class: "card-action-btn card-action-chat",
           form: { class: "card-action-form" },
-          title: "Conversar com #{user.display_name}",
+          title: "Conversar com #{user.first_name}",
           aria: { label: "Enviar mensagem" } do %>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
     <% end %>

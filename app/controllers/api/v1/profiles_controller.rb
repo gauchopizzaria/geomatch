@@ -16,9 +16,8 @@ module Api
         if user.update(survey_params)
           render json: {
             success: true,
-            education_level:     user.education_level,
-            occupation:          user.occupation,
-            political_interests: user.political_interests
+            education_level: user.education_level,
+            occupation:      user.occupation
           }
         else
           render json: { success: false, errors: user.errors.full_messages },
@@ -28,12 +27,10 @@ module Api
 
       private
 
+      # political_interests saiu (LGPD): opinião política é dado sensível (art. 11).
+      # Se um app antigo ainda mandar, o valor é ignorado.
       def survey_params
-        params.require(:profile).permit(
-          :education_level,
-          :occupation,
-          political_interests: []
-        )
+        params.require(:profile).permit(:education_level, :occupation)
       end
     end
   end

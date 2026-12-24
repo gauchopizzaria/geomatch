@@ -18,9 +18,12 @@ function haversineMeters(lat1, lng1, lat2, lng2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+// Rastreio em segundo plano (iPhone/Android) SÓ com autorização registrada em
+// user_consents: options.background vem de User#location_consent_state
+// ("background"). Sem ela, só o GPS do navegador com o app aberto (watchPosition).
+
 // Inicia rastreamento direto — sempre liga, independente do estado anterior.
-// Usar na inicialização da tela para garantir que o GPS começa ligado.
-export function startLiveTracking(map, buttonElement, onLocationChange) {
+export function startLiveTracking(map, buttonElement, onLocationChange, options = {}) {
   if (watchId !== null) {
     navigator.geolocation.clearWatch(watchId);
     watchId = null;
@@ -28,17 +31,52 @@ export function startLiveTracking(map, buttonElement, onLocationChange) {
   isTracking = false;
   lastLat = null;
   lastLng = null;
-  startTracking(buttonElement, onLocationChange);
+  startTracking(buttonElement, onLocationChange, options);
 }
 
 // Alterna entre ligado/desligado — usar no evento de click do botão.
-export function toggleLiveTracking(map, buttonElement, onLocationChange) {
+export function toggleLiveTracking(map, buttonElement, onLocationChange, options = {}) {
   if (isTracking) {
     stopTracking(buttonElement);
     return false;
   } else {
-    startTracking(buttonElement, onLocationChange);
+    startTracking(buttonElement, onLocationChange, options);
     return true;
+  }
+}
+
+// De qual aparelho é este acesso (o logout remove só os tokens dele)
+export function currentPlatform() {
+  if (window.webkit?.messageHandlers?.locationHandler) return "ios";
+  if (window.Android) return "android";
+  return "web";
+}
+
+// Para o rastreio dos apps nativos (logout, localização desligada, segundo plano
+// retirado). Pode ser chamado mesmo se nada estiver rodando.
+export function stopNativeTracking() {
+  if (window.webkit?.messageHandlers?.locationHandler) {
+    window.webkit.messageHandlers.locationHandler.postMessage({ action: 'stopTracking' });
+  }
+  if (window.Android?.pararRastreioSegundoPlano) {
+    window.Android.pararRastreioSegundoPlano();
+  }
+}
+
+// Liga o rastreio em segundo plano dos apps nativos (só com autorização registrada)
+function startNativeBackground() {
+  // === BLOCO iOS ===
+  // Envia o token JWT para o Swift fazer POST direto em background (Authorization: Bearer).
+  if (window.webkit?.messageHandlers?.locationHandler) {
+    const apiToken = document.querySelector('meta[name="api-token"]')?.content ?? '';
+    window.webkit.messageHandlers.locationHandler.postMessage({ action: 'startTracking', apiToken: apiToken });
+  }
+
+  // === BLOCO Android ===
+  if (window.Android?.iniciarRastreioSegundoPlano) {
+    const apiToken = document.querySelector('meta[name="api-token"]')?.content ?? '';
+    const userId = document.querySelector('meta[name="current-user-id"]')?.content ?? '';
+    window.Android.iniciarRastreioSegundoPlano(userId, apiToken);
   }
 }
 
@@ -55,7 +93,7 @@ export function resetTracking(buttonElement) {
 }
 
 // map não é mais usado internamente — parâmetro mantido nos exports para compatibilidade
-function startTracking(buttonElement, onLocationChange) {
+function startTracking(buttonElement, onLocationChange, options = {}) {
   if (!("geolocation" in navigator)) {
     alert("Geolocalização não suportada pelo seu navegador.");
     return;
@@ -64,30 +102,8 @@ function startTracking(buttonElement, onLocationChange) {
   isTracking = true;
   nativeLocationCallback = onLocationChange || null;
   if (buttonElement) buttonElement.classList.add("active-tracking");
-  console.log("📍 Iniciando rastreamento contínuo...");
 
-  // === BLOCO iOS ===
-  if (window.webkit?.messageHandlers?.locationHandler) {
-    // Envia o token JWT junto com a ação para que o Swift possa fazer
-    // requisições HTTP diretas a POST /users/update_location em background,
-    // sem depender de evaluateJavaScript (que falha com WKWebView suspenso).
-    // O Swift deve armazenar apiToken e incluí-lo como:
-    //   Authorization: Bearer <apiToken>
-    // O token tem validade de 7 dias e é renovado a cada abertura do app.
-    const apiToken = document.querySelector('meta[name="api-token"]')?.content ?? '';
-    window.webkit.messageHandlers.locationHandler.postMessage({
-      action:   'startTracking',
-      apiToken: apiToken
-    });
-  }
-
-  // === BLOCO Android ===
-  if (window.Android?.iniciarRastreioSegundoPlano) {
-    const apiToken = document.querySelector('meta[name="api-token"]')?.content ?? '';
-    const userId = document.querySelector('meta[name="current-user-id"]')?.content ?? '';
-    window.Android.iniciarRastreioSegundoPlano(userId, apiToken);
-    console.log("📲 Android: Serviço de segundo plano iniciado com userId:", userId);
-  }
+  if (options.background) startNativeBackground();
 
   watchId = navigator.geolocation.watchPosition(
     (position) => {
@@ -99,9 +115,9 @@ function startTracking(buttonElement, onLocationChange) {
       if (lastLat !== null) {
         const dist = haversineMeters(lastLat, lastLng, lat, lng);
         if (dist < MIN_MOVE_METERS) return;
-        console.log(`🚶 Movimento real detectado: ${dist.toFixed(1)}m → (${lat.toFixed(6)}, ${lng.toFixed(6)})`);
+        console.log(`🚶 Movimento real detectado: ${dist.toFixed(1)}m`);
       } else {
-        console.log(`📍 Posição inicial fixada: (${lat.toFixed(6)}, ${lng.toFixed(6)})`);
+        console.log("📍 Posição inicial fixada");
       }
 
       lastLat = lat;
@@ -139,18 +155,8 @@ function stopTracking(buttonElement) {
   lastLng = null;
   nativeLocationCallback = null;
   if (buttonElement) buttonElement.classList.remove("active-tracking");
-  console.log("🛑 Rastreamento contínuo parado.");
 
-  // === BLOCO iOS ===
-  if (window.webkit?.messageHandlers?.locationHandler) {
-    window.webkit.messageHandlers.locationHandler.postMessage({ action: 'stopTracking' });
-  }
-
-  // === BLOCO Android ===
-  if (window.Android?.pararRastreioSegundoPlano) {
-    window.Android.pararRastreioSegundoPlano();
-    console.log("📲 Android: Serviço de segundo plano parado");
-  }
+  stopNativeTracking();
 }
 
 export function isCurrentlyTracking() {
@@ -167,9 +173,9 @@ window.handleNativeLocationUpdate = (latitude, longitude) => {
   if (lastLat !== null) {
     const dist = haversineMeters(lastLat, lastLng, lat, lng);
     if (dist < MIN_MOVE_METERS) return;
-    console.log(`🌐 [iOS Native] Movimento: ${dist.toFixed(1)}m → (${lat.toFixed(6)}, ${lng.toFixed(6)})`);
+    console.log(`🌐 [iOS Native] Movimento: ${dist.toFixed(1)}m`);
   } else {
-    console.log(`🌐 [iOS Native] Posição inicial: (${lat.toFixed(6)}, ${lng.toFixed(6)})`);
+    console.log("🌐 [iOS Native] Posição inicial recebida");
   }
 
   lastLat = lat;
@@ -198,9 +204,9 @@ window.handleAndroidLocationUpdate = (latitude, longitude) => {
   if (lastLat !== null) {
     const dist = haversineMeters(lastLat, lastLng, lat, lng);
     if (dist < MIN_MOVE_METERS) return;
-    console.log(`🌐 [Android Native] Movimento: ${dist.toFixed(1)}m → (${lat.toFixed(6)}, ${lng.toFixed(6)})`);
+    console.log(`🌐 [Android Native] Movimento: ${dist.toFixed(1)}m`);
   } else {
-    console.log(`🌐 [Android Native] Posição inicial: (${lat.toFixed(6)}, ${lng.toFixed(6)})`);
+    console.log("🌐 [Android Native] Posição inicial recebida");
   }
 
   lastLat = lat;

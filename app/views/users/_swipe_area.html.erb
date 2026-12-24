@@ -104,8 +104,14 @@
       </span>
     </div>
 
-    <h2 class="le-title">Novas pessoas estão a caminho</h2>
-    <p class="le-text">Gente nova entra no GeoMatch o tempo todo. Enquanto isso, amplie seus filtros ou espie quem está no mapa agora.</p>
+    <% if @missing_location %>
+      <%# UsersController#lead: sem posição salva (localização desligada ou nunca enviada) %>
+      <h2 class="le-title">Ative sua localização</h2>
+      <p class="le-text">As sugestões usam a sua localização para mostrar quem está perto. Abra o mapa e autorize a localização, ou procure por cidade em Explorar.</p>
+    <% else %>
+      <h2 class="le-title">Novas pessoas estão a caminho</h2>
+      <p class="le-text">Gente nova entra no GeoMatch o tempo todo. Enquanto isso, amplie seus filtros ou espie quem está no mapa agora.</p>
+    <% end %>
 
     <% if chips.any? %>
       <ul class="le-chips" aria-label="Filtros ajustados">
