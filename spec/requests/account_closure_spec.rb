@@ -220,6 +220,23 @@ RSpec.describe "Encerrar conta", type: :request do
       )
     end
 
+    it "visual do site novo: explica a confirmação por e-mail, razão social e um rodapé só" do
+      get account_deletion_path
+      page = Nokogiri::HTML(response.body)
+
+      expect(page.css("h1").map { |h| h.text.squish }).to eq([ "Exclusão de conta" ])
+      text = page.at_css(".gm-site.lview").text.squish
+      expect(text).to include("Enviamos um link para o e-mail da conta. Depois que você confirmar, concluímos a exclusão em até 30 dias.",
+                              "GEOMATCH SOLUCOES E SERVICOS ONLINE LTDA", "CNPJ 64.653.020/0001-44")
+      expect(text).not_to include("GeoMatch Tecnologia LTDA", "A equipe confirma o pedido")
+
+      form = page.at_css("form.lform")
+      expect(form["action"]).to eq(account_deletion_path)
+      expect(form.css("[name]").map { |f| f["name"] }).to include("name", "email", "reason", "website")
+      expect(form.at_css("input[type=checkbox][required]")).to be_present # "Entendi que a exclusão é definitiva"
+      expect(page.css(".gm-site-footer").size).to eq(1)
+    end
+
     it "manda o link de confirmação para o e-mail da conta, não para a equipe" do
       expect {
         post account_deletion_path, params: { name: "Samuel Santiago", email: user.email.upcase, reason: "" }
@@ -241,6 +258,9 @@ RSpec.describe "Encerrar conta", type: :request do
       expect { get confirm_account_deletion_path(token: token) }.not_to have_enqueued_mail
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Confirmar exclusão da conta")
+      confirm_page = Nokogiri::HTML(response.body)
+      expect(confirm_page.at_css(".gm-site.lview form.lform input[name=token]")["value"]).to eq(token)
+      expect(confirm_page.css(".gm-site-footer").size).to eq(1)
 
       expect {
         post confirm_account_deletion_path, params: { token: token }

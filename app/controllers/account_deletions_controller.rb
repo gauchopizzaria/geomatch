@@ -24,6 +24,8 @@ class AccountDeletionsController < ApplicationController
              with: -> { redirect_to account_deletion_path, alert: "Muitas solicitações seguidas. Tente de novo em alguns minutos." }
 
   before_action :set_seo_tags
+  # As telas trazem o próprio rodapé (shared/_site_footer): sem o do layout
+  before_action -> { @hide_layout_footer = true }, only: %i[new confirm]
   before_action :load_confirmation, only: %i[confirm finalize]
 
   def new; end

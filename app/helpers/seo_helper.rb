@@ -30,7 +30,7 @@ module SeoHelper
       "image": image_url("logo-geomatch.svg"),
       "author": {
         "@type": "Organization",
-        "name": "GeoMatch Tecnologia LTDA",
+        "name": "GEOMATCH SOLUCOES E SERVICOS ONLINE LTDA",
         "url": "https://geomatchbr.com"
       }
     }

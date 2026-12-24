@@ -1,21 +1,24 @@
-<%# Ajuda e suporte (/suporte) — aberta por "Ajuda e suporte" em Meu Perfil; também é
-    pública (link "Central de Suporte" do rodapé). Layout do mockup; estilos .hs-* em
-    help_support.scss. O FAQ é um <details> por pergunta (a primeira já aberta) e
-    alimenta também o FAQPage do schema.org. %>
+<%# Ajuda e suporte (/suporte): pública e aberta por Meu Perfil. O FAQ alimenta também o FAQPage do schema.org. %>
+<% content_for :head do %>
+  <%= stylesheet_link_tag "landing_page", media: "all" %>
+  <%= stylesheet_link_tag "site_novo", media: "all" %>
+<% end %>
 <%
-  support_email = "suporte@geomatchbr.com"
   faq = [
     [ "Como excluir minha conta?",
-      "Vá em <strong>Perfil › Configurações › Encerrar conta</strong>. Se precisar de ajuda, mande um e-mail com o assunto “Excluir conta”." ],
+      %(No app, vá em <strong>Perfil › Configurações › Encerrar conta</strong>. Sem acesso ao app, use a página de <a href="#{account_deletion_path}">exclusão de conta</a>.) ],
     [ "Como cancelar minha assinatura?",
-      "Depende de como você pagou. No cartão, a assinatura renova todo mês até você cancelar em <strong>Meu Perfil › Cancelar assinatura</strong>. O plano continua até o fim do período já pago. No Pix ou débito, você paga só 1 mês e o plano não renova. Para pedir reembolso, escreva para <a href=\"mailto:#{support_email}\">#{support_email}</a>." ],
+      %(Depende de como você pagou. <strong>No cartão</strong>, a assinatura renova todo mês até você cancelar em <strong>Meu Perfil › Cancelar assinatura</strong>. O plano continua até o fim do período já pago. <strong>No Pix ou débito</strong>, você paga só 1 mês e o plano não renova. Para pedir reembolso, escreva para <a href="mailto:suporte@geomatchbr.com">suporte@geomatchbr.com</a>.) ],
+    [ "Quando posso sacar meus Mimos?",
+      %(A partir de #{mimo_withdraw_minimum}, via Pix, #{mimo_hold_days} dias após o recebimento. A chave precisa ser do seu próprio CPF.) ],
     [ "Como denunciar alguém?",
-      "Abra o perfil da pessoa e toque em <strong>Denunciar</strong>, no fim da página, ou use <strong>Central de Segurança › Denunciar</strong>. Nossa equipe analisa as denúncias em até 24 horas." ],
+      %(Abra o perfil da pessoa e toque em <strong>Denunciar</strong>, no fim da página, ou use <strong>Central de Segurança › Denunciar</strong>. Nossa equipe analisa as denúncias em até 24 horas.) ],
     [ "Não recebo notificações",
-      "Confira se as notificações do GeoMatch estão permitidas nos ajustes do celular (<strong>Ajustes › Notificações › GeoMatch</strong>) ou do navegador, se você usa pelo site. Depois feche e abra o app de novo." ]
+      %(Confira se as notificações do GeoMatch estão permitidas nos ajustes do celular (<strong>Ajustes › Notificações › GeoMatch</strong>) ou do navegador, se você usa pelo site. Depois feche e abra o app de novo.) ],
+    [ "Quero uma cópia dos meus dados",
+      %(Escreva para suporte@geomatchbr.com pedindo seus dados. Veja seus direitos na <a href="#{privacy_path(anchor: 'p-11')}">Política de Privacidade</a>.) ]
   ]
 %>
-
 <script type="application/ld+json">
 <%= raw({
   "@context": "https://schema.org/",
@@ -26,66 +29,20 @@
   }
 }.to_json) %>
 </script>
-
-<div class="help-support">
-
-  <%# --- 1. TOPO --- %>
-  <div class="hs-header">
-    <%= link_to (user_signed_in? ? my_profile_path : root_path), class: "hs-back", aria: { label: "Voltar" } do %>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-    <% end %>
-    <div class="hs-heading">
-      <h1 class="hs-title"><span>Ajuda e suporte</span></h1>
-      <p class="hs-subtitle">Precisa de ajuda? Estamos aqui para você.</p>
-    </div>
-  </div>
-
-  <%# --- 2. FALE COM A GENTE --- %>
-  <section class="hs-contact">
-    <div class="hs-contact-head">
-      <span class="hs-contact-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg>
-      </span>
-      <div>
-        <h2 class="hs-contact-title">Fale com a gente</h2>
-        <p class="hs-contact-text">Respondemos em até 48 horas úteis</p>
-      </div>
-    </div>
-    <%= mail_to support_email, "Enviar e-mail", subject: "Suporte GeoMatch", class: "hs-contact-btn" %>
-    <p class="hs-contact-email"><%= support_email %></p>
-  </section>
-
-  <%# --- 3. CENTRAL DE SEGURANÇA (só com login: a página dela pede conta) --- %>
-  <% if user_signed_in? %>
-    <%= link_to safety_center_path, class: "hs-safety" do %>
-      <span class="hs-safety-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4M12 16h.01"/></svg>
-      </span>
-      <span class="hs-safety-text">
-        <strong>Central de Segurança</strong>
-        <span>Se for urgente, comece por aqui</span>
-      </span>
-      <svg class="hs-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
-    <% end %>
+<div class="gm-site lview">
+<header class="ltop"><div class="wrap"><%= link_to (user_signed_in? ? my_profile_path : root_path), class: "lback" do %>‹ Voltar<% end %><span class="kicker">Ajuda e suporte</span><h1 class="display">Como podemos <span class="hl">ajudar?</span></h1><p>Respondemos em até 48 horas úteis.</p>
+</div></header>
+<div class="lbody sec--cream-2"><div class="wrap lnar">
+<section class="sos"><div><b>Está em perigo agora?</b><span>Ligue 190. Depois, conte com a Central de Segurança dentro do app.</span></div><a href="tel:190">Ligar 190</a></section>
+<% if user_signed_in? %><%= link_to safety_center_path, class: "lcard lsafe" do %><strong>Central de Segurança ›</strong><span>Modo Pânico, compartilhar local e denúncias</span><% end %><% end %>
+<div class="faq">
+  <% faq.each_with_index do |(question, answer), index| %>
+    <details <%= "open" if index.zero? %>><summary><%= question %></summary><p><%= sanitize answer, tags: %w[strong a], attributes: %w[href] %></p></details>
   <% end %>
-
-  <%# --- 4. PERGUNTAS FREQUENTES --- %>
-  <h2 class="hs-section-title">Perguntas frequentes</h2>
-  <div class="hs-faq">
-    <% faq.each_with_index do |(question, answer), index| %>
-      <details class="hs-faq-item" name="faq" <%= "open" if index.zero? %>>
-        <summary>
-          <span><%= question %></span>
-          <svg class="hs-faq-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        </summary>
-        <p><%= sanitize answer, tags: %w[strong a], attributes: %w[href] %></p>
-      </details>
-    <% end %>
-  </div>
-
-  <%# --- 5. DICA --- %>
-  <div class="hs-note">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-    <p>Para agilizar, conte no e-mail seu nome de usuário e o que aconteceu, com o máximo de detalhes.</p>
-  </div>
 </div>
+<section class="lcard talk"><h2>Não achou sua resposta?</h2><p>Conte no e-mail seu nome de usuário e o que aconteceu, com o máximo de detalhes.</p>
+<a class="btn btn--gold" href="mailto:suporte@geomatchbr.com">Enviar e-mail</a><p class="lsmall">suporte@geomatchbr.com</p>
+</section>
+<div class="lquick"><a href="<%= terms_path %>">Termos de Uso ›</a><a href="<%= privacy_path %>">Política de Privacidade ›</a><a href="<%= account_deletion_path %>">Exclusão de conta ›</a></div></div></div>
+</div>
+<%= render "shared/site_footer" unless turbo_native_app? %>

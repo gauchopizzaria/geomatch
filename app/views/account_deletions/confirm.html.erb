@@ -1,34 +1,28 @@
 <%# Link do e-mail de confirmação (AccountDeletionsController#confirm). O botão faz o POST
-    que envia o pedido à equipe — abrir o link sozinho não confirma nada. %>
-<div class="gm-del-page">
-  <div class="gm-del-card">
-    <h1 class="gm-del-brand">GeoMatch</h1>
-    <h2 class="gm-del-title">Confirmar exclusão da conta</h2>
-
-    <p class="gm-del-intro">
-      Ao confirmar, o pedido de exclusão da conta <strong><%= @user.email.sub(/(?<=.).+(?=@)/) { |m| "*" * m.length } %></strong>
-      vai para a nossa equipe, que remove a conta e os dados em até 30 dias. Dados de pagamento
-      podem ser guardados pelo período exigido por lei.
-    </p>
-
-    <% if AccountClosure.blockers(@user).any? %>
-      <div class="gm-del-alert" role="alert">
-        Você tem saldo na carteira, um saque em andamento ou Mimos enviados. Nossa equipe entra
-        em contato pelo e-mail da conta para pagar o saldo via Pix antes de excluir.
-      </div>
-    <% end %>
-
-    <%= form_with url: confirm_account_deletion_path, method: :post, class: "gm-del-form", data: { turbo: false } do %>
-      <%= hidden_field_tag :token, @token %>
-      <div class="ob-actions">
-        <%= submit_tag "Confirmar exclusão da conta", class: "ob-btn-submit" %>
-      </div>
-    <% end %>
-
-    <p class="gm-del-footer-note">
-      Mudou de ideia? É só fechar esta página: nada será excluído.
-    </p>
-  </div>
+    que envia o pedido à equipe — abrir o link sozinho não confirma nada. Visual do site novo (site_novo.css). %>
+<% content_for :head do %>
+  <%= stylesheet_link_tag "landing_page", media: "all" %>
+  <%= stylesheet_link_tag "site_novo", media: "all" %>
+<% end %>
+<div class="gm-site lview">
+<header class="ltop"><div class="wrap"><%= link_to root_path, class: "lback" do %>‹ Voltar<% end %><span class="kicker">Sua conta</span><h1 class="display">Confirmar <span class="hl">exclusão</span></h1><p>Último passo do pedido de exclusão da conta e dos dados.</p>
+</div></header>
+<div class="lbody sec--cream-2"><div class="wrap lnar">
+<section class="lcard">
+  <h2>Conta <%= @user.email.sub(/(?<=.).+(?=@)/) { |m| "*" * m.length } %></h2>
+  <p>Ao confirmar, o pedido vai para a nossa equipe, que remove a conta e os dados em <strong>até 30 dias</strong>. Pagamentos, Mimos e saques ficam guardados pelo prazo que a lei exige.</p>
+</section>
+<% if AccountClosure.blockers(@user).any? %>
+  <section class="lcard warn" role="alert">
+    <h2>Antes de excluir</h2>
+    <p>Você tem saldo na carteira, um saque em andamento ou Mimos enviados. Nossa equipe entra em contato pelo e-mail da conta para pagar o saldo via Pix antes de excluir.</p>
+  </section>
+<% end %>
+<%= form_with url: confirm_account_deletion_path, method: :post, class: "lcard lform", data: { turbo: false } do |form| %>
+  <%= hidden_field_tag :token, @token %>
+  <%= form.button "Confirmar exclusão da conta", type: :submit, class: "btn btn--dark" %>
+  <p class="lsmall">Mudou de ideia? É só fechar esta página: nada será excluído.</p>
+<% end %>
+</div></div>
 </div>
-
-<%= render "account_deletions/styles" %>
+<%= render "shared/site_footer" unless turbo_native_app? %>

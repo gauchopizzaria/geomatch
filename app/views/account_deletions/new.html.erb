@@ -1,82 +1,35 @@
-<div class="gm-del-page">
-  <div class="gm-del-card">
-
-    <h1 class="gm-del-brand">GeoMatch</h1>
-
-    <h2 class="gm-del-title">GeoMatch - Exclusão de Dados</h2>
-
-    <p class="gm-del-intro">
-      Esta é a página oficial de solicitação de <strong>exclusão de conta e dados</strong> do
-      aplicativo <strong>GeoMatch</strong>. Preencha o formulário abaixo: para confirmar que a conta
-      é sua, enviamos um link para o e-mail cadastrado. Depois que você abrir o link e confirmar,
-      nossa equipe processa a remoção permanente da sua conta.
-    </p>
-
-    <div class="gm-del-info">
-      <p><strong>O que será excluído:</strong> perfil, fotos, matches, mensagens, curtidas e histórico de localização.</p>
-      <p><strong>Prazo:</strong> a exclusão é processada em até 30 dias após a confirmação. Dados de pagamento podem ser retidos pelo período exigido por lei.</p>
-    </div>
-
-    <%= form_with url: account_deletion_path, method: :post, class: "gm-del-form" do |form| %>
-
-      <%# Honeypot anti-spam — invisível para humanos %>
-      <div class="gm-del-hp" aria-hidden="true">
-        <%= form.text_field :website, tabindex: -1, autocomplete: "off" %>
-      </div>
-
-      <div class="ob-field-group">
-        <label class="ob-label" for="deletion_name">
-          Nome Completo <span class="ob-required">*</span>
-        </label>
-        <%= form.text_field :name,
-              id: "deletion_name",
-              class: "ob-input",
-              placeholder: "Seu nome completo",
-              required: true %>
-      </div>
-
-      <div class="ob-field-group">
-        <label class="ob-label" for="deletion_email">
-          Email da Conta <span class="ob-required">*</span>
-        </label>
-        <%= form.email_field :email,
-              id: "deletion_email",
-              class: "ob-input",
-              placeholder: "email@cadastrado-no-app.com",
-              required: true %>
-        <span class="ob-hint">Use o mesmo email cadastrado no aplicativo.</span>
-      </div>
-
-      <div class="ob-field-group">
-        <label class="ob-label" for="deletion_reason">
-          Motivo (opcional)
-        </label>
-        <%= form.text_area :reason,
-              id: "deletion_reason",
-              class: "ob-input",
-              rows: 4,
-              placeholder: "Conte-nos por que está saindo — isso nos ajuda a melhorar." %>
-      </div>
-
-      <div class="ob-actions">
-        <%= form.submit "Solicitar Exclusão da Conta", class: "ob-btn-submit" %>
-      </div>
-
-    <% end %>
-
-    <p class="gm-del-footer-note">
-      Dúvidas? Fale com a gente em
-      <a href="mailto:suporte@geomatchbr.com">suporte@geomatchbr.com</a>
-      ou acesse a <%= link_to "Central de Suporte", suporte_path %>.
-    </p>
-
-    <%# Declaração exigida pelo Google Play Console — entidade proprietária do app %>
-    <p class="gm-del-footer-note">
-      Este portal é o canal oficial para solicitação de exclusão de conta e dados do aplicativo GeoMatch.
-      Operado por GeoMatch Tecnologia LTDA – CNPJ 64.653.020/0001-44.
-    </p>
-
-  </div>
+<%# Exclusão de conta (/exclusao-de-conta): exigência do Google Play, abre sem login. "website" é a isca para robôs.
+    O pedido só vai para a equipe depois que a pessoa confirma pelo link do e-mail (confirm.html.erb). %>
+<% content_for :head do %>
+  <%= stylesheet_link_tag "landing_page", media: "all" %>
+  <%= stylesheet_link_tag "site_novo", media: "all" %>
+<% end %>
+<div class="gm-site lview">
+<header class="ltop"><div class="wrap"><%= link_to (user_signed_in? ? my_profile_path : root_path), class: "lback" do %>‹ Voltar<% end %><span class="kicker">Sua conta</span><h1 class="display">Exclusão <span class="hl">de conta</span></h1><p>Página oficial para pedir a exclusão da sua conta e dos seus dados no aplicativo GeoMatch.</p>
+</div></header>
+<div class="lbody sec--cream-2"><div class="wrap lnar">
+<div class="two2"><section class="lcard"><h2><span>1</span>Pelo app</h2><p>Entre na sua conta e vá em <strong>Perfil › Configurações › Encerrar conta</strong>.</p>
+<p>Quer só dar um tempo? Você pode <strong>congelar a conta</strong>: seu perfil some e volta quando você quiser.</p>
+</section>
+<section class="lcard"><h2><span>2</span>Sem acesso ao app?</h2><p>Use o formulário no fim desta página. Enviamos um link para o e-mail da conta. Depois que você confirmar, concluímos a exclusão em <strong>até 30 dias</strong>.</p>
+</section>
 </div>
-
-<%= render "account_deletions/styles" %>
+<section class="lcard warn"><h2>Antes de excluir</h2><ul><li><strong>Tem saldo na carteira?</strong> Retire tudo antes. É mais rápido. Se esquecer, o valor fica guardado e você pode pedir pelo suporte.</li><li><strong>Tem assinatura no cartão?</strong> Cancele antes em Meu Perfil › Cancelar assinatura.</li><li>A exclusão é <strong>definitiva</strong>. Não dá para recuperar conversas, curtidas nem fotos.</li></ul></section>
+<div class="two2"><section class="lcard"><h2>O que é apagado</h2><ul><li>Perfil, fotos e stories</li><li>Conversas, matches e curtidas</li><li>Sua última localização</li><li>Documento e selfie da verificação</li></ul></section>
+<section class="lcard"><h2>O que fica guardado, e por quê</h2><ul><li>Pagamentos, Mimos e saques, pelo prazo que a lei exige</li><li>Registros de acesso, por no mínimo 6 meses, como manda o Marco Civil da Internet</li><li>Denúncias e banimentos, para proteger outras pessoas</li></ul><p><a href="<%= privacy_path(anchor: 'p-10') %>">Ver todos os prazos</a></p>
+</section>
+</div>
+<%= form_with url: account_deletion_path, method: :post, class: "lcard lform" do |form| %>
+  <h2>Pedir a exclusão</h2>
+  <div style="position:absolute;left:-9999px" aria-hidden="true"><%= form.text_field :website, tabindex: -1, autocomplete: "off" %></div>
+  <label>Nome completo<%= form.text_field :name, required: true, placeholder: "Seu nome completo", autocomplete: "name" %></label>
+  <label>E-mail da conta<%= form.email_field :email, required: true, placeholder: "O mesmo e-mail cadastrado no app", autocomplete: "email" %></label>
+  <label>Motivo (opcional)<%= form.text_area :reason, rows: 3, placeholder: "Conte por que está saindo. Isso ajuda a gente a melhorar." %></label>
+  <label class="ck"><input type="checkbox" required><span>Entendi que a exclusão é definitiva.</span></label>
+  <%= form.button "Pedir exclusão da conta", type: :submit, class: "btn btn--dark" %>
+  <p class="lsmall">Dúvidas? suporte@geomatchbr.com</p>
+<% end %>
+<p class="lsmall ctr">Aplicativo GeoMatch · GEOMATCH SOLUCOES E SERVICOS ONLINE LTDA (nome fantasia GeoMatch) · CNPJ 64.653.020/0001-44</p>
+</div></div>
+</div>
+<%= render "shared/site_footer" unless turbo_native_app? %>

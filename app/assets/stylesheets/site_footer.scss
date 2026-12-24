@@ -1,0 +1,79 @@
+// Rodapé único das páginas públicas (shared/_site_footer.html.erb), em todas as páginas
+// sem login: landing, termos, política, ajuda, exclusão de conta, planos, telas de conta.
+//
+// As regras de .footer e .wordmark nasceram em landing_page.css, que muda estilos
+// globais (*, body, .btn) e por isso só carrega no site. Aqui ficam as mesmas regras,
+// presas a .gm-site-footer, para o rodapé sair igual em qualquer página sem levar
+// o resto da landing junto.
+
+.gm-site-footer {
+  --gold: #C9A079;
+  --gold-bright: #EFCF9C;
+  --gold-deep: #8B6240;
+  --sand: #F4DFC4;
+
+  font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+
+  *, *::before, *::after { box-sizing: border-box; }
+  p { margin: 0; }
+  img { display: block; max-width: 100%; }
+
+  .footer {
+    background: #050403;
+    color: rgba(241, 231, 212, 0.6);
+    padding: 56px 0 calc(40px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid rgba(201, 160, 121, 0.18);
+  }
+
+  .footer .wrap {
+    width: min(1140px, 92vw);
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    align-items: center;
+    text-align: center;
+  }
+
+  .wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+  }
+  .wordmark-logo { height: 34px; width: auto; display: block; }
+  .wordmark .wm-geo { color: #F7F1E6; }
+  .wordmark .wm-match {
+    background: linear-gradient(180deg, #FFF1D8 0%, var(--sand) 25%, var(--gold) 60%, var(--gold-deep) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .footer-tag { font-size: 14px; letter-spacing: 0.04em; }
+
+  .adult { font-size: 14px; color: #F1E7D4; }
+  .adult b {
+    border: 1.5px solid var(--gold-bright);
+    color: var(--gold-bright);
+    border-radius: 6px;
+    padding: 3px 7px;
+    margin-right: 8px;
+  }
+
+  .footer-links { display: flex; flex-wrap: wrap; gap: 10px 26px; justify-content: center; font-size: 14px; }
+  .footer-links a { color: var(--gold) !important; text-decoration: none; }
+  .footer-links a:hover { text-decoration: underline; }
+
+  .footer-contact { font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; }
+  .footer-contact a { color: inherit !important; text-decoration: none; }
+  .footer-contact a:hover { color: var(--gold) !important; text-decoration: underline; }
+
+  .footer-fine { font-size: 12px; line-height: 1.6; color: rgba(241, 231, 212, 0.72); }
+
+  a:focus-visible { outline: 3px solid #1F9D55; outline-offset: 3px; }
+}

@@ -1,140 +1,286 @@
-<%# Política de privacidade (/politica-de-privacidade) — aberta pelo "Ler a política completa"
-    da tela Privacidade e localização e pelo link da Criar conta. Estilos .lg-* em legal.scss.
-    "Entendi" volta para Meu Perfil (sem conta: para a Criar conta). A data é fixa: muda só
-    quando o texto da política mudar. %>
-<% provide :bare_page, "1" %>
-<% updated_on = Date.new(2026, 11, 7) %>
-<% back_path  = user_signed_in? ? privacy_settings_path : new_user_registration_path %>
-<% done_path  = user_signed_in? ? my_profile_path : new_user_registration_path %>
-<% sections = [
-     [ "controlador", "Controlador" ], [ "dados", "Dados coletados" ], [ "finalidades", "Finalidades" ],
-     [ "compartilhamento", "Compartilhamento" ], [ "transferencia", "Transferência" ], [ "retencao", "Retenção" ],
-     [ "direitos", "Seus direitos" ], [ "seguranca", "Segurança" ], [ "criancas", "Crianças" ], [ "contato", "Contato" ]
-   ] %>
-
-<div class="lg-page">
-  <header class="lg-head">
-    <%= link_to back_path, class: "lg-back", aria: { label: "Voltar" } do %>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-    <% end %>
-    <div>
-      <h1 class="lg-title">Política de privacidade</h1>
-      <p class="lg-updated">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
-        Atualizada em <%= updated_on.strftime("%d/%m/%Y") %>
-      </p>
-    </div>
-  </header>
-
-  <section class="lg-intro">
-    <p>Esta Política de Privacidade descreve como o <strong>GeoMatch</strong> ("nós", "nosso", "conosco") coleta, usa, armazena, compartilha e protege suas informações pessoais ao utilizar nosso aplicativo e serviços relacionados. Estamos empenhados em proteger sua privacidade e em cumprir a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 - LGPD).</p>
-    <p class="lg-intro-note">Ao utilizar o GeoMatch, você concorda com a coleta e o uso de suas informações conforme descrito nesta Política de Privacidade.</p>
-  </section>
-
-  <nav class="lg-toc" aria-labelledby="lg-toc-title">
-    <h2 class="lg-kicker" id="lg-toc-title">Nesta página</h2>
-    <ul>
-      <% sections.each_with_index do |(id, label), i| %>
-        <li><a href="#<%= id %>"><span><%= i + 1 %></span> <%= label %></a></li>
-      <% end %>
-    </ul>
-  </nav>
-
-  <section class="lg-card" id="controlador">
-    <h2 class="lg-h"><span>1</span>Controlador de Dados Pessoais</h2>
-    <p>O controlador de seus dados pessoais é GeoMatch LTDA, com sede em geomatch.com.br.</p>
-  </section>
-
-  <section class="lg-card" id="dados">
-    <h2 class="lg-h"><span>2</span>Dados Pessoais Coletados</h2>
-    <p>Coletamos diferentes tipos de dados para fornecer e melhorar nossos serviços a você:</p>
-
-    <h3 class="lg-kicker">2.1 Dados fornecidos por você</h3>
-    <ul class="lg-list">
-      <li><strong>Dados de Registro:</strong> Nome completo, data de nascimento, gênero, e-mail, número de telefone (opcional), fotos de perfil, descrição pessoal e preferências de busca.</li>
-      <li><strong>Dados de Perfil:</strong> Informações adicionais que você pode optar por adicionar ao seu perfil, como interesses, hobbies, altura, educação e profissão.</li>
-      <li><strong>Comunicações:</strong> Mensagens trocadas com outros usuários através do aplicativo.</li>
-    </ul>
-
-    <h3 class="lg-kicker">2.2 Dados coletados automaticamente</h3>
-    <ul class="lg-list">
-      <li>
-        <strong>Dados de Localização:</strong> Coletamos sua localização precisa (GPS) em tempo real, enquanto o aplicativo está em uso, para fornecer a funcionalidade de GeoMatch.
-        <p class="lg-callout">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          <strong>Ao aceitar estes termos, você concorda explicitamente com o compartilhamento da sua localização em tempo real com outros usuários dentro do raio de 300 metros.</strong>
-        </p>
-      </li>
-      <li><strong>Dados de Uso:</strong> Informações sobre como você acessa e usa o aplicativo, incluindo seu endereço IP, tipo de dispositivo, sistema operacional e atividade no aplicativo.</li>
-      <li><strong>Cookies:</strong> Utilizamos cookies para personalizar sua experiência.</li>
-    </ul>
-  </section>
-
-  <section class="lg-card" id="finalidades">
-    <h2 class="lg-h"><span>3</span>Finalidade do Uso dos Dados e Bases Legais</h2>
-    <% [ [ "Fornecer e operar o aplicativo", "registro, perfil, localização, uso", "Execução de Contrato" ],
-         [ "Permitir interações (GeoMatch)", "perfil, localização, mensagens", "Consentimento e Execução de Contrato" ],
-         [ "Segurança e prevenção a fraudes", "dados de registro, uso", "Legítimo Interesse e Obrigação Legal" ] ].each do |purpose, data, basis| %>
-      <div class="lg-purpose">
-        <strong><%= purpose %></strong>
-        <p><b>Dados:</b> <%= data %></p>
-        <span class="lg-basis"><%= basis %></span>
-      </div>
-    <% end %>
-  </section>
-
-  <section class="lg-card" id="compartilhamento">
-    <h2 class="lg-h"><span>4</span>Compartilhamento de Dados Pessoais</h2>
-    <p>Para operar o GeoMatch, podemos compartilhar seus dados pessoais com:</p>
-    <ul class="lg-list">
-      <li><strong>Outros Usuários:</strong> Sua localização em tempo real (dentro do raio de 300 metros), fotos de perfil e informações do seu perfil são compartilhadas com usuários próximos.</li>
-      <li><strong>Prestadores de Serviços:</strong> Empresas de hospedagem, análise de dados e suporte.</li>
-      <li><strong>Autoridades Legais:</strong> Se exigido por lei ou ordem judicial.</li>
-    </ul>
-  </section>
-
-  <section class="lg-card" id="transferencia">
-    <h2 class="lg-h"><span>5</span>Transferência Internacional de Dados</h2>
-    <p>Seus dados podem ser armazenados em servidores fora do Brasil. Garantimos que essas transferências cumpram a LGPD.</p>
-  </section>
-
-  <section class="lg-card" id="retencao">
-    <h2 class="lg-h"><span>6</span>Retenção de Dados</h2>
-    <p>Manteremos seus dados apenas pelo tempo necessário para cumprir as finalidades coletadas ou requisitos legais.</p>
-  </section>
-
-  <section class="lg-card" id="direitos">
-    <h2 class="lg-h"><span>7</span>Direitos do Titular dos Dados (LGPD)</h2>
-    <p>Você tem direito a:</p>
-    <ul class="lg-chips">
-      <% [ "Confirmação e Acesso", "Retificação", "Anonimização ou Eliminação", "Portabilidade", "Revogação do Consentimento" ].each do |right| %>
-        <li><%= right %></li>
-      <% end %>
-    </ul>
-    <p>Para exercer esses direitos, contate: <%= mail_to "suporte@geomatch.com.br", nil, class: "lg-mail" %></p>
-  </section>
-
-  <section class="lg-card" id="seguranca">
-    <h2 class="lg-h"><span>8</span>Segurança dos Dados</h2>
-    <p>Implementamos medidas de segurança técnicas e administrativas. No entanto, nenhum método é 100% seguro.</p>
-  </section>
-
-  <section class="lg-card" id="criancas">
-    <h2 class="lg-h"><span>9</span>Privacidade de Crianças</h2>
-    <p>O GeoMatch não se destina a menores de 18 anos. Não coletamos intencionalmente dados de crianças.</p>
-  </section>
-
-  <section class="lg-card" id="contato">
-    <h2 class="lg-h"><span>10</span>Contato</h2>
-    <p>Dúvidas? Entre em contato:</p>
-    <%= mail_to "suporte@geomatch.com.br", class: "lg-contact" do %>
-      <span class="lg-contact-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4 7l8 6 8-6"/></svg></span>
-      <span><strong>GeoMatch Suporte</strong><small>suporte@geomatch.com.br</small></span>
-    <% end %>
-  </section>
-
-  <%= link_to "Entendi", done_path, class: "lg-done" %>
+<%# Política de Privacidade (/politica-de-privacidade), versão 2.0. É a única: /privacy redireciona para cá.
+    Logado, o voltar leva a Privacidade e localização, de onde a política é aberta ("Ler a política completa"). %>
+<% provide :bare_page, "1" if user_signed_in? %>
+<% content_for :head do %>
+  <%= stylesheet_link_tag "landing_page", media: "all" %>
+  <%= stylesheet_link_tag "site_novo", media: "all" %>
+<% end %>
+<div class="gm-site lview">
+<header class="ltop"><div class="wrap"><%= link_to (user_signed_in? ? privacy_settings_path : root_path), class: "lback" do %>‹ Voltar<% end %><span class="kicker">Documentos</span><h1 class="display">Política de <span class="hl">Privacidade</span></h1><p>Versão 2.0 · Vigente a partir de 23 de dezembro de 2026</p>
+</div></header>
+<div class="lbody sec--cream-2"><div class="wrap lgrid"><div class="ltoc" role="navigation" aria-label="Nesta página"><details open><summary>Nesta página</summary><a href="#p-1"><b>1</b>Quem cuida dos seus dados</a><a href="#p-2"><b>2</b>Dados que você informa</a><a href="#p-3"><b>3</b>Dados coletados durante o uso</a><a href="#p-4"><b>4</b>Localização</a><a href="#p-5"><b>5</b>Dados sensíveis</a><a href="#p-6"><b>6</b>Por que podemos usar seus dados</a><a href="#p-7"><b>7</b>Suas conversas</a><a href="#p-8"><b>8</b>Com quem compartilhamos</a><a href="#p-9"><b>9</b>Dados fora do Brasil</a><a href="#p-10"><b>10</b>Por quanto tempo guardamos</a><a href="#p-11"><b>11</b>Seus direitos</a><a href="#p-12"><b>12</b>Segurança</a><a href="#p-13"><b>13</b>Menores de 18 anos</a><a href="#p-14"><b>14</b>Notificações e promoções</a><a href="#p-15"><b>15</b>Mudanças nesta Política</a><a href="#p-16"><b>16</b>Contato</a></details></div><div class="ldoc"><div class="lcard intro"><p>Esta Política explica quais dados o GeoMatch usa, por que usa, com quem compartilha e como você controla isso. Seguimos a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018).</p>
+<p><strong>Em resumo</strong></p>
+<ul>
+<li>Outros usuários veem um ponto aproximado no mapa, nunca sua posição exata.</li>
+<li>Seu perfil também pode aparecer em sugestões e na busca por cidade, além dos 300 metros.</li>
+<li>Com sua autorização, usamos a localização em segundo plano. Você desliga quando quiser.</li>
+<li>Seus documentos servem só para a verificação e são apagados depois.</li>
+<li>Não vendemos seus dados pessoais.</li>
+</ul>
+</div><section class="lcard" id="p-1"><h2><span>1</span>Quem cuida dos seus dados</h2>
+<p>A controladora é <strong>GEOMATCH SOLUCOES E SERVICOS ONLINE LTDA</strong> (nome fantasia <strong>GeoMatch</strong>), CNPJ 64.653.020/0001-44, Hangar Business Park, Torre 5, Sala 401, São Cristóvão, Salvador/BA, CEP 41500-300.</p>
+<p>Responsável pela proteção de dados: <strong>Equipe GeoMatch</strong>, <a href="mailto:suporte@geomatchbr.com">suporte@geomatchbr.com</a>.</p>
+</section>
+<section class="lcard" id="p-2"><h2><span>2</span>Dados que você informa</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Dado</th>
+<th>Para quê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nome, e-mail, celular e senha</td>
+<td>Criar, acessar e proteger a conta</td>
+</tr>
+<tr>
+<td>Data de nascimento</td>
+<td>Confirmar que você tem 18 anos e mostrar sua idade</td>
+</tr>
+<tr>
+<td>Gênero e quem você quer conhecer</td>
+<td>Sugerir perfis e exibir no seu perfil</td>
+</tr>
+<tr>
+<td>CEP, bairro, cidade e estado</td>
+<td>Sugestões e busca por região</td>
+</tr>
+<tr>
+<td>Fotos, bio, escolaridade, profissão, interesses, hábitos, filhos, pets, signo e outras respostas</td>
+<td>Montar seu perfil. A escolaridade é pedida no cadastro; as demais são opcionais</td>
+</tr>
+<tr>
+<td>Mensagens, áudios, fotos e stories</td>
+<td>Entregar suas conversas e publicações</td>
+</tr>
+<tr>
+<td>Documento e selfie</td>
+<td>Verificar sua identidade</td>
+</tr>
+<tr>
+<td>Nome completo, CPF e chave Pix</td>
+<td>Pagar saques ao titular certo</td>
+</tr>
+<tr>
+<td>Denúncias e fotos anexadas</td>
+<td>Apurar o que aconteceu</td>
+</tr>
+</tbody>
+</table></div>
+<p>Se você entrar com o Google, recebemos seu nome, e-mail e identificador da conta.</p>
+</section>
+<section class="lcard" id="p-3"><h2><span>3</span>Dados coletados durante o uso</h2>
+<ul>
+<li><strong>Localização precisa do aparelho (GPS)</strong>, detalhada na seção 4.</li>
+<li><strong>Uso do app:</strong> último acesso, curtidas, conversas, bloqueios, planos e Mimos.</li>
+<li><strong>Dados técnicos:</strong> endereço IP, data e hora de acesso, tipo de aparelho e identificador para notificações.</li>
+<li><strong>Central de Segurança:</strong> registramos que você usou o Modo Pânico ou compartilhou a localização, a data, sua cidade e se havia localização. Não registramos para quem você enviou.</li>
+<li><strong>Cookies:</strong> usamos os necessários para manter você conectado e guardar preferências.</li>
+</ul>
+</section>
+<section class="lcard" id="p-4"><h2><span>4</span>Localização</h2>
+<p class="cl"><b class="n">4.1.</b> Usamos o GPS para mostrar quem está perto e para você aparecer no mapa.</p>
+<p class="cl"><b class="n">4.2.</b> <strong>Segundo plano.</strong> Se você autorizar, a localização continua sendo atualizada com o app minimizado ou a tela bloqueada, para você seguir visível no mapa. Isso pode gastar mais bateria.</p>
+<p class="cl"><b class="n">4.3.</b> <strong>O que os outros veem.</strong> No mapa, só pessoas a até 300 metros veem você, num ponto aproximado que muda periodicamente. Na tela inicial, pessoas mais distantes podem ver seu perfil com uma distância aproximada.</p>
+<p class="cl"><b class="n">4.4.</b> <strong>O que nós guardamos.</strong> Guardamos sua última posição, não um histórico do seu trajeto. Administradores autorizados podem acessá-la para segurança e funcionamento do serviço. Stories guardam a posição de onde foram publicados, sem mostrá-la a outros usuários.</p>
+<p class="cl"><b class="n">4.5.</b> <strong>Como parar.</strong> Desligue em Meu Perfil › Privacidade e localização ou retire a permissão nas configurações do celular. Ao desligar, apagamos sua última posição.</p>
+</section>
+<section class="lcard" id="p-5"><h2><span>5</span>Dados sensíveis</h2>
+<p class="cl"><b class="n">5.1.</b> <strong>Quem você quer conhecer</strong> pode revelar sua orientação sexual. Só usamos essa informação com sua autorização específica, para sugerir perfis e, se você permitir, exibi-la no seu perfil.</p>
+<p class="cl"><b class="n">5.2.</b> <strong>Documento e selfie</strong> são usados só para confirmar identidade e idade. Um serviço automatizado do Google verifica se as imagens são adequadas, se o nome aparece no documento e se há um rosto na selfie. <strong>Não fazemos reconhecimento facial.</strong></p>
+<p class="cl"><b class="n">5.3.</b> Você pode retirar essas autorizações quando quiser. Sem a primeira, as sugestões ficam mais genéricas. Sem a segunda, você não recebe o selo.</p>
+<p class="cl"><b class="n">5.4.</b> Não use a bio, as respostas ou o chat para informar dados sensíveis que não queira compartilhar.</p>
+</section>
+<section class="lcard" id="p-6"><h2><span>6</span>Por que podemos usar seus dados</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Finalidade</th>
+<th>Base legal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Conta, perfil, conversas, planos e Mimos</td>
+<td>Execução do contrato</td>
+</tr>
+<tr>
+<td>Localização, inclusive em segundo plano</td>
+<td>Consentimento</td>
+</tr>
+<tr>
+<td>Quem você quer conhecer</td>
+<td>Consentimento específico</td>
+</tr>
+<tr>
+<td>Verificação de identidade</td>
+<td>Consentimento específico e prevenção à fraude</td>
+</tr>
+<tr>
+<td>Confirmação de idade</td>
+<td>Obrigação legal</td>
+</tr>
+<tr>
+<td>Segurança, denúncias e combate a fraudes</td>
+<td>Legítimo interesse e proteção da vida</td>
+</tr>
+<tr>
+<td>Saques, notas e registros fiscais</td>
+<td>Obrigação legal e execução do contrato</td>
+</tr>
+<tr>
+<td>Registros de acesso</td>
+<td>Obrigação legal (Marco Civil da Internet)</td>
+</tr>
+<tr>
+<td>Novidades e promoções</td>
+<td>Consentimento</td>
+</tr>
+<tr>
+<td>Estatísticas para melhorar o app</td>
+<td>Legítimo interesse, com dados agregados</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section class="lcard" id="p-7"><h2><span>7</span>Suas conversas</h2>
+<p class="cl"><b class="n">7.1.</b> As mensagens ficam guardadas em nossos servidores para funcionarem. Elas não têm criptografia de ponta a ponta.</p>
+<p class="cl"><b class="n">7.2.</b> <strong>Não lemos suas conversas por rotina e não as usamos para publicidade.</strong> Podemos acessar um trecho específico para apurar denúncia, proteger alguém em risco ou cumprir ordem judicial.</p>
+</section>
+<section class="lcard" id="p-8"><h2><span>8</span>Com quem compartilhamos</h2>
+<ul>
+<li><strong>Outros usuários:</strong> o que está no seu perfil, sua idade (se não estiver oculta), cidade, ponto aproximado e o que você envia a eles.</li>
+<li><strong>Prestadores que fazem o app funcionar:</strong></li>
+</ul>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Serviço</th>
+<th>O que recebe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Render</td>
+<td>Hospedagem do app e do banco de dados</td>
+</tr>
+<tr>
+<td>Cloudinary</td>
+<td>Fotos, áudios e documentos enviados</td>
+</tr>
+<tr>
+<td>Google</td>
+<td>Login, notificações e análise dos documentos</td>
+</tr>
+<tr>
+<td>Apple</td>
+<td>Notificações no iPhone</td>
+</tr>
+<tr>
+<td>Mapbox</td>
+<td>Dados necessários para carregar o mapa</td>
+</tr>
+<tr>
+<td>ViaCEP</td>
+<td>O CEP digitado, para preencher cidade e bairro</td>
+</tr>
+<tr>
+<td>OpenStreetMap (Nominatim)</td>
+<td>Endereço ou posição, para localizar a região</td>
+</tr>
+<tr>
+<td>Mercado Pago e Banco Inter</td>
+<td>Pagamentos, depósitos e saques</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Autoridades:</strong> quando a lei ou uma ordem válida exigir, ou para proteger a vida de alguém.</li>
+<li><strong>Parceiros comerciais:</strong> apenas estatísticas agregadas, sem identificar ninguém e sem conteúdo de mensagens.</li>
+<li><strong>Compra ou fusão da empresa:</strong> os dados podem ser transferidos, com aviso e as mesmas proteções.</li>
+</ul>
+</section>
+<section class="lcard" id="p-9"><h2><span>9</span>Dados fora do Brasil</h2>
+<p>Alguns prestadores guardam ou processam dados em outros países, como os Estados Unidos. Exigimos deles proteção compatível com a LGPD, pelos mecanismos que ela permite. </p>
+</section>
+<section class="lcard" id="p-10"><h2><span>10</span>Por quanto tempo guardamos</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Dado</th>
+<th>Prazo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Conta e perfil</td>
+<td>Enquanto a conta existir; apagados em até 30 dias após a exclusão</td>
+</tr>
+<tr>
+<td>Última localização</td>
+<td>Até ser substituída, você desligar ou excluir a conta</td>
+</tr>
+<tr>
+<td>Documento e selfie</td>
+<td>Até 30 dias  após a decisão</td>
+</tr>
+<tr>
+<td>Conversas</td>
+<td>Enquanto a conversa existir ou até a exclusão da conta</td>
+</tr>
+<tr>
+<td>Stories</td>
+<td>Exibidos por 24 horas; arquivo apagado em até 30 dias</td>
+</tr>
+<tr>
+<td>Registros de acesso (IP, data e hora)</td>
+<td>No mínimo 6 meses, como exige a lei</td>
+</tr>
+<tr>
+<td>Pagamentos, Mimos e saques</td>
+<td>Pelo menos 5 anos</td>
+</tr>
+<tr>
+<td>Denúncias e banimentos</td>
+<td>Até 5 anos</td>
+</tr>
+<tr>
+<td>Registro dos seus aceites</td>
+<td>Enquanto a conta existir e pelo prazo necessário para defesa de direitos</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section class="lcard" id="p-11"><h2><span>11</span>Seus direitos</h2>
+<p>Você pode, sem custo:</p>
+<ul>
+<li>confirmar se usamos seus dados e receber uma cópia;</li>
+<li>corrigir dados errados;</li>
+<li>pedir exclusão, bloqueio ou anonimização;</li>
+<li>pedir a portabilidade;</li>
+<li>saber com quem compartilhamos;</li>
+<li>retirar uma autorização;</li>
+<li>opor-se a um uso;</li>
+<li>pedir revisão de decisão automatizada, como a recusa da verificação.</li>
+</ul>
+<p>Escreva para <a href="mailto:suporte@geomatchbr.com">suporte@geomatchbr.com</a>. Podemos pedir confirmação de identidade. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
+</section>
+<section class="lcard" id="p-12"><h2><span>12</span>Segurança</h2>
+<p>Usamos conexão criptografada, senhas protegidas, controle de acesso e criptografia do CPF usado nos saques. Nenhum sistema é 100% seguro. Se houver um incidente com risco relevante, avisaremos você e a ANPD nos prazos legais.</p>
+</section>
+<section class="lcard" id="p-13"><h2><span>13</span>Menores de 18 anos</h2>
+<p>O GeoMatch é proibido para menores de 18 anos. Se identificarmos uma conta de menor, vamos encerrá-la e apagar os dados, salvo o que a lei mandar guardar. Viu alguém menor de idade? Denuncie no app.</p>
+</section>
+<section class="lcard" id="p-14"><h2><span>14</span>Notificações e promoções</h2>
+<p>Avisos sobre conta, segurança e pagamentos fazem parte do serviço. Promoções só chegam se você autorizar, e você pode cancelar a qualquer momento.</p>
+</section>
+<section class="lcard" id="p-15"><h2><span>15</span>Mudanças nesta Política</h2>
+<p>Avisaremos mudanças relevantes com pelo menos 15 dias de antecedência. Se surgir uma nova finalidade que dependa de autorização, pediremos seu consentimento antes.</p>
+</section>
+<section class="lcard" id="p-16"><h2><span>16</span>Contato</h2>
+<p><a href="mailto:suporte@geomatchbr.com">suporte@geomatchbr.com</a> · geomatchbr.com</p>
+</section>
+</div></div></div>
 </div>
-
-<%# Página pública: visitante sem login vê o rodapé único (a página é "bare", sem o do layout) %>
-<%= render "shared/public_footer" unless user_signed_in? || turbo_native_app? %>
+<%= render "shared/site_footer" unless turbo_native_app? %>

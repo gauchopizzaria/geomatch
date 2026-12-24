@@ -46,7 +46,7 @@ Rails.application.routes.draw do
 
   # Páginas estáticas existentes (Mantidas)
   get "/terms",    to: redirect("/termos", status: 301) # antigo endereço dos Termos
-  get "/privacy",  to: "public#privacy", as: :privacy_policy
+  get "/privacy",  to: redirect("/politica-de-privacidade", status: 301), as: :privacy_policy # uma só Política
   get "/profiles", to: redirect("/", status: 301) # lista pública removida (LGPD): expunha nomes completos
   get "notifications/index"
 

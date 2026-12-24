@@ -1,6 +1,7 @@
 require "rails_helper"
 
-# "GeoMatch - Ajustes do site.md", parte A: itens 1, 2, 3, 7, 11 e 13.
+# "GeoMatch - Ajustes do site.md", parte A: itens 1, 2, 3, 7, 11 e 13 — já no visual do
+# "Pacote do site novo" (site_novo.css, rodapé shared/_site_footer).
 RSpec.describe "Ajustes do site — parte A", type: :request do
   let(:base) { { "likes_right_unlimited" => true, "see_who_liked_me" => true, "see_who_i_liked" => true } }
   let!(:free) { create(:plan, :free) }
@@ -16,17 +17,29 @@ RSpec.describe "Ajustes do site — parte A", type: :request do
     before { get "/" }
 
     it "mostra Plus e Gold com preço do banco, sem 'A partir de' (itens 1 e 3)" do
-      plus_card = page.at_css(".plus-panel")
-      expect(plus_card.at_css(".plus-panel-name").text.squish).to eq("GeoMatch Plus")
+      plus_card = page.at_css(".gold-panel.plus")
+      expect(plus_card.at_css(".pn").text.squish).to eq("Plus")
       expect(plus_card.at_css(".price-value").text.squish).to eq("R$ 19,99/mês")
-      expect(plus_card.at_css(".plus-panel-tagline").text).to eq("Descubra quem curtiu você e aproveite o mapa sem limites.")
+      expect(plus_card.at_css(".pt").text).to eq("Descubra quem curtiu você e aproveite o mapa sem limites.")
       expect(plus_card.css("li").map(&:text)).to eq([ "Interação ilimitada no mapa", "Veja quem curtiu você", "Veja quem você curtiu" ])
       expect(plus_card.at_css("a.btn").text).to eq("Assinar Plus")
       expect(plus_card.at_css("a.btn")["href"]).to eq("/plans#plano-plus")
 
-      gold_price = page.css(".gold-panel:not(.plus-panel) .price-value").text.squish
-      expect(gold_price).to eq("R$ 47,99/mês")
+      gold_card = page.at_css(".gold-panel:not(.plus)")
+      expect(gold_card.at_css(".pn").text).to eq("Gold")
+      expect(gold_card.at_css(".price-value").text.squish).to eq("R$ 47,99/mês")
+      expect(gold_card.at_css("a.btn")["href"]).to eq("/plans#plano-gold")
       expect(response.body).not_to include("A partir de", "R$ 47,90")
+    end
+
+    it "sem plano no banco não inventa preço: o Plus some e o Gold fica sem valor" do
+      plus.update!(active: false)
+      gold.update!(active: false)
+      get "/"
+      expect(page.at_css(".gold-panel.plus")).to be_nil
+      expect(page.at_css(".two.two--single")).to be_present
+      expect(page.css(".gold-panel .price-value")).to be_empty
+      expect(response.body).not_to include("R$ 19,99", "R$ 47,99")
     end
 
     it "dados estruturados (JSON-LD) com os preços do banco e sem 'GeoMatch Inc.'" do
@@ -34,14 +47,14 @@ RSpec.describe "Ajustes do site — parte A", type: :request do
                .flatten.find { |j| j["@type"] == "SoftwareApplication" }
       expect(app["offers"].map { |o| [ o["name"], o["price"] ] })
         .to eq([ [ "GeoMatch Free", "0.00" ], [ "GeoMatch Plus", "19.99" ], [ "GeoMatch Gold", "47.99" ] ])
-      expect(app.dig("author", "name")).to eq("GeoMatch Tecnologia LTDA")
+      expect(app.dig("author", "name")).to eq("GEOMATCH SOLUCOES E SERVICOS ONLINE LTDA")
       expect(response.body).not_to include("GeoMatch Inc")
     end
 
     it "preço muda junto com o banco" do
       gold.update!(price_cents: 5290)
       get "/"
-      expect(page.css(".gold-panel:not(.plus-panel) .price-value").text.squish).to eq("R$ 52,90/mês")
+      expect(page.css(".gold-panel:not(.plus) .price-value").text.squish).to eq("R$ 52,90/mês")
     end
 
     it "texto final diz 18+ e não 'de qualquer idade' (item 1)" do
@@ -58,9 +71,32 @@ RSpec.describe "Ajustes do site — parte A", type: :request do
       expect(response.body).not_to include("mapbox-gl.js", "turf.min.js", "leaflet.css")
     end
 
-    it "usa o rodapé único" do
-      expect(page.css(".gm-footer").size).to eq(1)
-      expect(page.at_css("footer.footer")).to be_nil
+    it "usa o rodapé único, sem a barra própria antiga (o cabeçalho é o do layout, com o nome)" do
+      expect(page.css(".gm-site-footer").size).to eq(1)
+      expect(page.css("footer.footer").size).to eq(1)
+      expect(page.at_css("header.topbar")).to be_nil
+      expect(page.at_css(".site-header .brand-name").text).to eq("GeoMatch")
+    end
+
+    it "breadcrumb JSON-LD legível, sem a Central de Segurança (que pede login)" do
+      crumbs = page.css("script[type='application/ld+json']").map { |s| JSON.parse(s.text) }
+                   .find { |j| j["@type"] == "BreadcrumbList" }
+      expect(crumbs["itemListElement"].map { |i| i["name"] }).to eq([ "Home", "Planos" ])
+    end
+
+    it "seções novas do site: Mimos com as regras da configuração, perguntas e empresas" do
+      mimos = page.at_css("#mimos").text.squish
+      expect(mimos).to include("88% ficam com ela e 12% com o GeoMatch", "a partir de R$ 300, 2 dias após o recebimento")
+      expect(page.css("#perguntas details").size).to eq(10)
+      expect(page.at_css("#empresas a.btn")["href"]).to start_with("mailto:suporte@geomatchbr.com?subject=Parceria")
+      %w[site-hero-mapa site-mapa site-chat site-bloqueio site-cidades site-verificado site-seguranca site-mimos].each do |img|
+        expect(response.body).to match(%r{/assets/geomatch/#{img}(-[0-9a-f]+)?\.jpg})
+      end
+    end
+
+    it "depoimentos intactos" do
+      expect(page.css(".testi-card").size).to eq(8)
+      expect(page.css(".testi-who strong").map(&:text)).to include("Camila R., 24 anos", "Marcelo V., 38 anos")
     end
   end
 
@@ -69,10 +105,10 @@ RSpec.describe "Ajustes do site — parte A", type: :request do
       it "#{path}: 18+, links certos, nenhum '#' e sem 'GeoMatch Inc.'" do
         get path
         expect(response).to have_http_status(:ok), "#{path} respondeu #{response.status}"
-        footer = page.at_css(".gm-footer")
-        expect(footer).to be_present
+        expect(page.css(".gm-site-footer").size).to eq(1)
+        footer = page.at_css(".gm-site-footer")
 
-        expect(footer.at_css(".gm-footer-age").text.squish).to eq("18+ · Proibido para menores de 18 anos")
+        expect(footer.at_css(".adult").text.squish).to eq("18+ Proibido para menores de 18 anos")
         links = footer.css("a").to_h { |a| [ a.text.squish, a["href"] ] }
         expect(links).to include(
           "Termos de Uso" => "/termos", "Política de Privacidade" => "/politica-de-privacidade",
@@ -80,11 +116,12 @@ RSpec.describe "Ajustes do site — parte A", type: :request do
           "suporte@geomatchbr.com" => "mailto:suporte@geomatchbr.com",
           "@geomatchbr" => "https://www.instagram.com/geomatchbr/"
         )
-        expect(links["Empresas e imprensa"]).to start_with("mailto:suporte@geomatchbr.com?subject=Parceria")
-        expect(footer.at_css(".gm-footer-fine").text).to include("CNPJ 64.653.020/0001-44", "© #{Time.current.year} GeoMatch")
+        expect(links["Empresas e imprensa"]).to eq("/#empresas")
+        expect(footer.at_css(".footer-fine").text)
+          .to include("GEOMATCH SOLUCOES E SERVICOS ONLINE LTDA · CNPJ 64.653.020/0001-44", "© #{Time.current.year} GeoMatch")
 
         expect(page.css("a[href='#']")).to be_empty
-        expect(response.body).not_to include("GeoMatch Inc", "Vagas", "Política de Cookies")
+        expect(response.body).not_to include("GeoMatch Inc", "GeoMatch Tecnologia LTDA", "Vagas", "Política de Cookies")
       end
     end
   end
@@ -120,7 +157,7 @@ RSpec.describe "Ajustes do site — parte A", type: :request do
   describe "/suporte (item 1)" do
     it "explica a renovação no cartão e o Pix/débito de 1 mês" do
       get "/suporte"
-      answer = page.css(".hs-faq-item").find { |d| d.text.include?("Como cancelar minha assinatura?") }
+      answer = page.css(".faq details").find { |d| d.text.include?("Como cancelar minha assinatura?") }
       text = answer.text.squish
       expect(text).to include("No cartão, a assinatura renova todo mês até você cancelar em Meu Perfil › Cancelar assinatura.",
                               "No Pix ou débito, você paga só 1 mês e o plano não renova.")
@@ -159,8 +196,7 @@ RSpec.describe "Ajustes do site — parte A", type: :request do
       "/suporte" => "Ajuda e suporte",
       "/users/sign_up" => "Criar conta no GeoMatch",
       "/users/sign_in" => "Entrar no GeoMatch",
-      "/politica-de-privacidade" => "Política de Privacidade",
-      "/privacy" => "Política de Privacidade"
+      "/politica-de-privacidade" => "Política de Privacidade"
     }.each do |path, title|
       it path do
         get path

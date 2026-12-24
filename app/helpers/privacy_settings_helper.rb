@@ -2,12 +2,12 @@ module PrivacySettingsHelper
   # Tela Privacidade e localização (/privacidade): a política em tópicos curtos.
   # O texto completo (jurídico) continua em /politica-de-privacidade.
   PRIVACY_POLICY_UPDATED_ON = Date.new(2026, 11, 4)
-  PRIVACY_CONTACT_EMAIL     = "suporte@geomatch.com.br".freeze
+  PRIVACY_CONTACT_EMAIL     = "suporte@geomatchbr.com".freeze
 
   # [título, parágrafo ou lista de [destaque, texto]] — o 2º tópico abre aberto
   PRIVACY_POLICY_TOPICS = [
     [ "Quem cuida dos seus dados",
-      "A GeoMatch LTDA é a controladora dos seus dados: decide como eles são usados e responde por eles, " \
+      "A GEOMATCH SOLUCOES E SERVICOS ONLINE LTDA (GeoMatch) é a controladora dos seus dados: decide como eles são usados e responde por eles, " \
       "seguindo a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018)." ],
     [ "Que dados coletamos",
       [ [ "Cadastro:", "nome, nascimento, gênero, e-mail, telefone (opcional), fotos e bio." ],

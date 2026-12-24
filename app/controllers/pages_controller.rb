@@ -19,8 +19,10 @@ class PagesController < ApplicationController
   # Termos de Uso (/termos) — URL pública do Google Play Console: abre sem login
   TERMS_URL = "https://geomatchbr.com/termos".freeze
 
+  # Termos, Política e Ajuda trazem o próprio rodapé (shared/_site_footer): sem o do layout
   def terms
-    description = "Termos de Uso do app GeoMatch: regras de uso, conta, verificação de identidade, "                   "segurança, GeoMatch Gold, pagamentos, reembolsos e privacidade. "                   "GeoMatch Tecnologia LTDA, CNPJ 64.653.020/0001-44."
+    @hide_layout_footer = true
+    description = "Termos de Uso do app GeoMatch: regras de uso, conta, verificação de identidade, "                   "segurança, GeoMatch Gold, pagamentos, reembolsos e privacidade. "                   "GEOMATCH SOLUCOES E SERVICOS ONLINE LTDA, CNPJ 64.653.020/0001-44."
     @seo_tags.merge!(
       title:          "Termos de Uso — GeoMatch",
       description:    description,
@@ -34,10 +36,12 @@ class PagesController < ApplicationController
   end
 
   def privacy
+    @hide_layout_footer = true
     page_seo(PRIVACY_TITLE, PRIVACY_DESCRIPTION)
   end
 
   def suporte
+    @hide_layout_footer = true
     page_seo("Ajuda e suporte — GeoMatch",
              "Perguntas frequentes e contato do suporte do GeoMatch: conta, assinatura, denúncias e notificações.")
   end

@@ -1,0 +1,13 @@
+<%# Rodapé único das páginas públicas (sem login): landing, termos, política, ajuda, exclusão
+    de conta, planos, telas de conta e guia do iPhone. Estilos em site_footer.scss (presos a
+    .gm-site-footer, valem em qualquer página) e, no site, também landing_page.css/site_novo.css. %>
+<div class="gm-site gm-site-footer">
+<footer class="footer"><div class="wrap">
+    <a class="wordmark" href="<%= root_path %>"><img src="<%= asset_path('logo-geomatch.svg') %>" alt="" class="wordmark-logo"><span><span class="wm-geo">Geo</span><span class="wm-match">Match</span></span></a>
+    <p class="footer-tag">Conexões reais, agora. • 🇧🇷 Feito no Brasil</p>
+    <p class="adult"><b>18+</b> Proibido para menores de 18 anos</p>
+    <div class="footer-links"><a href="<%= terms_path %>">Termos de Uso</a><a href="<%= privacy_path %>">Política de Privacidade</a><a href="<%= suporte_path %>">Ajuda</a><a href="<%= account_deletion_path %>">Exclusão de conta</a></div>
+    <div class="footer-contact"><a href="<%= root_path(anchor: 'empresas') %>">Empresas e imprensa</a><a href="mailto:suporte@geomatchbr.com">suporte@geomatchbr.com</a><a href="https://www.instagram.com/geomatchbr/" target="_blank" rel="noopener noreferrer">@geomatchbr</a></div>
+    <p class="footer-fine">GEOMATCH SOLUCOES E SERVICOS ONLINE LTDA · CNPJ 64.653.020/0001-44<br>© <%= Date.current.year %> GeoMatch. Todos os direitos reservados.</p>
+  </div></footer>
+</div>

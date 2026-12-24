@@ -3,8 +3,6 @@ class PublicController < ApplicationController
       redirect_to discover_3d_path if user_signed_in?
   end
 
-  def privacy
-    # Renderiza a política de privacidade
-    page_seo(PagesController::PRIVACY_TITLE, PagesController::PRIVACY_DESCRIPTION)
-  end
+  # /privacy virou redirecionamento 301 para /politica-de-privacidade (config/routes.rb):
+  # a Política é uma só, em pages/privacy.html.erb.
 end

@@ -53,7 +53,7 @@ RSpec.describe "Privacidade e localização (/privacidade)", type: :request do
       expect(topics[1].css("li strong").map(&:text)).to eq([ "Cadastro:", "Perfil:", "Localização:", "Uso do app:" ])
       expect(page.at_css(".prv-updated").text).to eq("Atualizada em 04/11/2026")
       expect(page.at_css("a.prv-full-policy")["href"]).to eq("/politica-de-privacidade")
-      expect(page.at_css(".prv-note a")["href"]).to start_with("mailto:suporte@geomatch.com.br")
+      expect(page.at_css(".prv-note a")["href"]).to start_with("mailto:suporte@geomatchbr.com")
       expect(page.at_css("#upgrade-modal-container")).to be_present
     end
 

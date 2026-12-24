@@ -21,7 +21,6 @@
 @use "report_incident";
 @use "plans";
 @use "upgrade_modal";
-@use "help_support";
 @use "privacy_settings";
 @use "profile_sheets";
 @use "announcement";
@@ -30,7 +29,6 @@
 @use "password_change";
 @use "map_profile";
 @use "auth";
-@use "legal";
 @use "account_frozen";
 @use "map_3d";
 @use "gallery";
@@ -45,7 +43,7 @@
 @use "block_confirm_modal";
 @use "crop_screen";
 @use "mimo";
-@use "public_footer";
+@use "site_footer";
 
 // Leaflet CSS é carregado via CDN no layout (application.html.erb).
 // @import de .css em DartSass gera browser-level @import — propshaft não serve node_modules.
@@ -1265,3 +1263,18 @@ body.turbo-native html {
     cursor: pointer;
   }
 }
+
+// --------------------------------------------------
+// SITE NOVO (dez/2026): cabeçalho das páginas públicas, vindo do fim de site_novo.css.
+// Fica aqui porque o cabeçalho do layout aparece em todas as páginas sem login,
+// e site_novo.css só carrega nas páginas do site.
+// --------------------------------------------------
+/* Cabeçalho das páginas públicas: creme, com o nome ao lado do pin */
+.site-header { background: rgba(248, 242, 231, 0.95); border-bottom: 1px solid #E8DCC6; }
+.site-header .brand { gap: 9px; }
+.site-header .brand-name { font: 700 22px Poppins, sans-serif; background: linear-gradient(180deg, #B8935A, #7A5C2E); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.site-header .nav .btn.btn-outline { background: #fff; }
+.site-header .nav .btn.btn-primary { background: linear-gradient(180deg, #E8D3A0, #C9A054); }
+/* Sem login não há barra de navegação embaixo: tira a folga depois do rodapé */
+body:not(:has(.authenticated-layout)) .site-content:has(.footer) { padding-bottom: 0; }
+@media (max-width: 700px) { .site-header .brand-name { font-size: 17px; } }

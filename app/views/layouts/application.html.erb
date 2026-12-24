@@ -127,7 +127,8 @@
         <header class="site-header">
           <div class="container header-inner">
             <%= link_to root_path, class: "brand" do %>
-              <img src="<%= asset_path('logo-geomatch.svg') %>" alt="GeoMatch" class="brand-logo" />
+              <img src="<%= asset_path('logo-geomatch.svg') %>" alt="" class="brand-logo" />
+              <span class="brand-name">GeoMatch</span>
             <% end %>
 
             <nav class="nav">
@@ -144,10 +145,10 @@
     <% end %>
 
     <% if content_for?(:auth_chrome) && !user_signed_in? && !turbo_native_app? %>
-      <%= render "shared/public_footer" unless content_for?(:auth_fullscreen) %>
+      <%= render "shared/site_footer" unless content_for?(:auth_fullscreen) %>
     <% elsif !(user_signed_in? || turbo_native_app? || @hide_layout_footer || content_for?(:bare_page)) %>
       <%# Visitante sem login: rodapé único das páginas públicas %>
-      <%= render "shared/public_footer" %>
+      <%= render "shared/site_footer" %>
     <% end %>
 
     <!-- JS principal -->
