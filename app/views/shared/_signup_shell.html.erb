@@ -1,0 +1,43 @@
+<%# Moldura do cadastro em 3 etapas (prévia do site novo, botão Cadastrar): painel escuro à
+    esquerda e a caixa com as etapas Conta, Perfil e Mapa. Estilos .cad/.cbox em site_novo.css.
+      1 Conta  → devise/registrations/new  (cria a conta; 18+ conferido no servidor)
+      2 Perfil → users/onboarding           (UsersController#complete_onboarding)
+      3 Mapa   → users/onboarding_map       (explica a localização antes do pedido do celular)
+    Uso: render layout: "shared/signup_shell", locals: { step: 1, back_path: root_path } do … end %>
+<% content_for :head do %>
+  <%= stylesheet_link_tag "landing_page", media: "all" %>
+  <%= stylesheet_link_tag "site_novo", media: "all" %>
+<% end %>
+<% steps = [ "Conta", "Perfil", "Mapa" ] %>
+<div class="gm-site lview">
+  <div class="cad<%= " cad--app" if user_signed_in? %>">
+    <aside class="cadl">
+      <div class="cadt">
+        <% if local_assigns[:back_path] %>
+          <%= link_to "‹ Voltar ao site", back_path, class: "lback" %>
+        <% end %>
+        <h1 class="display">Tem gente legal <span class="hl">por perto.</span></h1>
+        <p>Crie sua conta grátis e veja quem está a até 300 metros.</p>
+        <ul>
+          <li>Sua localização exata nunca é mostrada</li>
+          <li>Você sai do mapa quando quiser</li>
+          <li>Converse sem esperar match</li>
+        </ul>
+      </div>
+      <div class="cadp" aria-hidden="true">
+        <div class="phone"><div class="phone-notch"></div><div class="phone-screen"><img src="<%= asset_path('geomatch/site-mapa.jpg') %>" alt=""></div></div>
+      </div>
+    </aside>
+    <div class="cadr">
+      <div class="cbox">
+        <ol class="cst" aria-label="Etapas">
+          <% steps.each_with_index do |name, index| %>
+            <% number = index + 1 %>
+            <li class="<%= 'on' if number == step %><%= 'ok' if number < step %>"<%= ' aria-current="step"'.html_safe if number == step %>><%= name %></li>
+          <% end %>
+        </ol>
+        <%= yield %>
+      </div>
+    </div>
+  </div>
+</div>

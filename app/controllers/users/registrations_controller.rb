@@ -45,8 +45,9 @@ class Users::RegistrationsController < Devise::RegistrationsController
 
   protected
 
-  # Liga a exigência das caixas de aceite (User#signup_consent_context) só no
-  # cadastro por este formulário — também quando ele veio do Google.
+  # Liga a exigência das caixas de aceite e da data de nascimento
+  # (User#signup_consent_context) só no cadastro por este formulário — também quando
+  # ele veio do Google. A origem fica gravada em user_consents.source.
   def build_resource(hash = {})
     super
     return unless action_name == "create"
@@ -54,7 +55,7 @@ class Users::RegistrationsController < Devise::RegistrationsController
     resource.signup_consent_context = {
       ip: request.remote_ip,
       user_agent: request.user_agent,
-      source: @from_google ? "signup_google" : "signup_web"
+      source: signup_source
     }
   end
 
@@ -69,6 +70,14 @@ class Users::RegistrationsController < Devise::RegistrationsController
     digits = phone.to_s.gsub(/\D/, "")
     digits = digits.delete_prefix("55") if digits.length > 11
     params[:user][:phone] = "+55#{digits}"
+  end
+
+  # Origem do aceite: Google (site ou app), app (Turbo Native) ou site
+  def signup_source
+    return "signup_google" if @from_google
+    return "signup_app" if helpers.turbo_native_app?
+
+    "signup_web"
   end
 
   def set_google_session_flag

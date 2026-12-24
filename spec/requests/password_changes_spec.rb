@@ -89,7 +89,7 @@ RSpec.describe "Mudar senha", type: :request do
 
     it "nova senha curta, vazia ou igual à atual não troca" do
       change_password(current: "senhaAntiga1", password: "123")
-      expect(errors_text).to eq([ "A nova senha precisa ter pelo menos 6 caracteres." ])
+      expect(errors_text).to eq([ "A nova senha precisa ter pelo menos 8 caracteres." ])
 
       change_password(current: "senhaAntiga1", password: "")
       expect(errors_text).to eq([ "Informe a nova senha." ])

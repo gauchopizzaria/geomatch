@@ -7,8 +7,8 @@ RSpec.describe "Aceites e autorizações (LGPD)", type: :request do
 
   def sign_up(overrides = {})
     post "/users", params: { user: {
-      username: "João Silva", email: "joao@example.com", phone: "(71) 99999-9999",
-      password: "segredo1", password_confirmation: "segredo1", terms_of_use: "1", data_policy: "1"
+      username: "João Silva", email: "joao@example.com", phone: "(71) 99999-9999", birthdate: "1995-03-10",
+      password: "segredo12", terms_of_use: "1", data_policy: "1"
     }.merge(overrides).compact }, headers: { "User-Agent" => "RSpec-Browser/1.0" }
   end
 
@@ -22,8 +22,8 @@ RSpec.describe "Aceites e autorizações (LGPD)", type: :request do
       expect(UserConsent.count).to eq(0)
     end
 
-    it "grava Termos, Política e a recusa de promoções, com versão, IP, navegador e origem" do
-      expect { sign_up }.to change(User, :count).by(1).and change(UserConsent, :count).by(3)
+    it "grava Termos e Política com versão, IP, navegador e origem; promoções ficam para a etapa 2" do
+      expect { sign_up }.to change(User, :count).by(1).and change(UserConsent, :count).by(2)
 
       user = User.find_by(email: "joao@example.com")
       rows = user.user_consents.index_by(&:kind)
@@ -31,14 +31,22 @@ RSpec.describe "Aceites e autorizações (LGPD)", type: :request do
                                                user_agent: "RSpec-Browser/1.0")
       expect(rows["terms"].ip).to be_present
       expect(rows["privacy"]).to have_attributes(granted: true, version: LegalDocuments::PRIVACY_VERSION)
-      expect(rows["marketing"].granted).to be(false)
+      expect(rows).not_to have_key("marketing")
       expect(user.accepted_current_legal_terms?).to be(true)
     end
 
-    it "marcar promoções grava a autorização" do
+    it "marcar promoções no pedido do cadastro (app antigo) ainda grava a autorização" do
       sign_up(marketing_opt_in: "1")
 
       expect(User.find_by(email: "joao@example.com").consent_granted?("marketing")).to be(true)
+    end
+
+    it "o cadastro pelo app (Turbo Native) grava a origem signup_app" do
+      post "/users", params: { user: { username: "Ana Lima", email: "ana@example.com", phone: "(71) 98888-7777",
+                                       birthdate: "1990-01-01", password: "segredo12", terms_of_use: "1", data_policy: "1" } },
+                     headers: { "User-Agent" => "GeoMatch iOS (Turbo Native)" }
+
+      expect(User.find_by(email: "ana@example.com").user_consents.pluck(:source).uniq).to eq([ "signup_app" ])
     end
 
     it "se a gravação do aceite falhar, a conta também não é criada (mesma transação)" do
@@ -55,11 +63,12 @@ RSpec.describe "Aceites e autorizações (LGPD)", type: :request do
       get "/users/auth/google_oauth2/callback"
       expect(response).to redirect_to(new_user_registration_url)
 
-      sign_up(email: "google@example.com", username: "Bia Santos")
+      sign_up(email: "google@example.com", username: "Bia Santos", password: nil)
 
       user = User.find_by(email: "google@example.com")
       expect(user).to be_present
       expect(user.user_consents.pluck(:source).uniq).to eq([ "signup_google" ])
+      expect(user).to have_attributes(provider: "google_oauth2", uid: "g-123")
     ensure
       OmniAuth.config.mock_auth[:google_oauth2] = nil
       OmniAuth.config.test_mode = false

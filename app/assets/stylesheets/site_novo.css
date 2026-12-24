@@ -1378,3 +1378,80 @@
   gap: 3px;
   text-decoration: none;
 }
+
+/* Cadastro no app (Parte E): o que a prévia não tinha — erros do servidor, o +55 fixo
+   ao lado do celular, campos preenchidos pelo CEP (só leitura) e cidade/UF lado a lado */
+.gm-site .cerr {
+  background: #FDECEA;
+  border: 1.5px solid #B3261E;
+  color: #7A1C16;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.gm-site .cerr ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.gm-site .cddi {
+  font: 600 16px Inter, sans-serif;
+  color: #7A6246;
+  flex: none;
+}
+.gm-site .ci input[readonly] {
+  color: #5B4A35;
+}
+.gm-site .ci:has(input[readonly]) {
+  background: #F6EEDF;
+}
+.gm-site .cpair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  gap: 12px;
+}
+.gm-site .cpair .ci {
+  min-height: 48px;
+}
+.gm-site .ch:empty {
+  display: none;
+}
+
+/* Cadastro dentro do layout do app: o foco global de input[type=text] (application.css)
+   desenhava uma segunda caixa dentro do campo; o .ci já mostra o foco. */
+.gm-site .ci input,
+.gm-site .ci input:focus {
+  box-shadow: none;
+  border-radius: 0;
+}
+/* A folga de 90px do .site-content é para a barra inferior de quem está logado;
+   nas etapas do cadastro ela virava uma faixa vazia antes do rodapé. */
+.site-content:has(> .gm-site .cad) {
+  padding-bottom: 0;
+}
+/* Etapas com login (Perfil, Mapa) e /aceite não têm o cabeçalho do site: a moldura ocupa
+   a tela inteira, sem faixa escura embaixo. .cad--solo = só a caixa, sem o painel escuro. */
+.gm-site .cad--app {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.gm-site .cad--solo {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+}
+.gm-site .cad--solo .cbox {
+  margin-top: 0;
+}
+@media (max-width: 899px) {
+  .gm-site .cad--solo .cadr {
+    padding-top: 24px;
+  }
+}
+.gm-site .cad--solo .cl {
+  margin-top: 16px;
+}
+/* O visual do site tem cores fixas: no modo escuro do celular (html.dark-mode / color-scheme
+   dark) as caixas de marcar e o campo de data vinham escuros dentro da caixa clara. */
+.gm-site {
+  color-scheme: light;
+}

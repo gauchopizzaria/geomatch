@@ -161,6 +161,7 @@ Rails.application.routes.draw do
   post "/conta/descongelar",       to: "users#unfreeze_account",      as: :unfreeze_account
   get  "/onboarding",    to: "users#onboarding",          as: :onboarding
   patch "/onboarding",   to: "users#complete_onboarding"
+  get  "/onboarding/mapa", to: "users#onboarding_map",     as: :onboarding_map # cadastro, etapa 3
   get '/verificacao', to: 'users#verification', as: :verification
   patch '/verificacao', to: 'users#send_verification', as: :send_verification
   post "/apply_coupon", to: "users#apply_coupon", as: :apply_coupon

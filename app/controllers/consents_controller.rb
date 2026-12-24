@@ -1,6 +1,8 @@
 # Aceites e autorizações (LGPD) de quem já tem conta.
 #
 #   GET  /aceite                          → tela de novo aceite (Termos e Política na versão atual)
+#                                           e, para conta antiga com "Quero conhecer" salvo sem
+#                                           autorização, a pergunta dessa autorização
 #   POST /aceite                          → grava o aceite e segue para o app
 #   POST /privacidade/autorizacoes/:kind  → liga ou retira uma autorização opcional
 #
@@ -13,24 +15,34 @@ class ConsentsController < ApplicationController
   skip_before_action :require_onboarding!, raise: false
 
   def show
-    return redirect_to(after_consent_path) if current_user.accepted_current_legal_terms?
+    load_pending
+    return redirect_to(after_consent_path) unless @legal_pending || @interest_pending
 
     @marketing_granted = current_user.consent_granted?("marketing")
   end
 
   def create
-    unless accepted?(:terms_of_use) && accepted?(:data_policy)
+    load_pending
+    return redirect_to(after_consent_path) unless UserConsent.available?
+
+    interest = params.dig(:consent, :interested_in).to_s # "1" autoriza, "0" não autoriza
+    errors = []
+    errors << "marque as duas caixas obrigatórias" if @legal_pending && !(accepted?(:terms_of_use) && accepted?(:data_policy))
+    errors << "responda sobre \"Quero conhecer\"" if @interest_pending && !%w[0 1].include?(interest)
+    if errors.any?
       @marketing_granted = accepted?(:marketing_opt_in)
-      flash.now[:alert] = "Para continuar, marque as duas caixas obrigatórias."
+      @error = "Para continuar, #{errors.to_sentence(last_word_connector: ' e ', two_words_connector: ' e ')}."
       return render :show, status: :unprocessable_entity
     end
 
-    unless UserConsent.available?
-      return redirect_to(after_consent_path)
+    if @legal_pending
+      current_user.accept_legal_terms!(context: consent_context("reaccept"), marketing: accepted?(:marketing_opt_in))
     end
-
-    current_user.accept_legal_terms!(context: consent_context("reaccept"),
-                                     marketing: accepted?(:marketing_opt_in))
+    if @interest_pending
+      granted = interest == "1"
+      current_user.record_consent!("interested_in", granted: granted, context: consent_context("reaccept"), version: nil)
+      current_user.forget_interested_in! unless granted # sem autorização: vira "Prefiro não informar"
+    end
     redirect_to after_consent_path, notice: "Obrigado! Seu aceite foi registrado."
   end
 
@@ -50,6 +62,12 @@ class ConsentsController < ApplicationController
   end
 
   private
+
+  def load_pending
+    @hide_sidebar     = true # a barra do app só levaria de volta a /aceite
+    @legal_pending    = !current_user.accepted_current_legal_terms?
+    @interest_pending = current_user.interested_in_consent_pending?
+  end
 
   def accepted?(key)
     ActiveModel::Type::Boolean.new.cast(params.dig(:consent, key)) || false

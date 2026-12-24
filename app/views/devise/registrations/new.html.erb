@@ -1,22 +1,22 @@
-<%# Criar conta (/users/sign_up — antes "Cadastre-se"). Estilos .su-* em auth.scss;
-    signup_form_controller.js: olho das senhas, "Mínimo de N caracteres" ficando verde e a
-    máscara do celular. Cabeçalho próprio e rodapé único (shared/_auth_header e _site_footer,
-    via :auth_chrome no layout). O celular vai como +55 + DDD + número
-    (Users::RegistrationsController#normalize_phone). %>
-<% provide :auth_chrome, "1" %>
+<%# Cadastro, etapa 1 de 3 — Conta (/users/sign_up). Visual da prévia do site novo
+    (shared/_signup_shell, site_novo.css). A data de nascimento vem antes de criar a conta:
+    o servidor confere 18 anos (User#birthdate_must_be_adult) e, se faltar ou for menor, a
+    conta não é criada. Sem "Confirmar senha" (o olho mostra a senha). Promoções ficam na
+    etapa 2. Quem vem do Google (@from_google) passa pela mesma tela, sem senha.
+    signup_form_controller.js: olho, regra "Mínimo de N caracteres" e máscara do celular;
+    o celular vai como +55 + DDD + número (Users::RegistrationsController#normalize_phone). %>
 <% min_password = @minimum_password_length || Devise.password_length.min %>
 <% phone_digits = resource.phone.to_s.gsub(/\D/, "").sub(/\A55(?=\d{10,11}\z)/, "") %>
 <% phone_value  = phone_digits.length >= 10 ? "(#{phone_digits[0, 2]}) #{phone_digits[2..-5]}-#{phone_digits[-4..]}" : phone_digits %>
 
-<div class="su-page">
-  <h1 class="su-title">Crie sua conta</h1>
-  <p class="su-subtitle">Descubra quem está a até 300 m de você.</p>
-
+<%= render layout: "shared/signup_shell", locals: { step: 1, back_path: root_path } do %>
   <%= form_for(resource, as: resource_name, url: registration_path(resource_name),
-               html: { class: "su-card", novalidate: false,
-                       data: { controller: "signup-form", signup_form_min_value: min_password } }) do |f| %>
+               html: { id: "c1", data: { controller: "signup-form", signup_form_min_value: min_password } }) do |f| %>
+    <h2>Crie sua conta</h2>
+    <p class="cs"><%= @from_google ? "Confirme seus dados para entrar com o Google." : "Leva menos de 1 minuto." %></p>
+
     <% if resource.errors.any? %>
-      <div class="su-errors" role="alert" data-turbo-cache="false">
+      <div class="cerr" role="alert" data-turbo-cache="false">
         <strong>Confira os dados abaixo:</strong>
         <ul>
           <% resource.errors.full_messages.each do |message| %>
@@ -26,83 +26,73 @@
       </div>
     <% end %>
 
-    <div class="su-field">
-      <%= f.label :username, "Nome completo", class: "su-label" %>
-      <div class="su-input">
+    <div class="cf">
+      <%= f.label :username, "Nome completo" %>
+      <div class="ci">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
         <%= f.text_field :username, autofocus: true, autocomplete: "name", placeholder: "Ex.: João Silva", required: true %>
       </div>
     </div>
 
-    <div class="su-field">
-      <%= f.label :email, "E-mail", class: "su-label" %>
-      <div class="su-input">
+    <div class="cf">
+      <%= f.label :birthdate, "Data de nascimento" %>
+      <div class="ci">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>
+        <%= f.date_field :birthdate, required: true, min: User::MIN_BIRTHDATE, max: Date.current - User::MINIMUM_AGE.years,
+                         autocomplete: "bday", aria: { describedby: "c-nasc-h" } %>
+      </div>
+      <p class="ch" id="c-nasc-h">O GeoMatch é só para maiores de 18 anos.</p>
+    </div>
+
+    <div class="cf">
+      <%= f.label :email, "E-mail" %>
+      <div class="ci">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>
-        <%= f.email_field :email, autocomplete: "email", placeholder: "seu@email.com", required: true %>
+        <%= f.email_field :email, autocomplete: "email", placeholder: "seu@email.com", required: true, readonly: @from_google %>
       </div>
+      <% if @from_google %><p class="ch">E-mail da sua conta Google.</p><% end %>
     </div>
 
-    <div class="su-field">
-      <%= f.label :phone, "Celular", class: "su-label" %>
-      <div class="su-input su-input--phone">
+    <div class="cf">
+      <%= f.label :phone, "Celular" %>
+      <div class="ci">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
-        <span class="su-ddi" aria-hidden="true">+55</span>
+        <span class="cddi" aria-hidden="true">+55</span>
         <%= f.telephone_field :phone, value: phone_value, autocomplete: "tel-national",
-              inputmode: "numeric", placeholder: "(71) 99999-9999", required: true, maxlength: 15,
-              aria: { describedby: "su-phone-hint" }, data: { action: "input->signup-form#maskPhone" } %>
+              inputmode: "numeric", placeholder: "(71) 99999-9999", required: true, maxlength: 15, minlength: 14,
+              aria: { describedby: "c-cel-h" }, data: { action: "input->signup-form#maskPhone" } %>
       </div>
-      <p class="su-hint" id="su-phone-hint">Com DDD. Usado só para segurança da sua conta.</p>
+      <p class="ch" id="c-cel-h">Para proteger sua conta e receber Mimos enviados ao seu número.</p>
     </div>
 
-    <div class="su-field">
-      <%= f.label :password, "Senha", class: "su-label" %>
-      <div class="su-input">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-        <%= f.password_field :password, autocomplete: "new-password", placeholder: "••••••••", required: true,
-              minlength: min_password, aria: { describedby: "su-password-hint" },
-              data: { signup_form_target: "password", action: "input->signup-form#checkLength" } %>
-        <%= render "devise/registrations/eye_button" %>
+    <% unless @from_google %>
+      <div class="cf">
+        <%= f.label :password, "Senha" %>
+        <div class="ci">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <%= f.password_field :password, autocomplete: "new-password", placeholder: "Crie uma senha", required: true,
+                minlength: min_password, aria: { describedby: "c-sen-h" },
+                data: { signup_form_target: "password", action: "input->signup-form#checkLength" } %>
+          <button type="button" class="ceye" aria-label="Mostrar senha" aria-pressed="false" data-action="signup-form#toggle">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <p class="ch" id="c-sen-h" data-signup-form-target="rule">Mínimo de <%= min_password %> caracteres</p>
       </div>
-      <p class="su-hint su-hint--rule" id="su-password-hint" data-signup-form-target="rule">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-        Mínimo de <%= min_password %> caracteres
-      </p>
-    </div>
+    <% end %>
 
-    <div class="su-field">
-      <%= f.label :password_confirmation, "Confirmar senha", class: "su-label" %>
-      <div class="su-input">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-        <%= f.password_field :password_confirmation, autocomplete: "new-password", placeholder: "••••••••", required: true %>
-        <%= render "devise/registrations/eye_button" %>
-      </div>
-    </div>
-
-    <div class="su-terms">
-      <label class="su-check">
-        <%= f.check_box :terms_of_use, id: "terms-check" %>
-        <span class="su-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-        <span>Tenho 18 anos ou mais e li e aceito os <%= link_to "Termos de Uso", terms_path, target: "_blank", rel: "noopener" %>.</span>
+    <div class="ck2">
+      <label class="ck">
+        <%= f.check_box :terms_of_use, id: "terms-check", required: true %>
+        <span>Li e aceito os <%= link_to "Termos de Uso", terms_path, target: "_blank", rel: "noopener" %>.</span>
       </label>
-      <label class="su-check">
-        <%= f.check_box :data_policy, id: "policy-check" %>
-        <span class="su-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-        <span>Li a <%= link_to "Política de Privacidade", privacy_path, target: "_blank", rel: "noopener" %> e sei como meus dados são usados.</span>
-      </label>
-      <label class="su-check">
-        <%= f.check_box :marketing_opt_in, id: "marketing-check" %>
-        <span class="su-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-        <span>Quero receber novidades e promoções. <small>(opcional)</small></span>
+      <label class="ck">
+        <%= f.check_box :data_policy, id: "policy-check", required: true %>
+        <span>Li a <%= link_to "Política de Privacidade", privacy_path, target: "_blank", rel: "noopener" %>.</span>
       </label>
     </div>
 
-    <%= f.submit "Criar conta", class: "su-submit" %>
-
-    <p class="su-privacy">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg>
-      Sua localização exata nunca é mostrada
-    </p>
+    <%= f.button "Continuar", type: :submit, class: "btn btn--gold" %>
+    <p class="cl">Já tem conta? <%= link_to "Entrar", new_session_path(resource_name) %></p>
   <% end %>
-
-  <p class="su-login">Já tem conta? <%= link_to "Entrar", new_session_path(resource_name) %></p>
-</div>
+<% end %>

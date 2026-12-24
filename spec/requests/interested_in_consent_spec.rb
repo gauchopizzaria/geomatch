@@ -17,15 +17,16 @@ RSpec.describe "Quem quero conhecer (interested_in)", type: :request do
                                              birthdate: "1990-01-01", phone: "73999990000", zip_code: "45600000" }.merge(extra) }
     end
 
-    it "mostra a autorização desmarcada, 'Prefiro não informar' e 'Mostrar no meu perfil' desligado" do
+    it "mostra a autorização desmarcada e 'Prefiro não informar' (Mostrar no perfil fica para Editar perfil)" do
       get "/onboarding"
       page = Nokogiri::HTML(response.body)
 
       expect(page.css('input[name="user[interested_in]"]').map { |i| i["value"] }).to include(User::INTERESTED_IN_NOT_INFORMED)
       consent = page.at_css('input[name="user[interested_in_consent]"]')
       expect(consent["checked"]).to be_nil
-      expect(consent.parent.text.squish).to eq("Autorizo o uso dessa informação, que pode revelar minha orientação sexual, para sugerir perfis.")
-      expect(page.at_css('input[name="user[show_interested_in]"]')["checked"]).to be_nil
+      expect(consent.parent.text.squish)
+        .to eq("Autorizo usar essa resposta para sugerir perfis. Ela pode revelar minha orientação sexual. Posso retirar a autorização quando quiser.")
+      expect(page.at_css('input[name="user[show_interested_in]"]')).to be_nil
     end
 
     it "sem a autorização não salva a escolha" do
@@ -40,7 +41,7 @@ RSpec.describe "Quem quero conhecer (interested_in)", type: :request do
     it "com a autorização salva e registra em user_consents; 'Mostrar no meu perfil' fica desligado" do
       submit(interested_in_consent: "1")
 
-      expect(response).to redirect_to(lead_path)
+      expect(response).to redirect_to(onboarding_map_path)
       user.reload
       expect(user).to have_attributes(interested_in: "Homem", show_interested_in: false)
       expect(user.user_consents.find_by(kind: "interested_in")).to have_attributes(granted: true, source: "complete_onboarding")
@@ -49,7 +50,7 @@ RSpec.describe "Quem quero conhecer (interested_in)", type: :request do
     it "'Prefiro não informar' não exige a autorização e não grava o valor" do
       submit(interested_in: User::INTERESTED_IN_NOT_INFORMED)
 
-      expect(response).to redirect_to(lead_path)
+      expect(response).to redirect_to(onboarding_map_path)
       expect(user.reload.interested_in).to be_nil
       expect(user.user_consents.where(kind: "interested_in")).to be_empty
     end

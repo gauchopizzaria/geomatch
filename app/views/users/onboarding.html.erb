@@ -1,205 +1,104 @@
-<div class="onboarding-wrapper" data-controller="address">
+<%# Cadastro, etapa 2 de 3 — Perfil (/onboarding → UsersController#complete_onboarding).
+    Visual da prévia do site novo (shared/_signup_shell). Só o básico: gênero, quem quer
+    conhecer, CEP, cupom e promoções. Escolaridade saiu do cadastro (opcional em Editar
+    perfil); celular e nascimento já vêm da etapa 1 e só aparecem aqui para contas antigas
+    que não os têm.
+    "Quero conhecer" pode revelar orientação sexual: a autorização é uma caixa à parte,
+    desmarcada; "Prefiro não informar" dispensa a autorização, usa "Todos" nas sugestões e
+    não aparece no perfil (User#assign_interested_in_choice). CEP: address_controller.js (ViaCEP). %>
+<% chosen_interest = params.dig(:user, :interested_in).presence || current_user.interested_in %>
+<% chosen_gender   = params.dig(:user, :gender).presence || current_user.gender %>
 
-  <%# ---- HEADER ---- %>
-  <div class="onboarding-header">
-    <%= image_tag "logo-geomatch-dourada.png", alt: "GeoMatch", class: "onboarding-logo" %>
-  </div>
+<%= render layout: "shared/signup_shell", locals: { step: 2 } do %>
+  <%= form_with model: current_user, url: onboarding_path, method: :patch, id: "c2",
+                data: { controller: "address" } do |f| %>
+    <h2>Complete seu perfil</h2>
+    <p class="cs">Só o básico. O resto você preenche depois, se quiser.</p>
 
-  <%# ---- HERO ---- %>
-  <div class="onboarding-hero">
-    <div class="onboarding-step-badge">Quase lá!</div>
-    <h1 class="onboarding-title">Complete seu perfil</h1>
-    <p class="onboarding-subtitle">
-      Precisamos de mais algumas informações para encontrar as melhores conexões para você.
-    </p>
-  </div>
+    <% if @errors.present? %>
+      <div class="cerr" role="alert" data-turbo-cache="false">
+        <strong>Confira os dados abaixo:</strong>
+        <ul><% @errors.each do |message| %><li><%= message %></li><% end %></ul>
+      </div>
+    <% end %>
 
-  <%# ---- PROGRESSO ---- %>
-  <div class="onboarding-progress">
-    <div class="progress-track">
-      <div class="progress-fill"></div>
-    </div>
-    <span class="progress-label">Etapa 2 de 2</span>
-  </div>
-
-  <%# ---- ALERTAS (apenas via @errors, sem duplicar o flash do layout) ---- %>
-  <% if @errors.present? %>
-    <div class="onboarding-alert">
-      <i class="fas fa-exclamation-circle"></i>
-      <%= @errors.join(" · ") %>
-    </div>
-  <% end %>
-
-  <%# ---- FORMULÁRIO — model: current_user garante user[campo] em todos os fields ---- %>
-  <%= form_with model: current_user, url: onboarding_path, method: :patch, class: "onboarding-form" do |f| %>
-
-    <%# --- Gênero --- %>
-    <div class="ob-field-group">
-      <label class="ob-label">
-        Gênero <span class="ob-required">*</span>
-      </label>
-      <div class="ob-radio-group" data-radio-group="gender">
-        <% [['Homem','👨'],['Mulher','👩'],['Não Binário','🏳️‍🌈']].each do |valor, emoji| %>
-          <label class="ob-gender-btn <%= 'selected' if current_user.gender == valor %>">
-            <input type="radio" name="user[gender]" value="<%= valor %>"
-                   <%= 'checked' if current_user.gender == valor %>>
-            <span class="gender-emoji"><%= emoji %></span>
-            <span><%= valor %></span>
-          </label>
+    <fieldset>
+      <legend>Eu sou</legend>
+      <div class="cr">
+        <% %w[Homem Mulher Não\ Binário].each do |value| %>
+          <label><input type="radio" name="user[gender]" value="<%= value %>" required <%= "checked" if chosen_gender == value %>><span><%= value == "Não Binário" ? "Não binário" : value %></span></label>
         <% end %>
       </div>
-    </div>
+    </fieldset>
 
-    <%# --- Quero conhecer --- %>
-    <div class="ob-field-group">
-      <label class="ob-label">
-        Quero conhecer <span class="ob-required">*</span>
-      </label>
-      <div class="ob-radio-group" data-radio-group="interested_in">
-        <% chosen = params.dig(:user, :interested_in).presence || current_user.interested_in %>
-        <% [['Mulheres','👩','Mulher'],['Homens','👨','Homem'],['Todos','💛','Todos'],
-            ['Prefiro não informar','🤐',User::INTERESTED_IN_NOT_INFORMED]].each do |label, emoji, valor| %>
-          <label class="ob-gender-btn <%= 'selected' if chosen == valor %>">
-            <input type="radio" name="user[interested_in]" value="<%= valor %>"
-                   <%= 'checked' if chosen == valor %>>
-            <span class="gender-emoji"><%= emoji %></span>
-            <span><%= label %></span>
-          </label>
+    <fieldset>
+      <legend>Quero conhecer</legend>
+      <div class="cr cq">
+        <% [ %w[Mulheres Mulher], %w[Homens Homem], %w[Todos Todos], [ "Prefiro não informar", User::INTERESTED_IN_NOT_INFORMED ] ].each do |label, value| %>
+          <label><input type="radio" name="user[interested_in]" value="<%= value %>" required <%= "checked" if chosen_interest == value %>><span><%= label %></span></label>
         <% end %>
       </div>
-      <%# LGPD: pode revelar orientação sexual. Autorização desmarcada; "Prefiro não informar"
-          dispensa a autorização e mostra sugestões gerais (User#assign_interested_in_choice). %>
-      <label class="ob-consent">
-        <input type="checkbox" name="user[interested_in_consent]" value="1"
-               <%= 'checked' if params.dig(:user, :interested_in_consent) == '1' %>>
-        <span>Autorizo o uso dessa informação, que pode revelar minha orientação sexual, para sugerir perfis.</span>
+      <label class="ck cc">
+        <input type="checkbox" name="user[interested_in_consent]" value="1" <%= "checked" if params.dig(:user, :interested_in_consent) == "1" %>>
+        <span><b>Autorizo usar essa resposta para sugerir perfis.</b> Ela pode revelar minha orientação sexual. Posso retirar a autorização quando quiser.</span>
       </label>
-      <label class="ob-consent">
-        <input type="checkbox" name="user[show_interested_in]" value="1"
-               <%= 'checked' if params.dig(:user, :show_interested_in) == '1' %>>
-        <span>Mostrar no meu perfil <small>(opcional — fica escondido se desmarcado)</small></span>
-      </label>
-    </div>
+    </fieldset>
 
-    <%# --- Escolaridade --- %>
-    <div class="ob-field-group">
-      <label class="ob-label" for="user_education_level">
-        Escolaridade <span class="ob-required">*</span>
-      </label>
-      <%= f.select :education_level,
-            options_for_select([
-              ['Ensino Médio', 'high_school'],
-              ['Ensino Superior Incompleto', 'college_incomplete'],
-              ['Ensino Superior Completo', 'college_complete']
-            ], current_user.education_level),
-            { prompt: "Selecione sua escolaridade" },
-            { id: "user_education_level", class: "ob-input" } %>
-    </div>
-
-    <%# --- Data de Nascimento --- %>
-    <div class="ob-field-group">
-      <label class="ob-label" for="user_birthdate">
-        Data de Nascimento <span class="ob-required">*</span>
-      </label>
-      <%= f.date_field :birthdate,
-            id: "user_birthdate",
-            class: "ob-input",
-            max: Date.today - 18.years %>
-      <span class="ob-hint">Você deve ter ao menos 18 anos.</span>
-    </div>
-
-    <%# --- Telefone --- %>
-    <div class="ob-field-group">
-      <label class="ob-label" for="user_phone">
-        Telefone / WhatsApp <span class="ob-required">*</span>
-      </label>
-      <%= f.telephone_field :phone,
-            id: "user_phone",
-            class: "ob-input",
-            placeholder: "(XX) 99999-9999" %>
-    </div>
-
-    <%# --- Localização via CEP --- %>
-    <div class="ob-field-group">
-      <label class="ob-label" for="user_zip_code">
-        CEP <span class="ob-required">*</span>
-      </label>
-      <%= f.text_field :zip_code,
-            id: "user_zip_code",
-            class: "ob-input",
-            placeholder: "00000-000",
-            maxlength: 9,
-            data: {
-              address_target: "zipCode",
-              action: "blur->address#lookup"
-            } %>
-      <span class="ob-hint" data-address-target="feedback" style="color: #e74c3c; font-size: 0.85rem;"></span>
-    </div>
-
-    <%# Campos preenchidos automaticamente pelo Stimulus address %>
-    <div class="ob-address-details">
-      <div class="ob-field-group">
-        <label class="ob-label">Cidade</label>
-        <%= f.text_field :city,
-              class: "ob-input ob-input-readonly",
-              placeholder: "Preenchida automaticamente",
-              readonly: true,
-              data: { address_target: "city" } %>
-      </div>
-      <div class="ob-address-row">
-        <div class="ob-field-group ob-field-grow">
-          <label class="ob-label">Bairro</label>
-          <%= f.text_field :neighborhood,
-                class: "ob-input ob-input-readonly",
-                placeholder: "Automático",
-                readonly: true,
-                data: { address_target: "neighborhood" } %>
+    <% if current_user.birthdate.nil? %>
+      <div class="cf">
+        <%= f.label :birthdate, "Data de nascimento" %>
+        <div class="ci">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>
+          <%= f.date_field :birthdate, required: true, min: User::MIN_BIRTHDATE, max: Date.current - User::MINIMUM_AGE.years,
+                           value: params.dig(:user, :birthdate), aria: { describedby: "c-nasc-h" } %>
         </div>
-        <div class="ob-field-group ob-field-fixed">
-          <label class="ob-label">UF</label>
-          <%= f.text_field :state,
-                class: "ob-input ob-input-readonly",
-                placeholder: "UF",
-                readonly: true,
-                maxlength: 2,
-                data: { address_target: "state" } %>
-        </div>
+        <p class="ch" id="c-nasc-h">O GeoMatch é só para maiores de 18 anos.</p>
       </div>
+    <% end %>
+
+    <% if current_user.phone.blank? %>
+      <div class="cf">
+        <%= f.label :phone, "Celular" %>
+        <div class="ci">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+          <span class="cddi" aria-hidden="true">+55</span>
+          <%= f.telephone_field :phone, value: params.dig(:user, :phone), autocomplete: "tel-national", inputmode: "numeric",
+                placeholder: "(71) 99999-9999", required: true, maxlength: 15, aria: { describedby: "c-cel-h" } %>
+        </div>
+        <p class="ch" id="c-cel-h">Para proteger sua conta e receber Mimos enviados ao seu número.</p>
+      </div>
+    <% end %>
+
+    <div class="cf">
+      <%= f.label :zip_code, "CEP" %>
+      <div class="ci">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <%= f.text_field :zip_code, inputmode: "numeric", autocomplete: "postal-code", required: true, maxlength: 9,
+              placeholder: "00000-000", aria: { describedby: "c-cep-h" },
+              data: { address_target: "zipCode", action: "blur->address#lookup" } %>
+      </div>
+      <p class="ch" id="c-cep-h">Usamos para mostrar sua cidade. O endereço não aparece para ninguém.</p>
+      <p class="ch bad" data-address-target="feedback" aria-live="polite"></p>
+      <div class="cpair">
+        <div class="ci"><%= f.text_field :city, readonly: true, placeholder: "Cidade", aria: { label: "Cidade" }, data: { address_target: "city" } %></div>
+        <div class="ci"><%= f.text_field :state, readonly: true, placeholder: "UF", maxlength: 2, aria: { label: "UF" }, data: { address_target: "state" } %></div>
+      </div>
+      <%= f.hidden_field :neighborhood, data: { address_target: "neighborhood" } %>
       <%= f.hidden_field :street, data: { address_target: "street" } %>
     </div>
 
-    <%# --- Campo de Cupom (Opcional) --- %>
-    <div class="ob-field-group">
-      <label class="ob-label" for="user_coupon_code">
-        Código do Cupom (opcional)
-      </label>
-      <%= f.text_field :coupon_code,
-            id: "user_coupon_code",
-            class: "ob-input",
-            placeholder: "Ex: PRIMEIROACESSO",
-            autocomplete: "off",
-            style: "text-transform: uppercase;" %>
-      <span class="ob-hint">Se você tiver um código de cupom, insira-o aqui.</span>
-    </div>
+    <details class="cup"<%= " open" if params.dig(:user, :coupon_code).present? %>>
+      <summary>Tenho um cupom</summary>
+      <div class="ci"><%= f.text_field :coupon_code, value: params.dig(:user, :coupon_code), autocomplete: "off",
+                                       placeholder: "Ex.: PRIMEIROACESSO", aria: { label: "Código do cupom" },
+                                       style: "text-transform: uppercase" %></div>
+    </details>
 
-    <%# --- Botão Enviar --- %>
-    <div class="ob-actions">
-      <%= f.submit "Entrar no GeoMatch →", class: "ob-btn-submit" %>
-    </div>
+    <label class="ck">
+      <input type="checkbox" name="user[marketing_opt_in]" value="1" <%= "checked" if params.dig(:user, :marketing_opt_in) == "1" %>>
+      <span>Quero receber novidades e promoções. <small>(opcional)</small></span>
+    </label>
 
+    <%= f.button "Continuar", type: :submit, class: "btn btn--gold" %>
   <% end %>
-
-</div>
-
-<script>
-  document.querySelectorAll('.ob-radio-group').forEach(function(group) {
-    group.querySelectorAll('input[type="radio"]').forEach(function(radio) {
-      radio.addEventListener('change', function() {
-        group.querySelectorAll('.ob-gender-btn').forEach(function(btn) {
-          btn.classList.remove('selected');
-        });
-        this.closest('.ob-gender-btn').classList.add('selected');
-      });
-    });
-  });
-</script>
+<% end %>

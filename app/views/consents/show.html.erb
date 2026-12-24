@@ -1,46 +1,76 @@
-<%# Novo aceite (ConsentsController#show): aparece para quem ainda não aceitou a versão
-    atual dos Termos e da Política (LegalDocuments). Reaproveita os estilos .su-* da tela
-    Criar conta (auth.scss). Daqui dá para sair ou encerrar a conta. %>
-<% provide :auth_chrome, "1" %>
+<%# Novo aceite (ConsentsController#show) para quem já tem conta. Mostra só o que falta:
+    @legal_pending   — ainda não aceitou a versão atual dos Termos e da Política (LegalDocuments)
+    @interest_pending — "Quero conhecer" salvo antes da autorização existir: autorizar ou não
+                        (sem autorização vira "Prefiro não informar"; retira-se em Privacidade)
+    Visual do cadastro do site novo (.cbox/.ck/.cr em site_novo.css). Daqui dá para sair ou
+    encerrar a conta. @error vem do create quando falta resposta. %>
+<% content_for :head do %>
+  <%= stylesheet_link_tag "landing_page", media: "all" %>
+  <%= stylesheet_link_tag "site_novo", media: "all" %>
+<% end %>
+<div class="gm-site lview">
+  <div class="cad cad--solo cad--app">
+    <div class="cadr">
+      <div class="cbox">
+        <%= form_with url: legal_consent_path, method: :post, scope: :consent, id: "c-aceite", data: { turbo: false } do |f| %>
+          <h2><%= @legal_pending ? "Atualizamos nossos termos" : "Uma autorização rápida" %></h2>
+          <p class="cs"><%= @legal_pending ? "Para continuar usando o GeoMatch, leia e aceite a nova versão." : "Precisamos da sua resposta para continuar." %></p>
 
-<div class="su-page">
-  <h1 class="su-title">Atualizamos nossos termos</h1>
-  <p class="su-subtitle">Para continuar usando o GeoMatch, leia e aceite a nova versão.</p>
+          <% if @error %>
+            <div class="cerr" role="alert"><p><%= @error %></p></div>
+          <% end %>
 
-  <%= form_with url: legal_consent_path, method: :post, scope: :consent, class: "su-card", data: { turbo: false } do |f| %>
-    <p class="su-privacy" style="margin-top:0">
-      Termos de Uso versão <%= LegalDocuments::TERMS_VERSION %> ·
-      Política de Privacidade versão <%= LegalDocuments::PRIVACY_VERSION %>
-    </p>
+          <% if @legal_pending %>
+            <p class="ch">
+              Termos de Uso versão <%= LegalDocuments::TERMS_VERSION %> ·
+              Política de Privacidade versão <%= LegalDocuments::PRIVACY_VERSION %>
+            </p>
+            <div class="ck2">
+              <label class="ck">
+                <%= f.check_box :terms_of_use, id: "consent-terms" %>
+                <span>Tenho 18 anos ou mais e li e aceito os <%= link_to "Termos de Uso", terms_path, target: "_blank", rel: "noopener" %>.</span>
+              </label>
+              <label class="ck">
+                <%= f.check_box :data_policy, id: "consent-privacy" %>
+                <span>Li a <%= link_to "Política de Privacidade", privacy_path, target: "_blank", rel: "noopener" %>.</span>
+              </label>
+              <label class="ck">
+                <%= f.check_box :marketing_opt_in, id: "consent-marketing", checked: @marketing_granted %>
+                <span>Quero receber novidades e promoções. <small>(opcional)</small></span>
+              </label>
+            </div>
+          <% end %>
 
-    <div class="su-terms">
-      <label class="su-check">
-        <%= f.check_box :terms_of_use, id: "consent-terms" %>
-        <span class="su-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-        <span>Tenho 18 anos ou mais e li e aceito os <%= link_to "Termos de Uso", terms_path, target: "_blank", rel: "noopener" %>.</span>
-      </label>
-      <label class="su-check">
-        <%= f.check_box :data_policy, id: "consent-privacy" %>
-        <span class="su-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-        <span>Li a <%= link_to "Política de Privacidade", privacy_path, target: "_blank", rel: "noopener" %> e sei como meus dados são usados.</span>
-      </label>
-      <label class="su-check">
-        <%= f.check_box :marketing_opt_in, id: "consent-marketing", checked: @marketing_granted %>
-        <span class="su-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-        <span>Quero receber novidades e promoções. <small>(opcional)</small></span>
-      </label>
+          <% if @interest_pending %>
+            <fieldset id="consent-interest">
+              <legend>"Quero conhecer"</legend>
+              <p class="ch">Sua resposta pode revelar sua orientação sexual. Só a usamos para sugerir perfis se você autorizar. Dá para mudar depois em Privacidade e localização.</p>
+              <div class="cr cq">
+                <label>
+                  <%= f.radio_button :interested_in, "1", id: "consent-interest-yes" %>
+                  <span>Autorizo usar para sugerir perfis</span>
+                </label>
+                <label>
+                  <%= f.radio_button :interested_in, "0", id: "consent-interest-no" %>
+                  <span>Não autorizo: apagar a resposta</span>
+                </label>
+              </div>
+            </fieldset>
+          <% end %>
+
+          <%= f.button (@legal_pending ? "Aceitar e continuar" : "Continuar"), type: :submit, class: "btn btn--gold" %>
+        <% end %>
+
+        <p class="cl">
+          <%= link_to "Sair", destroy_user_session_path, data: { turbo_method: :delete } %>
+          ·
+          <%= link_to "Encerrar minha conta", user_registration_path,
+                      data: { turbo_method: :delete,
+                              turbo_confirm: "Encerrar a conta apaga seu perfil de forma permanente. Continuar?" } %>
+          ·
+          <%= link_to "Suporte", suporte_path %>
+        </p>
+      </div>
     </div>
-
-    <%= f.submit "Aceitar e continuar", class: "su-submit" %>
-  <% end %>
-
-  <p class="su-login">
-    <%= link_to "Sair", destroy_user_session_path, data: { turbo_method: :delete } %>
-    ·
-    <%= link_to "Encerrar minha conta", user_registration_path,
-                data: { turbo_method: :delete,
-                        turbo_confirm: "Encerrar a conta apaga seu perfil de forma permanente. Continuar?" } %>
-    ·
-    <%= link_to "Suporte", suporte_path %>
-  </p>
+  </div>
 </div>

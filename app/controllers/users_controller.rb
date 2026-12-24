@@ -202,9 +202,14 @@ class UsersController < ApplicationController
   # Sem a tabela user_consents (migration não aplicada) não há como registrar o
   # segundo plano: vale como "só com o app aberto".
   def location_consent
-    context = { ip: request.remote_ip, user_agent: request.user_agent, source: "map_prompt" }
+    source  = params[:source].to_s == "signup" ? "signup_map" : "map_prompt"
+    context = { ip: request.remote_ip, user_agent: request.user_agent, source: source }
 
     case params[:choice].to_s
+    when "allow"
+      # Etapa Mapa do cadastro: liga com o app aberto e deixa o segundo plano para depois
+      # (nada é gravado sobre ele — o mapa do app nativo ainda vai perguntar)
+      current_user.set_share_location!(true)
     when "background"
       current_user.set_share_location!(true)
       current_user.record_consent!("background_location", granted: true, context: context, version: nil) if UserConsent.available?
@@ -614,7 +619,8 @@ class UsersController < ApplicationController
     end
   end
 
-  # Exibe a tela de solicitação
+  # Cadastro, etapa 2 de 3 — Perfil (users/onboarding). A etapa 1 (Conta) é a
+  # devise/registrations/new; a 3 (Mapa) é onboarding_map.
   def onboarding
     redirect_to lead_path if current_user.onboarding_completed?
     @hide_sidebar = true
@@ -622,14 +628,17 @@ class UsersController < ApplicationController
 
   def complete_onboarding
     @hide_sidebar = true
-    permitted = params.require(:user).permit(:gender, :interested_in, :education_level, :birthdate, :phone, :zip_code, :street, :neighborhood, :city, :state)
+    permitted = params.require(:user).permit(:gender, :interested_in, :birthdate, :phone, :zip_code, :street, :neighborhood, :city, :state)
+    # Nascimento e celular vêm da etapa 1; aqui só completam contas antigas sem eles
+    permitted.delete(:birthdate) if current_user.birthdate.present?
+    permitted.delete(:phone) if current_user.phone.present?
+    permitted[:phone] = normalize_br_phone(permitted[:phone]) if permitted.key?(:phone)
 
     @errors = []
     @errors << "Selecione seu gênero"                    if permitted[:gender].blank?
     @errors << "Selecione quem você quer conhecer"       if permitted[:interested_in].blank?
-    @errors << "Selecione sua escolaridade"              if permitted[:education_level].blank?
-    @errors << "Data de nascimento é obrigatória"        if permitted[:birthdate].blank?
-    @errors << "Telefone é obrigatório"                  if permitted[:phone].blank?
+    @errors << "Data de nascimento é obrigatória"        if current_user.birthdate.nil? && permitted[:birthdate].blank?
+    @errors << "Celular é obrigatório"                   if current_user.phone.blank? && permitted[:phone].blank?
     @errors << "Informe o CEP para localizarmos você"    if permitted[:zip_code].blank?
 
     # "Quem quero conhecer": exige a autorização (ou "Prefiro não informar")
@@ -648,6 +657,11 @@ class UsersController < ApplicationController
 
     if current_user.save
       current_user.record_interested_in_consent!(interested_in_consent_context)
+      # Promoções: caixa opcional e desmarcada da etapa 2 — grava a escolha, marcada ou não
+      if UserConsent.available?
+        current_user.record_consent!("marketing", granted: ActiveModel::Type::Boolean.new.cast(params.dig(:user, :marketing_opt_in)) || false,
+                                     context: interested_in_consent_context, version: nil)
+      end
       # update_column vai direto no banco, sem validações/callbacks
       # garante que onboarding_completed persiste mesmo que geocoder ou outra
       # callback interfira no save principal
@@ -665,11 +679,20 @@ class UsersController < ApplicationController
         end
       end
 
-      redirect_to lead_path
+      redirect_to onboarding_map_path
     else
       @errors = current_user.errors.full_messages
       render :onboarding, status: :unprocessable_entity
     end
+  end
+
+  # Cadastro, etapa 3 de 3 — Mapa: explica o uso da localização antes do pedido do
+  # sistema. "Permitir" liga só com o app aberto (choice "allow"); o segundo plano é
+  # outra autorização, que o mapa do app pergunta depois. Pular leva ao app igual.
+  def onboarding_map
+    return redirect_to(onboarding_path) unless current_user.onboarding_completed?
+
+    @hide_sidebar = true
   end
 
   def verification
@@ -849,6 +872,16 @@ class UsersController < ApplicationController
   # Tira o marcador do mapa de todo mundo (modo oculto ligado / localização desligada)
   def broadcast_map_leave(user)
     ActionCable.server.broadcast("map_updates", { action: "leave", user_id: user.id })
+  end
+
+  # Celular digitado como "(71) 99999-9999": grava +55 com DDD e número, só dígitos
+  # (o mesmo de Users::RegistrationsController#normalize_phone)
+  def normalize_br_phone(phone)
+    return phone if phone.blank?
+
+    digits = phone.to_s.gsub(/\D/, "")
+    digits = digits.delete_prefix("55") if digits.length > 11
+    "+55#{digits}"
   end
 
   def interested_in_consent_context

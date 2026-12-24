@@ -34,14 +34,14 @@
       <div class="pw-field<%= " has-error" if errors[field].any? %>">
         <svg class="pw-field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
         <%= f.password_field field, id: "pw-#{field}", class: "pw-input", autocomplete: autocomplete, required: true,
-                                    autofocus: autofocus && !social, minlength: (field == :current_password ? nil : 6),
+                                    autofocus: autofocus && !social, minlength: (field == :current_password ? nil : Devise.password_length.min),
                                     maxlength: 128, data: { password_change_target: "input" } %>
         <button type="button" class="pw-eye" aria-label="Mostrar senha" aria-pressed="false" data-action="password-change#toggle">
           <svg class="pw-eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
           <svg class="pw-eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c6.4 0 10 8 10 8a17 17 0 0 1-2.16 3.19M6.6 6.6A17 17 0 0 0 2 12s3.6 8 10 8a9.1 9.1 0 0 0 5.4-1.6"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg>
         </button>
       </div>
-      <% if field == :password %><p class="pw-hint">Mínimo de 6 caracteres.</p><% end %>
+      <% if field == :password %><p class="pw-hint">Mínimo de <%= Devise.password_length.min %> caracteres.</p><% end %>
     <% end %>
 
     <p class="pw-mismatch" data-password-change-target="mismatch" hidden>As duas senhas novas não são iguais.</p>

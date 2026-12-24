@@ -19,6 +19,10 @@ class User < ApplicationRecord
                                         message: 'deve ser aceita para prosseguir.' },
                           on: :create, if: :signup_consent_context
 
+  # Data de nascimento na 1ª etapa do cadastro (Conta), antes de criar a conta: sem ela,
+  # ou com menos de 18 anos (birthdate_must_be_adult), a conta não é criada e nada é gravado
+  validates :birthdate, presence: { message: "é obrigatória" }, on: :create, if: :signup_consent_context
+
   # Grava os aceites dentro da mesma transação que cria a conta
   after_create :record_signup_consents, if: :signup_consent_context
 
@@ -176,6 +180,9 @@ class User < ApplicationRecord
   def self.new_with_session(params, session)
     super.tap do |user|
       next unless (data = session["devise.google_data"])
+
+      # A sessão vai para o cookie em JSON: as chaves voltam como texto, não símbolo
+      data = data.to_h.with_indifferent_access
 
       user.email    = data[:email]    if user.email.blank?
       user.username = data[:name]     if user.username.blank?
@@ -638,6 +645,30 @@ class User < ApplicationRecord
     save!(validate: false)
   end
 
+  # Cadastro pelo Google (provider/uid vindos da sessão): sem senha. Dá para criar uma
+  # depois em "Esqueci a senha"; até lá, entra pelo Google.
+  def password_required?
+    return false if new_record? && provider.present? && uid.present? && password.blank?
+
+    super
+  end
+
+  # Segundo plano ainda não perguntado (nem autorizado nem recusado): o mapa do app
+  # nativo pergunta à parte, depois da etapa Mapa do cadastro
+  def background_location_undecided?
+    return false unless UserConsent.available?
+
+    !latest_consents.key?("background_location")
+  end
+
+  # Conta antiga com "Quem quero conhecer" salvo antes da autorização existir: no
+  # próximo acesso, a tela de aceite pergunta (ConsentsController)
+  def interested_in_consent_pending?
+    return false unless UserConsent.available? && interested_in.present?
+
+    !latest_consents.key?("interested_in")
+  end
+
   # Estado da autorização de localização (tela do mapa, live_location.js):
   #   "undecided"  — ainda não respondeu (share_location nil)
   #   "off"        — "Agora não" ou desligou em Privacidade
@@ -905,7 +936,8 @@ class User < ApplicationRecord
   def record_signup_consents
     return unless UserConsent.available?
 
-    marketing = ActiveModel::Type::Boolean.new.cast(marketing_opt_in) || false
+    # Promoções ficam na 2ª etapa (Perfil): sem a caixa no pedido, nada é gravado aqui
+    marketing = marketing_opt_in.nil? ? nil : (ActiveModel::Type::Boolean.new.cast(marketing_opt_in) || false)
     accept_legal_terms!(context: signup_consent_context, marketing: marketing)
   end
 

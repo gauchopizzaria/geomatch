@@ -1,0 +1,22 @@
+<%# Cadastro, etapa 3 de 3 — Mapa (/onboarding/mapa, UsersController#onboarding_map).
+    Explica o uso da localização ANTES do pedido do celular/navegador.
+    "Permitir localização" grava choice "allow" (só com o app aberto) e então pede a
+    permissão do sistema; o segundo plano é outra autorização, perguntada depois pelo mapa
+    do app nativo. "Agora não" grava "none" (fora do mapa). Os dois seguem para o app.
+    onboarding_location_controller.js. %>
+<%= render layout: "shared/signup_shell", locals: { step: 3 } do %>
+  <form id="c3" data-controller="onboarding-location" data-action="submit->onboarding-location#allow"
+       data-onboarding-location-url-value="<%= privacy_location_consent_path %>"
+       data-onboarding-location-next-value="<%= lead_path %>">
+    <span class="cpin"><img src="<%= asset_path('logo-geomatch.svg') %>" alt=""></span>
+    <h2>Quer aparecer no mapa?</h2>
+    <p class="cs">O GeoMatch usa sua localização para mostrar quem está perto e para você aparecer para quem está a até 300 metros.</p>
+    <ul class="cok">
+      <li>As pessoas veem um ponto aproximado, nunca o lugar exato.</li>
+      <li>Você liga e desliga quando quiser, em Privacidade e localização.</li>
+      <li>Com o app fechado, só usamos se você autorizar à parte.</li>
+    </ul>
+    <button type="submit" class="btn btn--gold" data-onboarding-location-target="button">Permitir localização</button>
+    <button type="button" class="cbk" data-action="onboarding-location#skip" data-onboarding-location-target="button">Agora não</button>
+  </form>
+<% end %>

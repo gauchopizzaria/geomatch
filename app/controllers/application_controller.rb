@@ -84,7 +84,7 @@ class ApplicationController < ActionController::Base
     return if request.path.start_with?("/api/")
     return if devise_controller?
     return if LEGAL_CONSENT_OPEN.include?(controller_path)
-    return if current_user.accepted_current_legal_terms?
+    return if current_user.accepted_current_legal_terms? && !current_user.interested_in_consent_pending?
 
     store_location_for(:user, request.fullpath)
     redirect_to legal_consent_path
@@ -95,7 +95,7 @@ class ApplicationController < ActionController::Base
     return if request.format.json?
     return if request.path.start_with?('/api/')
     return if devise_controller?
-    return if controller_name == 'users' && action_name.in?(%w[onboarding complete_onboarding])
+    return if controller_name == 'users' && action_name.in?(%w[onboarding complete_onboarding onboarding_map])
     return if controller_name == 'pages'
 
     # Rescue: se a coluna ainda não existe no banco (migração pendente), não travar

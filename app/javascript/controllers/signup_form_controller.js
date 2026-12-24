@@ -1,11 +1,12 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Tela Criar conta (devise/registrations/new): olho das senhas, a regra
-// "Mínimo de N caracteres" fica verde quando a senha chega lá, e a máscara do
-// celular "(71) 99999-9999" (o +55 fica fixo ao lado; o servidor grava +55…).
+// Cadastro, etapa Conta (devise/registrations/new): olho da senha, a regra
+// "Mínimo de N caracteres" fica verde quando a senha chega lá (.ch.good do
+// site_novo.css), e a máscara do celular "(71) 99999-9999" (o +55 fica fixo ao
+// lado; o servidor grava +55…).
 export default class extends Controller {
   static targets = ["password", "rule"]
-  static values = { min: { type: Number, default: 6 } }
+  static values = { min: { type: Number, default: 8 } }
 
   connect() {
     this.checkLength()
@@ -23,7 +24,9 @@ export default class extends Controller {
 
   checkLength() {
     if (!this.hasPasswordTarget || !this.hasRuleTarget) return
-    this.ruleTarget.classList.toggle("is-ok", this.passwordTarget.value.length >= this.minValue)
+    const ok = this.passwordTarget.value.length >= this.minValue
+    this.ruleTarget.classList.toggle("is-ok", ok)
+    this.ruleTarget.classList.toggle("good", ok)
   }
 
   maskPhone(event) {

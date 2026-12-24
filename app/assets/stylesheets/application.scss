@@ -36,7 +36,6 @@
 @use "user_profile";
 @use "map_loading";
 @use "toast";
-@use "onboarding";
 @use "match_modal";
 @use "profile_carousel";
 @use "chat_menu";
@@ -1273,7 +1272,11 @@ body.turbo-native html {
 .site-header { background: rgba(248, 242, 231, 0.95); border-bottom: 1px solid #E8DCC6; }
 .site-header .brand { gap: 9px; }
 .site-header .brand-name { font: 700 22px Poppins, sans-serif; background: linear-gradient(180deg, #B8935A, #7A5C2E); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.site-header .nav .btn.btn-outline { background: #fff; }
+/* Cores fixas: o cabeçalho é sempre creme, e no modo escuro do celular var(--color-text)
+   vira creme e o "Entrar" sumia (texto claro no botão branco). */
+.site-header .nav .btn.btn-outline { background: #fff; color: #18120B; border-color: #C9A054; }
+.site-header .nav .btn.btn-outline:hover { background: #F4E7CC; color: #18120B; }
+.site-header .nav .btn.btn-primary { color: #18120B; }
 .site-header .nav .btn.btn-primary { background: linear-gradient(180deg, #E8D3A0, #C9A054); }
 /* Sem login não há barra de navegação embaixo: tira a folga depois do rodapé */
 body:not(:has(.authenticated-layout)) .site-content:has(.footer) { padding-bottom: 0; }

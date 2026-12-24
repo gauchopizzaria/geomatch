@@ -34,7 +34,7 @@ RSpec.describe "Onboarding: idade mínima", type: :request do
     allow_any_instance_of(User).to receive(:geocode)
     submit("2008-12-24")
 
-    expect(response).to redirect_to(lead_path)
+    expect(response).to redirect_to(onboarding_map_path)
     expect(user.reload.birthdate).to eq(Date.new(2008, 12, 24))
   end
 end
