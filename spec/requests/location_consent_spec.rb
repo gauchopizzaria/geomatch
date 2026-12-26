@@ -29,18 +29,22 @@ RSpec.describe "Autorização de localização", type: :request do
       expect(response.parsed_body.map { |u| u["id"] }).not_to include(user.id)
     end
 
-    it "o mapa traz a folha de autorização e o estado para o JavaScript" do
+    it "o mapa não abre folha de autorização: passa o estado para o JavaScript ligar direto" do
       get "/discover_3d"
 
       page = Nokogiri::HTML(response.body)
       expect(page.at_css("#current-user-data")["data-location-consent"]).to eq("undecided")
-      expect(page.at_css("#location-consent-sheet")).to be_present
-      expect(page.css("#location-consent-sheet [data-location-choice]").map(&:text))
-        .to eq([ "Autorizar em segundo plano", "Só com o app aberto", "Agora não" ])
-      expect(page.at_css("#location-consent-sheet .lc-text").text.squish).to eq(
-        "Autorizo o uso da minha localização, inclusive com o app em segundo plano, para aparecer " \
-        "de forma aproximada a quem está a até 300 m. Posso desligar quando quiser."
-      )
+      expect(page.at_css("#location-consent-sheet")).to be_nil
+      expect(response.body).not_to include("Usar sua localização")
+      expect(response.body).not_to include("Autorizar em segundo plano")
+    end
+
+    it "ligar pelo mapa (choice allow) compartilha com o app aberto, sem gravar o segundo plano" do
+      post "/privacidade/localizacao/autorizacao", params: { choice: "allow" }, as: :json
+
+      expect(response.parsed_body["location_consent"]).to eq("foreground")
+      expect(user.reload.share_location).to be(true)
+      expect(user.user_consents.where(kind: "background_location")).to be_empty
     end
   end
 

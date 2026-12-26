@@ -168,42 +168,33 @@ function locationConsentData() { return document.getElementById('current-user-da
 function locationConsent() { return locationConsentData()?.dataset.locationConsent || 'undecided'; }
 function locationAllowed(state = locationConsent()) { return state === 'foreground' || state === 'background'; }
 
-// Abre a folha (users/_location_consent_sheet) e grava a escolha. Resolve com o novo estado.
-function askLocationConsent() {
-  const sheet = document.getElementById('location-consent-sheet');
+// Liga a localização com o app aberto, sem folha própria (como era antes das correções
+// LGPD): quem decide é o pedido de permissão do sistema, que vem logo depois. O segundo
+// plano continua só com autorização registrada (Meu Perfil › Privacidade e localização).
+// Resolve com o novo estado.
+async function allowLocation() {
   const data = locationConsentData();
-  if (!sheet || !data) return Promise.resolve(locationConsent());
+  if (!data) return locationConsent();
 
-  sheet.hidden = false;
-  return new Promise((resolve) => {
-    sheet.querySelectorAll('[data-location-choice]').forEach((button) => {
-      button.onclick = async () => {
-        const buttons = sheet.querySelectorAll('button');
-        buttons.forEach((b) => { b.disabled = true; });
-        let state = locationConsent();
-        try {
-          const response = await fetch(data.dataset.locationConsentUrl, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || ''
-            },
-            body: JSON.stringify({ choice: button.dataset.locationChoice })
-          });
-          if (response.ok) state = (await response.json()).location_consent || state;
-        } catch (error) {
-          console.warn('[GeoMatch] Não deu para salvar a autorização de localização:', error);
-        }
-        data.dataset.locationConsent = state;
-        data.dataset.sharingLocation = String(locationAllowed(state));
-        if (state !== 'background') stopNativeTracking();
-        buttons.forEach((b) => { b.disabled = false; });
-        sheet.hidden = true;
-        resolve(state);
-      };
+  let state = locationConsent();
+  try {
+    const response = await fetch(data.dataset.locationConsentUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || ''
+      },
+      body: JSON.stringify({ choice: 'allow' })
     });
-  });
+    if (response.ok) state = (await response.json()).location_consent || state;
+  } catch (error) {
+    console.warn('[GeoMatch] Não deu para ligar a localização:', error);
+  }
+  data.dataset.locationConsent = state;
+  data.dataset.sharingLocation = String(locationAllowed(state));
+  if (state !== 'background') stopNativeTracking();
+  return state;
 }
 
 // Halo em volta do botão tocado (o olho fica com o halo verde do mockup)
@@ -1315,10 +1306,10 @@ document.addEventListener("turbo:load", () => {
     const dbLng = parseFloat(mapContainer.dataset.userLng) || null;
     const hasDbCoords = dbLat && dbLng && dbLat !== 0 && dbLng !== 0;
 
-    // Antes do pedido do sistema: quem ainda não respondeu vê a folha de autorização.
-    // Sem autorização, nada de GPS (nem a posição antiga do banco).
+    // Quem ainda não respondeu liga direto (o sistema pede a permissão do GPS).
+    // Quem desligou ("off") fica sem GPS (nem a posição antiga do banco).
     window._locationDecision = locationConsent() === 'undecided'
-      ? askLocationConsent()
+      ? allowLocation()
       : Promise.resolve(locationConsent());
 
     window._locationPromise = window._locationDecision.then((state) => new Promise((resolve) => {
@@ -1566,9 +1557,9 @@ document.addEventListener("turbo:load", () => {
 
   if (fabLiveTracking) {
     fabLiveTracking.addEventListener("click", async () => {
-      // Localização não autorizada: pergunta antes de ligar
+      // Localização desligada: o toque no botão liga de novo (sem folha)
       if (!isCurrentlyTracking() && !locationAllowed()) {
-        if (!locationAllowed(await askLocationConsent())) return;
+        if (!locationAllowed(await allowLocation())) return;
       }
       // O segundo plano nativo (iPhone/Android) só liga com autorização registrada
       const isNowTracking = toggleLiveTracking(map, fabLiveTracking, trackingCallback,

@@ -53,9 +53,6 @@
   <%# Avisos dos botões (tempo real, modo oculto) — preenchido por showMapToast em map_3d.js %>
   <%= render "shared/map_toast" %>
 
-  <%# Autorização de localização: aparece ANTES do pedido do sistema (map_3d.js) %>
-  <%= render "users/location_consent_sheet" %>
-
   <div class="map-fab-container">
     <%# Tempo real: seta cheia = ligado; seta riscada (.is-off) = desligado %>
     <button type="button" class="fab-button" id="fab-live-tracking" title="Visibilidade em tempo real" aria-label="Visibilidade em tempo real">

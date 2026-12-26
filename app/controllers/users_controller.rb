@@ -195,10 +195,12 @@ class UsersController < ApplicationController
     render json: { share_location: sharing, location_consent: current_user.location_consent_state }
   end
 
-  # Tela de autorização do mapa (antes do pedido do sistema). choice:
-  #   background — "Autorizar em segundo plano" (grava UserConsent background_location)
-  #   foreground — "Só com o app aberto"
-  #   none       — "Agora não" (some do mapa e apaga a posição)
+  # Autorização de localização. choice:
+  #   allow      — etapa Mapa do cadastro e o mapa (map_3d.js, sem folha própria): liga
+  #                com o app aberto; o sistema pede a permissão do GPS em seguida
+  #   background — liga e grava UserConsent background_location
+  #   foreground — liga só com o app aberto e registra a recusa do segundo plano
+  #   none       — desliga (some do mapa e apaga a posição)
   # Sem a tabela user_consents (migration não aplicada) não há como registrar o
   # segundo plano: vale como "só com o app aberto".
   def location_consent
@@ -207,8 +209,8 @@ class UsersController < ApplicationController
 
     case params[:choice].to_s
     when "allow"
-      # Etapa Mapa do cadastro: liga com o app aberto e deixa o segundo plano para depois
-      # (nada é gravado sobre ele — o mapa do app nativo ainda vai perguntar)
+      # Liga com o app aberto; nada é gravado sobre o segundo plano
+      # (só em Meu Perfil › Privacidade e localização)
       current_user.set_share_location!(true)
     when "background"
       current_user.set_share_location!(true)
