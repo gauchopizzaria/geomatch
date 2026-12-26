@@ -1,4 +1,4 @@
-import { toggleLiveTracking, startLiveTracking, resetTracking, isCurrentlyTracking, stopNativeTracking, currentPlatform } from "./live_location";
+import { toggleLiveTracking, startLiveTracking, resetTracking, isCurrentlyTracking, stopNativeTracking } from "./live_location";
 import { openUpgradeModal } from "./upgrade_modal";
 import { MAP_TOASTS, showMapToast, hideMapToast } from "./map_toast";
 // Turf.js é esperado estar disponível globalmente (ex: via CDN)
@@ -168,22 +168,12 @@ function locationConsentData() { return document.getElementById('current-user-da
 function locationConsent() { return locationConsentData()?.dataset.locationConsent || 'undecided'; }
 function locationAllowed(state = locationConsent()) { return state === 'foreground' || state === 'background'; }
 
-// Segundo plano ainda não perguntado, no app nativo (só lá ele existe): quem permitiu
-// "com o app aberto" na etapa Mapa do cadastro vê a folha à parte, sem "Agora não".
-function shouldAskBackground(state = locationConsent()) {
-  return state === 'foreground' &&
-    locationConsentData()?.dataset.backgroundUndecided === 'true' &&
-    currentPlatform() !== 'web';
-}
-
 // Abre a folha (users/_location_consent_sheet) e grava a escolha. Resolve com o novo estado.
-// backgroundOnly: a pessoa já permitiu com o app aberto — falta só o segundo plano.
-function askLocationConsent({ backgroundOnly = false } = {}) {
+function askLocationConsent() {
   const sheet = document.getElementById('location-consent-sheet');
   const data = locationConsentData();
   if (!sheet || !data) return Promise.resolve(locationConsent());
 
-  sheet.querySelectorAll('[data-location-choice="none"]').forEach((b) => { b.hidden = backgroundOnly; });
   sheet.hidden = false;
   return new Promise((resolve) => {
     sheet.querySelectorAll('[data-location-choice]').forEach((button) => {
@@ -206,7 +196,6 @@ function askLocationConsent({ backgroundOnly = false } = {}) {
           console.warn('[GeoMatch] Não deu para salvar a autorização de localização:', error);
         }
         data.dataset.locationConsent = state;
-        data.dataset.backgroundUndecided = 'false';
         data.dataset.sharingLocation = String(locationAllowed(state));
         if (state !== 'background') stopNativeTracking();
         buttons.forEach((b) => { b.disabled = false; });
@@ -1330,9 +1319,7 @@ document.addEventListener("turbo:load", () => {
     // Sem autorização, nada de GPS (nem a posição antiga do banco).
     window._locationDecision = locationConsent() === 'undecided'
       ? askLocationConsent()
-      : shouldAskBackground()
-        ? askLocationConsent({ backgroundOnly: true })
-        : Promise.resolve(locationConsent());
+      : Promise.resolve(locationConsent());
 
     window._locationPromise = window._locationDecision.then((state) => new Promise((resolve) => {
       if (!locationAllowed(state)) {

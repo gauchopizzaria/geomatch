@@ -219,17 +219,17 @@ RSpec.describe "Cadastro em 3 etapas (Parte E)", type: :request do
       expect(response).to redirect_to(onboarding_path)
     end
 
-    it "'Permitir' liga com o app aberto e deixa o segundo plano para ser perguntado depois" do
+    it "'Permitir' liga só com o app aberto (segundo plano só em Privacidade e localização)" do
       post "/privacidade/localizacao/autorizacao", params: { choice: "allow", source: "signup" }, as: :json
 
       expect(response.parsed_body["location_consent"]).to eq("foreground")
       user.reload
       expect(user.share_location).to be(true)
       expect(user.user_consents.where(kind: "background_location")).to be_empty
-      expect(user.background_location_undecided?).to be(true)
 
+      # O mapa não abre de novo a folha de localização para quem já respondeu
       get "/discover_3d"
-      expect(page_html.at_css("#current-user-data")["data-background-undecided"]).to eq("true")
+      expect(page_html.at_css("#current-user-data")["data-location-consent"]).to eq("foreground")
     end
 
     it "'Agora não' deixa fora do mapa" do
