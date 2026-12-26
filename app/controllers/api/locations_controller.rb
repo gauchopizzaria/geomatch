@@ -39,7 +39,8 @@ class Api::LocationsController < ApplicationController
       return render json: { status: "erro", message: "Coordenadas inválidas" }, status: :unprocessable_entity
     end
 
-    if user.update(latitude: lat, longitude: lng)
+    # A hora vai junto mesmo com a posição repetida (quem está parado continua "de agora")
+    if user.update(latitude: lat, longitude: lng, last_location_updated_at: Time.current)
       render json: { status: "sucesso", message: "Localização atualizada com sucesso" }, status: :ok
     else
       render json: { status: "erro", message: "Falha ao salvar as coordenadas" }, status: :unprocessable_entity

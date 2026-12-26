@@ -5,7 +5,7 @@ class PlansController < ApplicationController
     @plans = Plan.where(active: true).order(price_cents: :asc)
     page_seo("Planos do GeoMatch — Free, Plus e Gold",
              "Compare os planos do GeoMatch e veja o que cada um libera: interação ilimitada no mapa, " \
-             "quem curtiu você e, no Gold, o modo oculto.")
+             "quem te deu oi e, no Gold, o modo oculto.")
   end
 
   # Modal de upgrade para o Gold (HTML injetado por JS; ver plans/modal.html.erb)

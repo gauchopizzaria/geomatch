@@ -18,7 +18,9 @@
     <%# --- TÍTULO DINÂMICO --- %>
     <h2 class="match-title" style="color: white; margin-bottom: 15px; font-size: 1.5rem;">
       <% if type == 'likes' %>
-        Acabaram suas curtidas!
+        Acabaram seus ois por agora!
+      <% elsif type == 'rewind' %>
+        Voltar é do Gold
       <% elsif type == 'invisible' %>
         Modo Invisível Bloqueado
       <% elsif type == 'messages' %>
@@ -29,7 +31,10 @@
     <%# --- SUBTÍTULO DINÂMICO --- %>
     <p class="match-subtitle" style="color: #ccc; margin-bottom: 25px; line-height: 1.5;">
       <% if type == 'likes' %>
-        Você usou suas 47 curtidas. Faça upgrade para continuar.
+        Você usou seus ois das últimas 5 horas. Faça upgrade para dar oi sem limite.
+
+      <% elsif type == 'rewind' %>
+        Pulou alguém sem querer? Com o <strong>Gold</strong> você volta ao perfil anterior.
       
       <% elsif type == 'invisible' %>
         O Modo Invisível é exclusivo para membros <strong>Gold</strong>. Navegue sem ser visto!
@@ -49,7 +54,7 @@
       <%# Botão Principal: UPGRADE %>
       <%= link_to plans_path, class: "btn btn-match btn-primary", data: { turbo: false }, 
           style: "background: linear-gradient(45deg, #d4af37, #f2d06b); color: #000; padding: 12px; border-radius: 50px; text-decoration: none; font-weight: bold; border: none; display: block;" do %>
-        🚀 <%= type == 'invisible' ? 'Virar Gold' : 'Ver Planos' %>
+        🚀 <%= %w[invisible rewind].include?(type) ? 'Virar Gold' : 'Ver Planos' %>
       <% end %>
 
       <%# Botão Secundário: Pagar Avulso (Só para Mensagens) %>

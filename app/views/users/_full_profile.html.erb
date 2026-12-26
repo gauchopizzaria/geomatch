@@ -1,5 +1,5 @@
 <%# Perfil completo de uma pessoa — layout do mockup: foto com nome, distância/cidade e
-    "o que procura" por cima; X / Mandar mensagem / curtir na borda da foto; depois, em
+    "o que procura" por cima; Pular / Mandar mensagem / Dar um oi na borda da foto; depois, em
     cartões: Sobre mim, Em resumo, e intercalados as outras fotos, as perguntas, Interesses
     (com os em comum), Lugares que curto e Estilo de vida; no fim "Mandar mensagem" e
     Denunciar | Bloquear. Estilos: .up-* em user_profile.scss.
@@ -14,9 +14,9 @@
                     GET /users/:id?context=map, aberto pelo map_3d.js): alça, estrela à
                     esquerda, seta para baixo fechando, distância no lugar da cidade
                     (o JS preenche) e X / coração com source=map (o JS fecha a folha).
-      liked       — já curtiu (coração marcado e desabilitado)
+      liked       — já deu oi (botão marcado e desabilitado)
       match       — /users/:id: conversa/match que já existe — "Mandar mensagem" abre direto
-      like_record — no mapa: a curtida (Like) para o coração saber se ainda dá para desfazer
+      like_record — no mapa: o oi (Like) para o botão saber se ainda dá para desfazer
       favorite_id — id do favorito (estrela marcada); omitido = consulta aqui
 
     No próprio perfil somem as ações, a estrela e Denunciar/Bloquear. %>
@@ -51,8 +51,8 @@
      {}
    end %>
 <% can_reply = !own_profile && current_user.can_reply_prompts? %>
-<% heart_svg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>'.html_safe %>
-<% x_svg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'.html_safe %>
+<% heart_svg = render("users/oi_icon") %>
+<% x_svg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>'.html_safe %>
 
 <%= tag.div class: [ "user-profile", ("is-in-sheet" if in_sheet), ("is-in-map" if in_map) ],
             data: (in_sheet || in_map ? { user_id: user.id } : { controller: "user-profile", user_profile_fallback_value: lead_path }) do %>
@@ -141,17 +141,17 @@
     <div class="up-actions">
       <% if in_map %>
         <%= button_to reject_user_path(user_id: user.id, source: "map"), method: :post,
-              class: "up-action up-pass", aria: { label: "Agora não" }, title: "Agora não",
+              class: "up-action up-pass", aria: { label: "Pular" }, title: "Pular",
               form: { class: "up-action-form", data: { map_profile_dismiss: true } } do %>
           <%= x_svg %>
         <% end %>
       <% elsif in_sheet %>
-        <%# Mesmo efeito do X do card: fecha o sheet e joga o card para a esquerda %>
-        <button type="button" class="up-action up-pass" aria-label="Agora não" title="Agora não"
+        <%# Mesmo efeito do "Pular" do card: fecha o sheet e joga o card para a esquerda %>
+        <button type="button" class="up-action up-pass" aria-label="Pular" title="Pular"
                 data-action="lead-swipe#rejectFromProfile"><%= x_svg %></button>
       <% else %>
         <%= button_to reject_user_path(user_id: user.id, source: "profile"), method: :post,
-              class: "up-action up-pass", aria: { label: "Agora não" }, title: "Agora não",
+              class: "up-action up-pass", aria: { label: "Pular" }, title: "Pular",
               form: { class: "up-action-form", data: { action: "submit->user-profile#pass" } } do %>
           <%= x_svg %>
         <% end %>
@@ -169,18 +169,18 @@
       <% end %>
 
       <% if liked && in_sheet %>
-        <button type="button" class="up-action up-like is-liked" aria-label="Você já curtiu <%= first_name %>" title="Você já curtiu"
+        <button type="button" class="up-action up-like is-liked" aria-label="Você já deu oi para <%= first_name %>" title="Você já deu oi"
                 data-already-liked-show="<%= first_name %>"><%= heart_svg %></button>
       <% elsif in_map %>
-        <%# Curtir / desfazer por alguns segundos (like_toggle_controller.js); a folha fica aberta %>
+        <%# Dar um oi / desfazer por alguns segundos (like_toggle_controller.js); a folha fica aberta %>
         <%= render "shared/like_toggle", classes: "up-action up-like", user_id: user.id, name: first_name,
                    like: local_assigns[:like_record] %>
       <% elsif in_sheet %>
-        <%# Mesmo efeito do coração do card: fecha o sheet e joga o card para a direita %>
-        <button type="button" class="up-action up-like" aria-label="Curtir <%= first_name %>" title="Curtir"
+        <%# Mesmo efeito do "Dar um oi" do card: fecha o sheet e joga o card para a direita %>
+        <button type="button" class="up-action up-like" aria-label="Dar um oi para <%= first_name %>" title="Dar um oi"
                 data-action="lead-swipe#likeFromProfile"><%= heart_svg %></button>
       <% else %>
-        <%# Vermelho = ainda não curtiu; escuro = já curtiu (users/_profile_like_button) %>
+        <%# Oi ainda não dado / já dado (users/_profile_like_button) %>
         <%= render "users/profile_like_button", user: user, liked: liked, match: local_assigns[:match] %>
       <% end %>
 
@@ -320,7 +320,7 @@
     </div>
   <% end %>
 
-  <%# Modal de limite (curtidas/mensagens do plano Free) — o Turbo Stream escreve aqui.
+  <%# Modal de limite (ois/mensagens do plano Free) — o Turbo Stream escreve aqui.
       No /lead a própria página já tem o #upgrade-modal-container. %>
   <% unless in_sheet || in_map %>
     <div id="upgrade-modal-container"></div>

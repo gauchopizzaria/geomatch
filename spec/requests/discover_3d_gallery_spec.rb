@@ -53,7 +53,7 @@ RSpec.describe "Explorar cidades (/discover_3d/gallery)", type: :request do
       expect(form.at_css("input[name=return_to]")["value"]).to eq(gallery_path)
     end
 
-    it "curtir: responde sem sair da galeria — coração cheio e 'Curtida enviada!'" do
+    it "dar oi: responde sem sair da galeria — mãozinha dourada e 'Oi enviado … 24 horas'" do
       felipe = person("Felipe Alves")
 
       post "/likes", params: { user_id: felipe.id, source: "gallery", return_to: gallery_path }, headers: turbo
@@ -62,7 +62,7 @@ RSpec.describe "Explorar cidades (/discover_3d/gallery)", type: :request do
       expect(response.media_type).to eq("text/vnd.turbo-stream.html")
       expect(response.body).to include('action="replace" target="gallery-like-' + felipe.id.to_s + '"')
       expect(response.body).to include("is-liked")
-      expect(response.body).to include("Curtida enviada!")
+      expect(response.body).to include("Oi enviado para Felipe. Vale por 24 horas.")
       expect(response.body).not_to include("/lead")
       expect(Like.positive.exists?(liker_id: me.id, liked_id: felipe.id)).to be(true)
     end

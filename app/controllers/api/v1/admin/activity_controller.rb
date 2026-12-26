@@ -12,7 +12,7 @@ module Api
             events << event("signup", user.created_at, "#{first_name(user)} entrou#{" em #{user.city}" if user.city.present?}")
           end
           Match.includes(:user, :matched_user).order(created_at: :desc).limit(LIMIT).each do |match|
-            events << event("match", match.created_at, "#{first_name(match.user)} e #{first_name(match.matched_user)} deram match")
+            events << event("match", match.created_at, "#{first_name(match.user)} e #{first_name(match.matched_user)} se conectaram")
           end
           MimoTransaction.completed.includes(:sender, :receiver, :mimo_item).order(created_at: :desc).limit(LIMIT).each do |mimo|
             to = mimo.receiver ? first_name(mimo.receiver) : "um convidado"

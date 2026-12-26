@@ -7,6 +7,11 @@ class AdvancedDiscoveryService
   # Distâncias tentadas com "Ampliar se acabarem os perfis" (km), depois da escolhida
   EXPAND_STEPS_KM = [ 50, 150, 500, 2_000 ].freeze
 
+  # Quem está mais perto aparece primeiro: até 300 m, 2 km, 10 km e 50 km. Dentro de cada
+  # faixa continuam o sorteio e a preferência por interesses em comum. Depois disso, a
+  # ordem de antes (mesma cidade, mesmo estado, o resto). 2/10/50 km são ajustáveis.
+  DISTANCE_BANDS_KM = [ 0.3, 2, 10, 50 ].freeze
+
   # filters (a tela de início manda LeadFilters#to_discovery):
   #   distance (km), min_age/max_age, expand (amplia a distância se ninguém aparecer),
   #   genders (valores de users.gender, minúsculos; [] = todos; sem a chave = "Quero
@@ -69,13 +74,11 @@ class AdvancedDiscoveryService
 
     return nil, nil if base_users.empty?
 
-    # 5. Prioridade geográfica em camadas:
-    #    1ª) mesma cidade do usuário
-    #    2ª) outras cidades do mesmo estado (quando a cidade esgotar)
-    #    3ª) outros estados (quando o estado esgotar)
-    # "Esgotar" acontece naturalmente: perfis já curtidos/rejeitados chegam em
-    # excluded_user_ids e saem do pool, fazendo a busca descer de camada.
-    next_user = pick_by_location_tier(base_users)
+    # 5. Mais perto primeiro (faixas de distância), depois as camadas de antes:
+    #    mesma cidade, outras cidades do mesmo estado, outros estados.
+    # "Esgotar" acontece naturalmente: quem já recebeu oi ou foi pulado chega em
+    # excluded_user_ids e sai do pool, fazendo a busca descer de faixa/camada.
+    next_user = pick_by_distance(base_users)
 
     if next_user
       distance = Geocoder::Calculations.distance_between(
@@ -92,6 +95,25 @@ class AdvancedDiscoveryService
   def shares_interest?(user, terms)
     hobbies = user.hobbies_list.map { |h| I18n.transliterate(h.to_s).downcase }
     hobbies.any? { |hobby| terms.any? { |term| hobby.include?(term) } }
+  end
+
+  # Faixas de distância, só com quem mandou a posição nas últimas 24 horas
+  # (ConnectionPlace.fresh_position?): a posição de ontem não vale "menos de 300 m".
+  # Quem não entra em nenhuma faixa segue a ordem por cidade/estado.
+  def pick_by_distance(users)
+    origin = [ @user.latitude, @user.longitude ]
+    now    = Time.current
+    fresh  = users.select { |u| ConnectionPlace.fresh_position?(u, now) }
+    km_by_id = fresh.to_h do |u|
+      [ u.id, Geocoder::Calculations.distance_between(origin, [ u.latitude, u.longitude ], units: :km) ]
+    end
+
+    DISTANCE_BANDS_KM.each do |km|
+      chosen = pick_with_hobby_preference(fresh.select { |u| km_by_id[u.id] <= km })
+      return chosen if chosen
+    end
+
+    pick_by_location_tier(users)
   end
 
   # Percorre as camadas de localização em ordem e sorteia dentro da primeira

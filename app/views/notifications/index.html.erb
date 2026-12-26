@@ -1,24 +1,32 @@
-<%# Esta tela segue o mockup em Inter (o resto do app usa Poppins) %>
+<%# Conexões: "Te deram oi" e "Ois enviados" (layout "GeoMatch: Início com Mimo no centro").
+    Um oi vale 24 horas; o selo "Faltam X h" vem de Like#expires_at e fica vermelho
+    com menos de 1 hora. Quem se conectou sai daqui e fica só em Mensagens.
+    Plano sem see_who_liked_me (Free): cards borrados — o HTML não leva nome nem a
+    foto original (NotificationsHelper#locked_photo_url). Esta tela usa Inter. %>
 <% content_for :head do %>
-  <%# Voltar do perfil (depois do X ou do coração) busca a lista de novo — a cópia guardada
-      pelo Turbo ainda mostraria quem acabou de ser descartado ou virou match %>
+  <%# Voltar do perfil busca a lista de novo — a cópia guardada pelo Turbo ainda
+      mostraria quem acabou de ser pulado ou virou conexão %>
   <meta name="turbo-cache-control" content="no-cache">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <% end %>
 
 <% received        = @notifications.to_a %>
-<% sent            = @my_likes.to_a %>
+<% sent            = @sent_ois.to_a %>
 <% locked_received = !current_user.can_see_who_liked_me? %>
+<% people_word     = received.size == 1 ? "1 pessoa te deu oi." : "#{received.size} pessoas te deram oi." %>
+<% received_subtitle = locked_received ? "Quem deu oi fica em segredo" : "Pessoas que te deram oi" %>
+<% sent_subtitle     = "Pessoas para quem você deu oi" %>
+<% sent_first        = @initial_tab == "sent" %>
 
 <div class="likes-screen-wrapper" data-controller="likes-tabs likes-upsell">
   <div class="likes-column">
 
-    <%# --- 1. HEADER --- %>
+    <%# --- 1. CABEÇALHO --- %>
     <header class="likes-header">
       <div class="likes-header-text">
-        <h1 class="likes-title">Curtidas</h1>
-        <p class="likes-subtitle" data-likes-tabs-target="subtitle">Pessoas por perto que curtiram você</p>
+        <h1 class="likes-title">Conexões</h1>
+        <p class="likes-subtitle" data-likes-tabs-target="subtitle"><%= sent_first ? sent_subtitle : received_subtitle %></p>
       </div>
 
       <%= link_to safety_center_path, class: "likes-safety-btn" do %>
@@ -32,107 +40,96 @@
 
     <%# --- 2. ABAS (likes_tabs_controller.js) --- %>
     <div class="likes-tabs" role="tablist">
-      <button type="button" class="likes-tab is-active" role="tab" aria-selected="true"
+      <button type="button" class="likes-tab <%= 'is-active' unless sent_first %>" role="tab" aria-selected="<%= !sent_first %>"
               data-likes-tabs-target="tab" data-action="likes-tabs#select"
-              data-panel="received" data-subtitle="Pessoas por perto que curtiram você">
-        Te curtiram
+              data-panel="received" data-subtitle="<%= received_subtitle %>">
+        Te deram oi
         <% if received.any? %><span class="likes-tab-count"><%= received.size %></span><% end %>
       </button>
-      <button type="button" class="likes-tab" role="tab" aria-selected="false"
+      <button type="button" class="likes-tab <%= 'is-active' if sent_first %>" role="tab" aria-selected="<%= sent_first %>"
               data-likes-tabs-target="tab" data-action="likes-tabs#select"
-              data-panel="sent" data-subtitle="Pessoas que você curtiu">
-        Você curtiu
+              data-panel="sent" data-subtitle="<%= sent_subtitle %>">
+        Ois enviados
       </button>
     </div>
 
     <%# ========================================================= %>
-    <%# QUEM TE CURTIU %>
+    <%# TE DERAM OI %>
     <%# ========================================================= %>
-    <section class="likes-panel" data-likes-tabs-target="panel" data-panel="received">
+    <section class="likes-panel" data-likes-tabs-target="panel" data-panel="received" <%= "hidden" if sent_first %>>
       <% if received.any? %>
-        <%# --- Novas hoje: quem curtiu desde a meia-noite (fuso do app).
-            Não aparece no plano que não mostra quem curtiu (mockup do Free). --- %>
-        <% today = locked_received ? [] : received.select { |n| n.created_at >= Time.zone.now.beginning_of_day } %>
-        <% if today.any? %>
-          <div class="likes-today">
-            <div class="likes-today-head">
-              <h2 class="likes-today-title">Novas hoje</h2>
-              <span class="likes-today-count"><%= today.size %> <%= today.size == 1 ? "nova" : "novas" %></span>
-            </div>
-            <div class="likes-today-row">
-              <% today.each do |notification| %>
-                <% person = notification.actor %>
-                <%= link_to user_path(person), class: "likes-today-item" do %>
-                  <span class="likes-today-ring"><%= image_tag person.avatar_url, alt: "" %></span>
-                  <span class="likes-today-name"><%= person.display_name.split.first %></span>
-                <% end %>
-              <% end %>
-            </div>
-          </div>
-        <% end %>
+        <div class="oi-info">
+          <strong><%= people_word %></strong>
+          <% if locked_received %>
+            Dê oi também em até 24 horas e vocês se conectam.
+          <% else %>
+            Dê oi de volta em até 24 horas e a conversa abre em Mensagens.
+          <% end %>
+        </div>
 
         <div class="likes-grid">
           <% received.each do |notification| %>
             <%= render "notification",
                        notification: notification,
-                       liked_back: @liked_back_ids.include?(notification.actor_id),
-                       match: @matches_by_user[notification.actor_id] %>
+                       oi: @received_ois[notification.notifiable_id],
+                       locked: locked_received %>
           <% end %>
         </div>
+
+        <% if locked_received %>
+          <button type="button" class="oi-unlock-cta" data-action="likes-upsell#open">Ver quem me deu oi</button>
+        <% end %>
       <% else %>
         <%= render "empty_state",
-                   title: "Ninguém te curtiu ainda",
-                   text: "Quando alguém curtir você, a pessoa aparece aqui na hora." %>
+                   title: "Ninguém te deu oi ainda",
+                   text: "Quando alguém der oi para você, a pessoa aparece aqui por 24 horas." %>
       <% end %>
     </section>
 
     <%# ========================================================= %>
-    <%# QUEM VOCÊ CURTIU %>
+    <%# OIS ENVIADOS %>
     <%# ========================================================= %>
-    <section class="likes-panel" data-likes-tabs-target="panel" data-panel="sent" hidden>
+    <section class="likes-panel" data-likes-tabs-target="panel" data-panel="sent" <%= "hidden" unless sent_first %>>
       <% if sent.any? %>
+        <div class="oi-info">
+          <strong>Seu oi vale por 24 horas.</strong> Se a pessoa também der oi nesse tempo, vocês se conectam.
+        </div>
+
         <div class="likes-grid">
           <% sent.each do |like| %>
             <% target_user = like.liked %>
             <% next unless target_user %>
-            <%# Plano que não mostra quem você curtiu: foto borrada, sem nome, link para os planos %>
-            <% is_locked = !current_user.can_see_who_i_liked? %>
             <% first_name = target_user.display_name.split.first %>
+            <% left = like.seconds_left %>
 
-            <div class="like-card <%= 'locked' if is_locked %>">
+            <div class="like-card oi-card" id="sent-oi-<%= target_user.id %>">
               <%= image_tag target_user.avatar_url, class: "like-card-img", alt: "" %>
               <div class="like-card-gradient"></div>
+              <%= render "notifications/oi_timer", seconds: left %>
 
               <div class="like-card-info like-card-info--wide">
-                <% if is_locked %>
-                  <p class="like-card-name"><strong>Curtida enviada</strong></p>
-                  <p class="like-card-meta">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-                    Ver quem você curtiu
-                  </p>
-                <% else %>
-                  <p class="like-card-name"><strong><%= first_name %></strong> <%= target_user.public_age %></p>
-                  <p class="like-card-meta">Enviado <%= time_ago_in_words(like.created_at) %> atrás</p>
-                <% end %>
+                <p class="like-card-name"><strong><%= first_name %></strong> <%= target_user.public_age %></p>
+                <p class="like-card-meta oi-card-waiting">Esperando o oi de volta</p>
               </div>
 
-              <%= link_to (is_locked ? plans_path : user_path(target_user)), class: "like-card-link",
-                          aria: { label: is_locked ? "Ver planos para descobrir quem você curtiu" : "Ver perfil de #{first_name}" } do %><% end %>
+              <%= link_to user_path(target_user), class: "like-card-link",
+                          aria: { label: "Ver perfil de #{first_name}" } do %><% end %>
             </div>
           <% end %>
         </div>
       <% else %>
         <%= render "empty_state",
-                   title: "Você ainda não curtiu ninguém",
-                   text: "Explore quem está por perto e curta quem chamar a sua atenção." %>
+                   title: "Nenhum oi valendo",
+                   text: "Dê um oi para quem chamar sua atenção. Ele vale por 24 horas." %>
       <% end %>
     </section>
 
   </div>
 
   <%# ========================================================= %>
-  <%# PAINEL DE UPGRADE (plano que não mostra quem curtiu)
-      Sobe ao tocar num card borrado — likes_upsell_controller.js %>
+  <%# PAINEL DE UPGRADE (plano que não mostra quem deu oi)
+      Sobe ao tocar num card borrado ou em "Ver quem me deu oi" — likes_upsell_controller.js.
+      As fotos aqui também são as borradas: nada de nome ou foto original no HTML. %>
   <%# ========================================================= %>
   <% if locked_received && received.any? %>
     <div class="likes-upsell" data-likes-upsell-target="sheet" hidden>
@@ -141,33 +138,34 @@
       <div class="likes-upsell-panel" role="dialog" aria-modal="true" aria-labelledby="likes-upsell-title">
         <div class="likes-upsell-avatars" aria-hidden="true">
           <% received.first(3).each do |notification| %>
-            <span class="likes-upsell-avatar"><%= image_tag notification.actor.avatar_url, alt: "" %></span>
+            <% blurred = locked_photo_url(notification.actor) %>
+            <span class="likes-upsell-avatar is-blurred">
+              <% if blurred %><img src="<%= blurred %>" alt=""><% end %>
+            </span>
           <% end %>
           <% if received.size > 3 %>
             <span class="likes-upsell-more">+<%= received.size - 3 %></span>
           <% end %>
         </div>
 
-        <h2 class="likes-upsell-title" id="likes-upsell-title">
-          <%= received.size %> <%= received.size == 1 ? "pessoa por perto curtiu" : "pessoas por perto curtiram" %> você
-        </h2>
+        <h2 class="likes-upsell-title" id="likes-upsell-title"><%= people_word.delete_suffix(".") %></h2>
         <p class="likes-upsell-text">
-          Com o <%= @upsell_plan&.name || "Gold" %> você vê a lista de quem curtiu você e não tem teto de curtidas nem de mensagens.
+          Com o <%= @upsell_plan&.name || "Gold" %> você vê quem te deu oi, dá oi de volta e a conversa abre em Mensagens.
         </p>
 
         <% if @upsell_plan %>
           <%# Mesmo fluxo da página de planos: POST /checkout sem Turbo -> Mercado Pago %>
-          <%= button_to "Ver quem me curtiu", checkout_path(plan_id: @upsell_plan.id),
+          <%= button_to "Ver quem me deu oi", checkout_path(plan_id: @upsell_plan.id),
                         method: :post, form: { data: { turbo: false } },
                         class: "likes-upsell-cta", form_class: "likes-upsell-form" %>
           <p class="likes-upsell-price"><%= plan_price_per_period(@upsell_plan) %> · Cancele quando quiser</p>
         <% else %>
-          <%= link_to "Ver quem me curtiu", plans_path, class: "likes-upsell-cta" %>
+          <%= link_to "Ver quem me deu oi", plans_path, class: "likes-upsell-cta" %>
         <% end %>
       </div>
     </div>
   <% end %>
 </div>
 
-<%# Modal de limite de curtidas: LikesController responde com turbo_stream.update aqui %>
+<%# Modal de limite de ois: LikesController responde com turbo_stream.update aqui %>
 <div id="upgrade-modal-container" style="position: relative; z-index: 99999;"></div>

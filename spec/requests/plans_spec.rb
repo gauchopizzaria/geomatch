@@ -44,7 +44,7 @@ RSpec.describe "Planos (/plans)", type: :request do
       expect(card(page, "gold")["class"]).to include("pl-card--gold")
       expect(card(page, "gold").at_css(".pl-price").text.squish).to eq("R$ 47,99 /mês")
       expect(card(page, "free").at_css(".pl-price").text.squish).to eq("R$ 0 para sempre")
-      expect(card(page, "plus").at_css(".pl-tagline").text).to eq("Descubra quem curtiu você e aproveite o mapa sem limites.")
+      expect(card(page, "plus").at_css(".pl-tagline").text).to eq("Descubra quem te deu oi e aproveite o mapa sem limites.")
       expect(card(page, "free").css(".pl-perks")).to be_empty
       expect(page.at_css(".pl-footnote").text.squish).to include("cobrança é feita automaticamente todo mês", "Cancele quando quiser em Meu Perfil")
     end
@@ -58,7 +58,7 @@ RSpec.describe "Planos (/plans)", type: :request do
       expect(plus_perks.size).to eq(7)
       expect(plus_perks.map { |li| li.text.squish }).not_to include("Mensagens ilimitadas")
       expect(plus_perks.select { |li| li["class"] == "is-yes" }.map { |li| li.text.squish })
-        .to eq([ "Interação ilimitada no mapa", "Ver quem curtiu você", "Ver quem você curtiu" ])
+        .to eq([ "Interação ilimitada no mapa", "Ver quem te deu oi", "Ver para quem você deu oi" ])
       expect(card(page, "gold").css(".pl-perks li.is-no")).to be_empty
       expect(page.css(".pl-soon")).to be_empty
       expect(plus_perks.find { |li| li.text.squish == "Esconder minha idade" }["class"]).to eq("is-no")
@@ -98,7 +98,7 @@ RSpec.describe "Planos (/plans)", type: :request do
         expect(page.at_css(".um-title").text.squish).to eq("Fique invisível com o Gold")
         expect(page.at_css(".um-text").text.squish).to eq("Veja quem está por perto sem aparecer no mapa. Você decide quando ser visto.")
         expect(page.css(".um-perks li").map { |li| li.text.squish })
-          .to eq([ "Modo oculto no mapa", "Ver quem curtiu você", "Mensagens ilimitadas", "Explorar outras cidades" ])
+          .to eq([ "Modo oculto no mapa", "Ver quem te deu oi", "Mensagens ilimitadas", "Explorar outras cidades" ])
         form = page.at_css("form.um-cta-form")
         expect(form["action"]).to eq("/assinatura?plan_id=#{gold.id}")
         expect(form["data-turbo"]).to eq("false")

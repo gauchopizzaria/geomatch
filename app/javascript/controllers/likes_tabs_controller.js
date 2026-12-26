@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Abas "Te curtiram" / "Você curtiu" da tela de Curtidas (/notifications).
+// Abas "Te deram oi" / "Ois enviados" da tela de Conexões (/notifications).
 // Cada aba aponta para um painel (data-panel) e traz o subtítulo do cabeçalho.
 export default class extends Controller {
   static targets = ["tab", "panel", "subtitle"]

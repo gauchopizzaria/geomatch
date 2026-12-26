@@ -54,4 +54,40 @@ module NotificationsHelper
     else               "Online agora"
     end
   end
+
+  # Foto do card trancado de "Te deram oi" (plano sem see_who_liked_me): uma cópia de
+  # 24x30 px gerada no servidor (variante do Active Storage), esticada e borrada no CSS.
+  # Nunca devolve a foto original nem um link que leve a ela: a URL é a do arquivo da
+  # variante (blob próprio), não a de representação — esta carrega o id do blob original —
+  # e com um nome de arquivo fixo (o nome enviado pela pessoa poderia ter o nome dela).
+  # Sem foto de verdade ou se a variante falhar (ex.: libvips ausente): nil, e o card
+  # mostra só a silhueta.
+  LOCKED_PHOTO_SIZE = [ 24, 30 ].freeze
+
+  def locked_photo_url(user)
+    attachment = user.has_real_avatar? ? user.avatar : user.album_photos.first
+    return nil unless attachment&.variable?
+
+    variant = attachment.variant(resize_to_fill: LOCKED_PHOTO_SIZE, saver: { quality: 40, strip: true })
+    image = variant.processed.try(:image)
+    return nil unless image&.attached?
+
+    rails_service_blob_path(signed_id: image.blob.signed_id, filename: "oi.jpg")
+  rescue StandardError, LoadError => e # LoadError: libvips ausente
+    Rails.logger.warn("[Conexoes] foto borrada indisponível para user #{user.id}: #{e.class}: #{e.message.to_s.dup.force_encoding(Encoding::UTF_8).scrub}")
+    nil
+  end
+
+  # "Faltam 21 h" / "Faltam 40 min" — tempo até o oi vencer (Like#seconds_left).
+  def oi_time_left_label(seconds)
+    return nil if seconds.nil?
+    return "Faltam #{seconds / 3600} h" if seconds >= 3600
+
+    "Faltam #{[ (seconds / 60.0).ceil, 1 ].max} min"
+  end
+
+  # Menos de 1 hora: o selo fica vermelho
+  def oi_time_urgent?(seconds)
+    seconds.present? && seconds < 3600
+  end
 end

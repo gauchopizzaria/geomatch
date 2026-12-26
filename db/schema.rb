@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -192,10 +192,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
 
   create_table "likes", force: :cascade do |t|
     t.datetime "created_at", null: false
+    t.datetime "expires_at"
     t.boolean "is_like", default: true
     t.bigint "liked_id", null: false
     t.bigint "liker_id", null: false
     t.datetime "updated_at", null: false
+    t.index ["liked_id", "expires_at"], name: "index_likes_on_liked_id_and_expires_at"
     t.index ["liked_id"], name: "index_likes_on_liked_id"
     t.index ["liker_id", "liked_id"], name: "index_likes_on_liker_id_and_liked_id", unique: true
     t.index ["liker_id"], name: "index_likes_on_liker_id"
@@ -216,6 +218,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
     t.integer "distance_m"
     t.bigint "matched_user_id", null: false
     t.bigint "muted_by_user_ids", default: [], null: false, array: true
+    t.string "place_kind"
+    t.string "place_name"
     t.string "status"
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false

@@ -20,8 +20,8 @@ RSpec.describe "Ajustes do site — parte A", type: :request do
       plus_card = page.at_css(".gold-panel.plus")
       expect(plus_card.at_css(".pn").text.squish).to eq("Plus")
       expect(plus_card.at_css(".price-value").text.squish).to eq("R$ 19,99/mês")
-      expect(plus_card.at_css(".pt").text).to eq("Descubra quem curtiu você e aproveite o mapa sem limites.")
-      expect(plus_card.css("li").map(&:text)).to eq([ "Interação ilimitada no mapa", "Veja quem curtiu você", "Veja quem você curtiu" ])
+      expect(plus_card.at_css(".pt").text).to eq("Descubra quem te deu oi e aproveite o mapa sem limites.")
+      expect(plus_card.css("li").map(&:text)).to eq([ "Interação ilimitada no mapa", "Veja quem te deu oi", "Veja para quem você deu oi" ])
       expect(plus_card.at_css("a.btn").text).to eq("Assinar Plus")
       expect(plus_card.at_css("a.btn")["href"]).to eq("/plans#plano-plus")
 

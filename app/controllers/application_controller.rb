@@ -50,8 +50,9 @@ class ApplicationController < ActionController::Base
 
   # Após login: retorna à página original se foi salva (ex: deep link de notificação iOS).
   # Fallback para /discover_3d nos acessos diretos ao /sign_in.
+  # Não marca last_location_updated_at: ele diz quando chegou a última POSIÇÃO
+  # (User#stamp_location_update). Marcar no login fazia posição de ontem parecer de agora.
   def after_sign_in_path_for(resource)
-    resource.touch(:last_location_updated_at)
     stored_location_for(resource) || discover_3d_path
   end
 

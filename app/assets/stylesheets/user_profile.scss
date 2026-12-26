@@ -230,18 +230,21 @@
   &:disabled { cursor: default; }
 }
 
+// Pular: seta escura (antes era o X vermelho)
 .up-pass {
-  color: #f2484a;
+  color: var(--up-text);
 
   svg { width: 22px; height: 22px; stroke-width: 2.6; }
 }
 
+// Dar um oi: mãozinha no círculo branco com aro dourado; já deu oi = mãozinha dourada
 .up-like {
   color: var(--up-text);
+  box-shadow: 0 0 0 2px #c9a054, var(--up-round-shadow);
 
-  svg { width: 24px; height: 24px; fill: currentColor; stroke-width: 1.5; }
+  svg { width: 24px; height: 24px; fill: none; stroke-width: 2; }
 
-  &.is-liked { color: #f2484a; transform: none; }
+  &.is-liked { color: #a87a2a; transform: none; }
 }
 
 // Mimo: presente dourado no círculo preto, no fim da fileira
@@ -272,15 +275,15 @@
   .up-message { height: 52px; font-size: 15px; }
 }
 
-// Página /users/:id (aberta por Curtidas etc.): vermelho = ainda não curtiu (convite);
-// escuro = já curtiu. Os blocos .up-slot são trocados por Turbo Stream (LikesController).
+// Página /users/:id (aberta por Conexões etc.): escura = ainda não deu oi (convite);
+// dourada = já deu oi. Os blocos .up-slot são trocados por Turbo Stream (LikesController).
 .up-slot { display: contents; }
 a.up-message { flex: 1; min-width: 0; text-decoration: none; }
 
 .user-profile:not(.is-in-sheet):not(.is-in-map) .up-like {
-  color: #f2484a;
+  color: var(--up-text);
 
-  &.is-liked { color: var(--up-text); }
+  &.is-liked { color: #a87a2a; }
 }
 
 .up-message {

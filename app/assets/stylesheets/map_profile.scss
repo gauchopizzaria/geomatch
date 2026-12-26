@@ -271,8 +271,8 @@
 
   svg { width: 19px; height: 19px; }
 
-  // Curtido: coração cheio (o anel do tempo vem de .like-toggle, abaixo)
-  &.is-liked .like-heart { fill: #e0245e; stroke: #e0245e; }
+  // Oi dado: mãozinha dourada (o anel do tempo vem de .like-toggle, abaixo)
+  &.is-liked .like-heart { color: #a87a2a; }
 }
 
 // Seta apontando para o pin

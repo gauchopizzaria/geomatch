@@ -12,6 +12,55 @@ class Match < ApplicationRecord
     (%w[muted_by_user_ids distance_m] - column_names).empty?
   end
 
+  # Laço de lugar do aviso "Vocês se conectaram" (ConnectionPlace) — migration
+  # AddOiExpiryAndConnectionPlace. Sem as colunas, o aviso fica só no título.
+  PLACE_HEADLINES = {
+    "nearby"       => "Vocês estão a menos de 300 metros",
+    "neighborhood" => "Vocês estão no mesmo bairro hoje",
+    "city"         => "Vocês estão na mesma cidade hoje",
+    "state"        => "Vocês estão no mesmo estado hoje"
+  }.freeze
+
+  def self.place_link?
+    (%w[place_kind place_name] - column_names).empty?
+  end
+
+  # Grava o lugar (ConnectionPlace::Result ou nil). Só na conexão pelos dois ois.
+  def remember_place!(place)
+    return unless Match.place_link? && place
+
+    update_columns(place_kind: place.kind, place_name: place.name)
+  end
+
+  def place_headline
+    has_attribute?(:place_kind) ? PLACE_HEADLINES[place_kind] : nil
+  end
+
+  # Linha de baixo: o nome do lugar, ou "Bem pertinho, agora" quando é menos de 300 m
+  def place_detail
+    return nil unless place_headline
+
+    place_kind == "nearby" ? "Bem pertinho, agora" : place_name.presence
+  end
+
+  PLACE_SHORT = {
+    "nearby"       => "Até 300 m",
+    "neighborhood" => "Mesmo bairro",
+    "city"         => "Mesma cidade",
+    "state"        => "Mesmo estado"
+  }.freeze
+
+  # Etiqueta curta nas novas conexões de Mensagens. Some se alguém dos dois desligou a
+  # localização ou entrou no modo oculto depois de se conectar.
+  def place_short_for(viewer)
+    return nil unless has_attribute?(:place_kind) && PLACE_SHORT[place_kind]
+
+    other = other_user(viewer)
+    return nil unless other && [ viewer, other ].all? { |u| u.sharing_location? && !u.invisible? }
+
+    PLACE_SHORT[place_kind]
+  end
+
   # "Silenciar notificações": a conversa não manda push para essa pessoa
   def muted_for?(user)
     has_attribute?(:muted_by_user_ids) && muted_by_user_ids.include?(user&.id)

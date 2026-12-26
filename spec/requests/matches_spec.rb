@@ -34,7 +34,7 @@ RSpec.describe "Mensagens (/matches)", type: :request do
 
       expect(page.at_css("img.header-title-img")["src"]).to include("texto-mensagen") # título de sempre
       expect(page.at_css("#conversations-search-input")["placeholder"]).to eq("Buscar conversa")
-      expect(page.css(".recent-matches-section .match-name").map(&:text)).to eq(%w[Curtidas Fany])
+      expect(page.css(".recent-matches-section .match-name").map(&:text)).to eq(%w[Conexões Fany])
 
       felipe_row = page.at_css("#match-row-#{talk.id}")
       expect(felipe_row["data-your-turn"]).to eq("true")
@@ -100,7 +100,7 @@ RSpec.describe "Mensagens (/matches)", type: :request do
       page = Nokogiri::HTML(response.body)
 
       expect(page.css(".gm-chat-menu .gm-menu-row").map { |row| row.text.squish })
-        .to eq([ "Ver perfil", "Silenciar notificações", "Limpar conversa", "Desfazer match", "Denunciar Felipe", "Bloquear Felipe" ])
+        .to eq([ "Ver perfil", "Silenciar notificações", "Limpar conversa", "Desfazer conexão", "Denunciar Felipe", "Bloquear Felipe" ])
     end
 
     it "não mostra mensagens que a pessoa apagou para si" do
@@ -193,12 +193,12 @@ RSpec.describe "Mensagens (/matches)", type: :request do
       page = Nokogiri::HTML(response.body)
 
       dialog = page.at_css(".um-overlay[hidden]")
-      expect(dialog.at_css(".um-title").text).to eq("Desfazer match com Felipe?")
+      expect(dialog.at_css(".um-title").text).to eq("Desfazer conexão com Felipe?")
       expect(dialog.at_css(".um-text").text).to include("A conversa será apagada")
       form = dialog.at_css("form.um-form")
       expect(form["action"]).to eq("/matches/#{match.id}/unmatch")
       expect(form.at_css('input[name="_method"]')["value"]).to eq("delete")
-      expect(dialog.at_css(".um-btn--danger").text.squish).to eq("Sim, desfazer match")
+      expect(dialog.at_css(".um-btn--danger").text.squish).to eq("Sim, desfazer conexão")
       expect(dialog.at_css("button.um-btn--ghost").text.squish).to eq("Não, manter")
       expect(page.at_css("#unmatch-chat-btn")["data-action"]).to eq("chat-menu#openUnmatch")
     end
@@ -221,7 +221,7 @@ RSpec.describe "Mensagens (/matches)", type: :request do
 
       follow_redirect!
       page = Nokogiri::HTML(response.body)
-      expect(page.at_css(".tt-toast .tt-title").text).to eq("Match desfeito")
+      expect(page.at_css(".tt-toast .tt-title").text).to eq("Conexão desfeita")
       expect(page.at_css(".tt-toast .tt-text").text).to eq("Felipe não está mais nas suas conversas.")
       expect(page.at_css(".tt-icon--unmatch")).to be_present
       expect(page.at_css("#match-row-#{match.id}")).to be_nil

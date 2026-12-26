@@ -43,7 +43,7 @@ class DiscoveryService
     end
 
     # Coração da prévia do pin (map_3d.js): quem a pessoa curtiu e se ainda dá para desfazer
-    likes_by_user = @user.likes.positive.index_by(&:liked_id)
+    likes_by_user = @user.likes.active.index_by(&:liked_id)
 
     query.map do |u|
       # Posição aproximada (nunca a do GPS) e distância até ela — limitada ao raio,

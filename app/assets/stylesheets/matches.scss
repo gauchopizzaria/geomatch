@@ -197,6 +197,20 @@
   text-overflow: ellipsis;
 }
 
+/* Laço de lugar da conexão ("Mesmo bairro") embaixo do nome */
+.match-place {
+  max-width: 77px; /* passa um pouco da largura do item (63px) para caber "Mesma cidade" */
+  margin: -3px -7px 0;
+  text-align: center;
+  overflow: hidden;
+  color: #8a6a2e;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 /* --- 3. CONVERSAS --- */
 .conversations-section {
   padding-bottom: 20px;
@@ -450,6 +464,7 @@ html.dark:not(.light-mode) .matches-screen-wrapper {
   color: var(--color-text);
 
   .msg-section-title,
+  .match-place { color: #d8b878; }
   .match-name,
   .conv-name,
   .conversation-row.is-unread .conv-last-message,

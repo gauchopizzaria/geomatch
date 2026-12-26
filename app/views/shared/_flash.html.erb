@@ -1,6 +1,7 @@
 <% flash.each do |type, message| %>
-  <%# Avisos próprios no topo: shared/_unfreeze_toast e shared/_profile_saved_toast %>
-  <% next if %w[account_unfrozen profile_saved].include?(type.to_s) %>
+  <%# Avisos próprios no topo: shared/_unfreeze_toast, shared/_profile_saved_toast e o
+      "Oi enviado" do Início (users/_oi_sent_banner) %>
+  <% next if %w[account_unfrozen profile_saved oi_sent].include?(type.to_s) %>
   <%# "Você já está autenticado." chega do Devise como alerta (ao reabrir o app já logado),
       mas não é erro: aparece em verde %>
   <% tone = if message == t("devise.failure.already_authenticated") then "success"

@@ -26,8 +26,9 @@ class MatchesController < ApplicationController
       []
     end
 
-    # 3. Matches não iniciados (mútuos via likes) — Match.where direto para evitar
-    # qualquer pegadinha de chaining sobre o helper current_user.matches.
+    # 3. Conexões sem mensagem (os dois deram oi) — Match.where direto para evitar
+    # qualquer pegadinha de chaining sobre o helper current_user.matches. Like.positive:
+    # o "Pular" (is_like false) não é oi; e o oi pode ter vencido depois da conexão.
     @matches_uninitiated = Match
       .where("user_id = ? OR matched_user_id = ?", current_user.id, current_user.id)
       .where.not(id: initiated_ids_ordered)
@@ -35,8 +36,8 @@ class MatchesController < ApplicationController
       .select do |match|
         other = match.other_user(current_user)
         next false if other.nil?
-        Like.exists?(liker_id: current_user.id, liked_id: other.id) &&
-          Like.exists?(liker_id: other.id, liked_id: current_user.id)
+        Like.positive.exists?(liker_id: current_user.id, liked_id: other.id) &&
+          Like.positive.exists?(liker_id: other.id, liked_id: current_user.id)
       end
 
     # 4. Linhas da lista: última mensagem que a pessoa ainda vê, quantas não leu
@@ -90,7 +91,7 @@ class MatchesController < ApplicationController
 
     # ... (verificação de bloqueio mantida) ...
 
-    # VERIFICAÇÃO DE LIMITE (Free = 7, Outros = Ilimitado)
+    # VERIFICAÇÃO DE LIMITE (Free = 3 por dia — AppConfig free_messages_per_day; Plus/Gold = ilimitado)
     unless current_user.can_send_message?
       respond_to do |format|
         format.turbo_stream { 
@@ -137,8 +138,8 @@ class MatchesController < ApplicationController
     end
   end
 
-  # DELETE /matches/:id/unmatch — "Sim, desfazer match": volta para Mensagens com o aviso
-  # "Match desfeito" (shared/_unmatch_toast)
+  # DELETE /matches/:id/unmatch — "Sim, desfazer conexão": volta para Mensagens com o aviso
+  # "Conexão desfeita" (shared/_unmatch_toast)
   def unmatch
     first_name = @match.other_user(current_user)&.display_name.to_s.split.first.presence || "Essa pessoa"
     @match.unmatch_by!(current_user)

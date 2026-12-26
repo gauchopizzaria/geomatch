@@ -4,11 +4,12 @@
   <div class="lead-card" data-lead-swipe-target="card" data-user-id="<%= next_user.id %>">
 
     <div class="card-gallery">
+      <%# Sinais do arraste: para a direita "Dar um oi", para a esquerda "Pular" %>
       <div class="swipe-overlay swipe-like" data-lead-swipe-target="like">
-        <i class="fas fa-heart"></i>
+        <span class="swipe-stamp"><%= render "users/oi_icon" %>Dar um oi</span>
       </div>
       <div class="swipe-overlay swipe-nope" data-lead-swipe-target="nope">
-        <i class="fas fa-times"></i>
+        <span class="swipe-stamp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Pular</span>
       </div>
 
       <%= render "shared/profile_carousel", user: next_user %>
@@ -51,34 +52,39 @@
     </div>
   </div>
 
-  <%# --- BOTÕES DE AÇÃO (classes lead-*: as .btn-reject/.btn-like de lead.scss também
-      vestem os botões do perfil público e do mapa, então não são usadas aqui) --- %>
+  <%# --- BOTÕES DE AÇÃO: Voltar, Pular, Mimo (no centro) e Dar um oi. A mensagem direta
+      fica só no perfil aberto. Classes lead-* (as .btn-reject/.btn-like de lead.scss também
+      vestem os botões do perfil público e do mapa, então não são usadas aqui). --- %>
   <div class="lead-actions">
-    <%# Toast para "sem dislike para desfazer" (Turbo Stream de rewind) %>
+    <%# Toast para "sem perfil para voltar" (Turbo Stream de rewind) %>
     <div id="rewind-flash" class="rewind-flash-container"></div>
 
-    <%# Rewind (desfazer último nope) — primeiro à esquerda %>
+    <%# Voltar ao último perfil pulado — Gold (UsersController#rewind abre os planos para os outros) %>
     <%= button_to rewind_lead_path, method: :post,
-          class: "lead-btn lead-btn--rewind", form_class: "btn-form", aria: { label: "Desfazer" },
+          class: "lead-btn lead-btn--rewind", form_class: "btn-form", aria: { label: "Voltar ao perfil anterior" },
           data: { lead_swipe_target: "btnRewind" } do %>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      <span class="lead-btn-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span>
+      <span class="lead-btn-label">Voltar</span>
     <% end %>
 
     <%= button_to reject_user_path(user_id: next_user.id), method: :post,
-          class: "lead-btn lead-btn--reject", form_class: "btn-form", aria: { label: "Passar" },
+          class: "lead-btn lead-btn--reject", form_class: "btn-form", aria: { label: "Pular" },
           data: { lead_swipe_target: "btnReject" } do %>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      <span class="lead-btn-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+      <span class="lead-btn-label">Pular</span>
     <% end %>
 
-    <%= button_to start_chat_path(user_id: next_user.id), method: :post,
-          class: "lead-btn lead-btn--chat", form_class: "btn-form", aria: { label: "Mandar mensagem" } do %>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <%= link_to mimo_catalog_page_path(receiver_id: next_user.id, voltar: lead_path),
+          class: "lead-mimo", aria: { label: "Mandar um Mimo para #{next_user.display_name.split.first}" } do %>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8S10.5 3 7.8 3a2.5 2.5 0 0 0 0 5M12 8s1.5-5 4.2-5a2.5 2.5 0 0 1 0 5"/></svg>
+      Mimo
     <% end %>
 
     <%= button_to likes_path(user_id: next_user.id), method: :post,
-          class: "lead-btn lead-btn--like", form_class: "btn-form", aria: { label: "Curtir" },
+          class: "lead-btn lead-btn--like", form_class: "btn-form", aria: { label: "Dar um oi para #{next_user.display_name.split.first}" },
           data: { lead_swipe_target: "btnLike" } do %>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+      <span class="lead-btn-ic"><%= render "users/oi_icon" %></span>
+      <span class="lead-btn-label">Dar um oi</span>
     <% end %>
   </div>
 

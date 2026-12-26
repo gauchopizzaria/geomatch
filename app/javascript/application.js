@@ -7,7 +7,7 @@ import "./stories";
 import "trix";
 import "@rails/actiontext";
 import "./push_notifications"; // Importa o arquivo de notificações push
-import "./channels/notification_channel"; // Curtidas em tempo real (número do rodapé e aba Curtidas)
-import "./already_liked"; // Banner "Você já curtiu …" (data-already-liked-show e coração do mapa)
+import "./channels/notification_channel"; // Ois em tempo real (número do menu e aba Conexões)
+import "./already_liked"; // Banner "Você já deu oi …" (data-already-liked-show e mãozinha do mapa)
 import "./live_location"; // Importa o módulo de rastreamento contínuo
 import "./map_3d"; // Importa o módulo do mapa 3D (Mapbox GL JS)

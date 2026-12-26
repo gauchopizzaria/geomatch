@@ -45,7 +45,7 @@ module Api
             errors << "Prazo dos documentos da verificação: de 1 a 30 dias."
           end
           likes = incoming.key?("free_likes_per_day") ? incoming["free_likes_per_day"].to_i : nil
-          errors << "Curtidas do Free precisam ser 1 ou mais." if likes && likes < 1
+          errors << "Ois do Free precisam ser 1 ou mais." if likes && likes < 1
           return render(json: { error: errors.to_sentence }, status: :unprocessable_entity) if errors.any?
 
           AppConfig.update_app_settings!(changes)

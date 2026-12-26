@@ -52,14 +52,19 @@ RSpec.describe "Lead (/lead)", type: :request do
     expect(sheet.css(".close-profile-btn, .profile-info-card")).to be_empty # layout antigo saiu
   end
 
-  it "mantém a logo, tira o botão de tema e mostra os 4 botões de ação" do
+  it "mantém a logo, tira o botão de tema e mostra Voltar, Pular, Mimo (no centro) e Dar um oi" do
     page = open_lead(brenda)
 
     expect(page.at_css(".geomatch-header img.header-logo")["src"]).to include("logo-geomatch-dourada")
     expect(page.css('.geomatch-header [data-controller="theme"]')).to be_empty
     expect(page.at_css(".geomatch-header .lead-filter-btn")["data-action"]).to eq("click->filters#open")
     expect(page.css(".lead-actions .lead-btn").map { |button| button["aria-label"] })
-      .to eq([ "Desfazer", "Passar", "Mandar mensagem", "Curtir" ])
+      .to eq([ "Voltar ao perfil anterior", "Pular", "Dar um oi para Brenda" ])
+    expect(page.css(".lead-actions .lead-btn-label, .lead-actions .lead-mimo").map { |el| el.text.squish })
+      .to eq([ "Voltar", "Pular", "Mimo", "Dar um oi" ])
+    mimo = page.at_css(".lead-actions a.lead-mimo")
+    expect(mimo["href"]).to include("receiver_id=#{brenda.id}")
+    expect(page.css(".lead-actions .lead-btn--chat")).to be_empty # Mensagem saiu da fileira
     expect(page.at_css(".lead-actions #rewind-flash")).to be_present
   end
 

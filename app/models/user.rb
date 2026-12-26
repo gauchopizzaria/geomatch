@@ -221,6 +221,7 @@ class User < ApplicationRecord
 
   # Desligar a localização (por qualquer caminho) apaga a última posição guardada
   before_save :forget_location_when_sharing_off
+  before_save :stamp_location_update
   
   # --- Callbacks ---
   after_create :attach_default_avatar
@@ -804,20 +805,45 @@ class User < ApplicationRecord
     features[:see_who_liked_me] == true
   end
 
-  # ---------- Curtidas recebidas (aba "Te curtiram") ----------
-  # Quem te curtiu ou deu match com você — mesmo que vocês já tenham dado match. Só saem
-  # quem você descartou (X — Like is_like: false), quem está bloqueado nos dois sentidos e
-  # contas banidas. Mimo não é curtida. A lista, o número do rodapé, o de Mensagens e o
-  # aviso em tempo real usam esta mesma regra — por isso sempre batem.
+  # ---------- Ois recebidos (Conexões › "Te deram oi") ----------
+  # Quem te deu um oi que ainda vale (Like.active — 24 horas). Saem: oi vencido, quem já
+  # se conectou com você (vai para Mensagens), quem você pulou (Like is_like: false),
+  # bloqueios nos dois sentidos e contas banidas. Mimo não é oi. A lista, o número do
+  # menu e o aviso em tempo real usam esta mesma regra — por isso sempre batem.
   def received_like_notifications
-    discarded = Like.where(liker_id: id, is_like: false).select(:liked_id)
-    notifications.where(notifiable_type: %w[Like Match])
+    discarded  = Like.rejections.where(liker_id: id).select(:liked_id)
+    # notifications.notifiable_id é texto (polimórfico com UUIDs): compara como texto
+    active_ois = Like.active.where(liked_id: id).select(Arel.sql("CAST(likes.id AS varchar)"))
+    notifications.where(notifiable_type: "Like", notifiable_id: active_ois)
                  .where.not(actor_id: excluded_user_ids)
                  .where.not(actor_id: discarded)
+                 .where.not(actor_id: connected_user_ids_query)
                  .joins(:actor).merge(User.where(banned_at: nil))
   end
 
-  # Pessoas novas (ainda não vistas) em "Te curtiram" — uma por pessoa, como na lista
+  # Ois que eu dei e ainda valem, sem conexão (Conexões › "Ois enviados")
+  def active_sent_ois
+    likes.active
+         .where.not(liked_id: excluded_user_ids)
+         .where.not(liked_id: connected_user_ids_query)
+         .joins(:liked).merge(User.where(banned_at: nil))
+  end
+
+  # Com quem já existe conexão (Match — pelos dois ois ou pela "Mensagem" do perfil)
+  def connected_user_ids_query
+    Match.for_user(id).select(Arel.sql("CASE WHEN matches.user_id = #{id.to_i} THEN matches.matched_user_id ELSE matches.user_id END"))
+  end
+
+  # Quem não aparece no Início: quem eu pulei, a quem dei um oi que ainda vale, com quem
+  # já tenho conexão, bloqueios. Oi vencido sem conexão deixa o perfil voltar.
+  def discovery_ignored_ids
+    likes.rejections.pluck(:liked_id) +
+      likes.active.pluck(:liked_id) +
+      Match.for_user(id).pluck(:user_id, :matched_user_id).flatten.uniq.without(id) +
+      excluded_user_ids
+  end
+
+  # Pessoas novas (ainda não vistas) em "Te deram oi" — uma por pessoa, como na lista
   def unseen_likes_count
     received_like_notifications.where(read_at: nil).distinct.count(:actor_id)
   end
@@ -913,6 +939,18 @@ class User < ApplicationRecord
   end
 
   private
+
+  # Toda posição nova (mapa, app nativo, API) marca a hora: é o que diz se a posição é
+  # "de agora" (ConnectionPlace.fresh_position?, busca por distância). O login não mexe
+  # mais nesse campo — antes ele marcava a hora sem posição nova.
+  def stamp_location_update
+    return unless has_attribute?(:last_location_updated_at)
+    return unless will_save_change_to_latitude? || will_save_change_to_longitude?
+    return if latitude.blank? || longitude.blank?
+    return if will_save_change_to_last_location_updated_at?
+
+    self.last_location_updated_at = Time.current
+  end
 
   def forget_location_when_sharing_off
     return unless will_save_change_to_share_location? && share_location == false

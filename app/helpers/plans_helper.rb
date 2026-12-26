@@ -4,13 +4,13 @@ module PlansHelper
   # :hide_age = Plan#allows_hide_age? (chave hide_age de features ou, sem ela, o Gold).
   PLANS_PAGE_PERKS = [
     [ "Interação ilimitada no mapa", "likes_right_unlimited" ],
-    [ "Ver quem curtiu você",        "see_who_liked_me" ],
-    [ "Ver quem você curtiu",        "see_who_i_liked" ],
+    [ "Ver quem te deu oi",          "see_who_liked_me" ],
+    [ "Ver para quem você deu oi",   "see_who_i_liked" ],
     [ "Mensagens ilimitadas",        "unlimited_messages" ],
     [ "Modo oculto",                 "allow_invisible" ],
     [ "Esconder minha idade",        :hide_age ],
     [ "Explorar outras cidades",     "search_by_distance" ],
-    [ "Voltar perfil não curtido",   "rewind_profile" ]
+    [ "Voltar ao perfil anterior",   "rewind_profile" ]
   ].freeze
 
   # Card do Plus na página inicial (item 3 dos ajustes do site): rótulo => chave em
@@ -19,8 +19,8 @@ module PlansHelper
   # decisão de negócio — até lá, o site não promete mensagens ilimitadas no Plus.
   LANDING_PLUS_PERKS = [
     [ "Interação ilimitada no mapa", "likes_right_unlimited" ],
-    [ "Veja quem curtiu você",       "see_who_liked_me" ],
-    [ "Veja quem você curtiu",       "see_who_i_liked" ]
+    [ "Veja quem te deu oi",         "see_who_liked_me" ],
+    [ "Veja para quem você deu oi",  "see_who_i_liked" ]
   ].freeze
 
   def landing_plus_perks(plan)
@@ -30,7 +30,7 @@ module PlansHelper
   # Frase de cada card; plano novo sem frase aqui usa plans.description
   PLAN_TAGLINES = {
     "gold" => "Tudo liberado. Veja sem ser visto e fale com quem quiser.",
-    "plus" => "Descubra quem curtiu você e aproveite o mapa sem limites.",
+    "plus" => "Descubra quem te deu oi e aproveite o mapa sem limites.",
     "free" => "Para começar: apareça no mapa e converse com quem está perto."
   }.freeze
 

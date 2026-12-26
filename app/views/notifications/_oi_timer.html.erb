@@ -1,0 +1,9 @@
+<%# Selo "Faltam 21 h" / "Faltam 40 min" no canto do card (Like#seconds_left).
+    Vermelho com menos de 1 hora. Sem a coluna likes.expires_at no banco: não aparece.
+    Local: seconds %>
+<% if (label = oi_time_left_label(seconds)) %>
+  <span class="oi-timer <%= 'is-urgent' if oi_time_urgent?(seconds) %>">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    <%= label %>
+  </span>
+<% end %>

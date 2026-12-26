@@ -7,7 +7,7 @@ import { showAlreadyLiked } from "../already_liked"
 //   vazio      → toque curte (POST /likes, JSON)
 //   desfazível → cheio, com o anel do tempo; toque descurte (DELETE /likes/:id)
 //   valendo    → cheio e travado: passou a janela (Like::UNDO_WINDOW) ou já era curtido;
-//                o toque mostra o banner "Você já curtiu {nome}" (sem nova curtida)
+//                o toque mostra o banner "Você já deu oi para {nome}" (sem novo oi)
 // O ícone muda na hora do toque; se o servidor recusar, volta ao estado anterior.
 // Deu match: vai direto para a conversa (match não se desfaz).
 // A prévia do pin troca de pessoa mandando "like-toggle:load" (map_3d.js); cada mudança
@@ -64,13 +64,13 @@ export default class extends Controller {
 
       this.apply(true, data.like_id, data.undo_seconds)
       if (data.undo_seconds > 0) {
-        showMapToast({ icon: "heart", tone: "green", title: "Curtida enviada",
-                       text: `Toque no coração de novo em até ${data.undo_seconds}s para desfazer.`, duration: 3000 })
+        showMapToast({ icon: "oi", tone: "green", title: "Oi enviado",
+                       text: `Vale por 24 horas. Toque de novo em até ${data.undo_seconds}s para desfazer.`, duration: 3000 })
       }
     } catch (error) {
-      console.error("[GeoMatch] Curtir:", error)
+      console.error("[GeoMatch] Dar oi:", error)
       this.apply(false, 0, 0)
-      showMapToast({ icon: "heart", tone: "sand", title: "Não deu para curtir agora", text: "Verifique a conexão e tente de novo." })
+      showMapToast({ icon: "oi", tone: "sand", title: "Não deu para dar oi agora", text: "Verifique a conexão e tente de novo." })
     } finally {
       this.busy = false
     }
@@ -86,17 +86,17 @@ export default class extends Controller {
       const data = await response.json().catch(() => ({}))
 
       if (response.status === 422) {
-        // A janela fechou no caminho: a curtida já vale
+        // A janela fechou no caminho: o oi já vale
         this.apply(true, data.like_id || previous.likeId, 0)
-        showMapToast({ icon: "heart", tone: "sand", title: "A curtida já está valendo", text: "O tempo para desfazer acabou." })
+        showMapToast({ icon: "oi", tone: "sand", title: "O oi já está valendo", text: "O tempo para desfazer acabou." })
         return
       }
       if (!response.ok && response.status !== 404) throw new Error(`HTTP ${response.status}`)
 
       this.apply(false, 0, 0)
-      showMapToast({ icon: "heartOff", tone: "sand", title: "Curtida desfeita", text: "Ninguém foi avisado.", duration: 2500 })
+      showMapToast({ icon: "oiOff", tone: "sand", title: "Oi desfeito", text: "Ninguém foi avisado.", duration: 2500 })
     } catch (error) {
-      console.error("[GeoMatch] Descurtir:", error)
+      console.error("[GeoMatch] Desfazer oi:", error)
       const left = Math.max(0, Math.ceil((previous.until - Date.now()) / 1000))
       this.apply(true, previous.likeId, left)
     } finally {
@@ -128,9 +128,9 @@ export default class extends Controller {
     el.classList.toggle("is-liked", filled)
     el.classList.toggle("is-undoable", state === "undoable")
     el.classList.toggle("is-locked", state === "locked")
-    el.disabled = false // travado continua tocável: mostra "Você já curtiu …"
+    el.disabled = false // travado continua tocável: mostra "Você já deu oi …"
     el.setAttribute("aria-pressed", String(filled))
-    const label = { idle: "Curtir", pending: "Curtindo…", undoable: "Desfazer curtida", locked: "Você já curtiu" }[state]
+    const label = { idle: "Dar um oi", pending: "Enviando…", undoable: "Desfazer oi", locked: "Você já deu oi" }[state]
     el.setAttribute("aria-label", label)
     el.title = label
 

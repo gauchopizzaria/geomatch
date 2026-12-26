@@ -151,7 +151,7 @@
 
       <ul class="me-plan-perks">
         <% [["Mapa ilimitado", "likes_right_unlimited"], ["Mensagens ilimitadas", "unlimited_messages"],
-            ["Quem curtiu você", "see_who_liked_me"], ["Quem você curtiu", "see_who_i_liked"]].each do |label, key| %>
+            ["Quem te deu oi", "see_who_liked_me"], ["Para quem você deu oi", "see_who_i_liked"]].each do |label, key| %>
           <% active = user_has_perk?(@user, key) %>
           <li class="<%= 'is-off' unless active %>">
             <% if active %>
@@ -397,7 +397,7 @@
     <p class="ls-text" id="ds-text">Isso apaga tudo de forma permanente e não pode ser desfeito.</p>
 
     <ul class="ds-list">
-      <% [ "Seu perfil e suas fotos", "Suas curtidas e favoritos", "Todas as suas conversas" ].each do |item| %>
+      <% [ "Seu perfil e suas fotos", "Seus ois e favoritos", "Todas as suas conversas" ].each do |item| %>
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
           <%= item %>

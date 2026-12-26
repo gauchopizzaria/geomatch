@@ -757,4 +757,153 @@ html.dark:not(.light-mode) {
   .likes-today-count { color: var(--color-text-secondary); }
   .likes-today-ring { background: var(--color-background); }
   .likes-upsell-panel { border: 1px solid #2e2e2e; }
+  .oi-info { background: var(--color-section-gray); border-color: var(--color-border); color: var(--color-text); }
 }
+
+/* =========================================================
+   CONEXÕES (oi de 24 horas) — layout "Início com Mimo no centro"
+   ========================================================= */
+
+/* Faixa explicativa acima da grade */
+.oi-info {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border: 1px solid #ece3d4;
+  border-radius: 20px;
+  background: #fff;
+  color: #1c1c1e;
+  font-size: 14px;
+  line-height: 20px;
+
+  strong { font-weight: 700; }
+}
+
+/* Selo "Faltam 21 h" — vermelho com menos de 1 hora */
+.oi-timer {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #f4dfc4;
+  color: #1c1c1e;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+
+  svg {
+    flex-shrink: 0;
+    width: 13px;
+    height: 13px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &.is-urgent { background: #b3261e; color: #fff; }
+}
+
+.oi-card { background-color: #1a140f; }
+.oi-card .like-card-gradient {
+  inset: 50% 0 0 0;
+  background: linear-gradient(180deg, rgba(26, 20, 15, 0) 0%, rgba(26, 20, 15, 0.96) 62%);
+}
+.oi-card .like-card-info { right: 62px; }
+.oi-card .like-card-info--wide { right: 10px; }
+.oi-card-km,
+.oi-card-waiting { color: #f4dfc4; font-weight: 600; }
+.oi-card-km svg { width: 13px; height: 13px; margin-top: 0; }
+.oi-card .like-card-meta { padding-right: 0; white-space: nowrap; }
+
+/* Mãozinha "dar oi de volta": branca com aro dourado */
+.oi-back-btn {
+  width: 46px;
+  height: 46px;
+  right: 8px;
+  bottom: 10px;
+  border: 2px solid #c9a054;
+  color: #1c1c1e;
+}
+.oi-back-btn .like-card-heart-icon { width: 21px; height: 21px; fill: none; stroke: currentColor; }
+
+/* Trancado (Free): a foto já chega com 24x30 px; aqui só estica e borra o resto */
+.like-card.locked.oi-card { background-color: #a8957f; }
+.like-card.locked .like-card-img--blurred {
+  inset: -20px;
+  width: calc(100% + 40px);
+  height: calc(100% + 40px);
+  filter: blur(18px);
+  transform: none;
+}
+.like-card.locked.oi-card .like-card-veil {
+  inset: 0;
+  background: rgba(28, 23, 19, 0.26);
+}
+.oi-card-silhouette {
+  position: absolute;
+  top: 17%;
+  left: 50%;
+  width: 92px;
+  height: 92px;
+  transform: translateX(-50%);
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 1.2;
+}
+.oi-card-lock {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  transform: translate(-50%, -50%);
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+/* Sem foto: o cadeado fica abaixo da silhueta, sem cobrir o desenho */
+.oi-card-silhouette ~ .oi-card-lock { top: 68%; }
+
+.oi-card-distance {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 1;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(22, 18, 16, 0.72);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  pointer-events: none;
+}
+
+/* "Ver quem me deu oi" abaixo da grade */
+.oi-unlock-cta {
+  display: block;
+  width: 100%;
+  height: 54px;
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e8d3a0 0%, #c9a054 100%);
+  box-shadow: 0 8px 22px rgba(201, 160, 84, 0.3);
+  color: #1c1c1e;
+  font: 800 16px/20px Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.likes-upsell-avatar.is-blurred { filter: blur(4px); }

@@ -74,7 +74,7 @@ RSpec.describe "Perguntas do perfil", type: :request do
       expect(modal.at_css(".pg-title").text.squish).to eq("Responda perguntas com o Gold")
       expect(modal.at_css(".pg-text").text).to include("na resposta do Luan")
       expect(modal.css(".pg-perks li").map { |li| li.text.squish })
-        .to eq([ "Responder perguntas dos perfis", "Ver quem curtiu você", "Mensagens ilimitadas", "Modo oculto no mapa" ])
+        .to eq([ "Responder perguntas dos perfis", "Ver quem te deu oi", "Mensagens ilimitadas", "Modo oculto no mapa" ])
       expect(modal.at_css("form.pg-cta-form")["action"]).to eq("/checkout?plan_id=#{gold_plan.id}")
       expect(modal.at_css(".pg-price").text).to eq("R$ 47,99/mês · cancele quando quiser")
     end

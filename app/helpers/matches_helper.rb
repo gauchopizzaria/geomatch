@@ -47,7 +47,7 @@ module MatchesHelper
     if distance && sharing
       distance < 300 ? "Vocês se conectaram a menos de 300 m" : "Vocês se conectaram a #{approx_km_label(distance / 1000.0)}"
     elsif mutual_match?(viewer, other)
-      "Vocês deram match"
+      "Vocês se conectaram"
     elsif match.user_id == viewer.id
       "Você iniciou a conversa"
     else
@@ -128,7 +128,9 @@ module MatchesHelper
 
   private
 
+  # Os dois deram oi (Like.positive: o "Pular" não conta; o oi pode ter vencido depois)
   def mutual_match?(viewer, other)
-    Like.exists?(liker_id: viewer.id, liked_id: other.id) && Like.exists?(liker_id: other.id, liked_id: viewer.id)
+    Like.positive.exists?(liker_id: viewer.id, liked_id: other.id) &&
+      Like.positive.exists?(liker_id: other.id, liked_id: viewer.id)
   end
 end

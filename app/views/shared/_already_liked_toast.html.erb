@@ -1,12 +1,12 @@
-<%# "Você já curtiu Luan" — tentou curtir de novo quem já curtiu. Cartão branco no topo com
-    coração dourado no círculo escuro e o X; some sozinho (shared/_top_toast).
+<%# "Você já deu oi para Luan" — tentou dar oi de novo para quem já recebeu o seu (e ainda
+    vale). Cartão branco no topo com a mãozinha no círculo escuro e o X; some sozinho (shared/_top_toast).
     Vem do servidor (LikesController: Turbo Stream ou flash[:already_liked]) ou de um
     <template> copiado pelo user_profile_controller#alreadyLiked (sem ir ao servidor).
-    Locals: first_name; talking (opcional — já conversam sem curtida sua) %>
+    Locals: first_name; talking (opcional — já conversam sem oi seu) %>
 <% talking = local_assigns.fetch(:talking, false) %>
 <%= render layout: "shared/top_toast", locals: {
-      title: talking ? "Vocês já estão conversando" : safe_join([ "Você já curtiu ", content_tag(:span, first_name, data: { already_liked_name: true }) ]),
-      text: talking ? "Toque em Mandar mensagem para continuar o papo." : "Que tal dar o próximo passo e mandar uma mensagem?",
+      title: talking ? "Vocês já estão conversando" : safe_join([ "Você já deu oi para ", content_tag(:span, first_name, data: { already_liked_name: true }) ]),
+      text: talking ? "Toque em Mandar mensagem para continuar o papo." : "Ele vale por 24 horas. Que tal mandar uma mensagem?",
       icon_class: "tt-icon--gold-dark", closable: true, duration: 4500, extra_class: "tt-toast--liked" } do %>
-  <svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" fill="currentColor" stroke="none"/></svg>
+  <%= render "users/oi_icon" %>
 <% end %>

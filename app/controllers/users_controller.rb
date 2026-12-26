@@ -150,8 +150,8 @@ class UsersController < ApplicationController
       return
     end
 
-    # Coração já preenchido (vermelho) e estrela de favorito no estado certo
-    @liked       = current_user.likes.where(liked_id: @user.id, is_like: [ true, nil ]).exists?
+    # Botão de oi já marcado (oi que ainda vale) e estrela de favorito no estado certo
+    @liked       = current_user.likes.active.where(liked_id: @user.id).exists?
     @favorite_id = current_user.favorites.where(favorited_user_id: @user.id).pick(:id)
     # Conversa que já existe (match por curtida ou começada pelo "Mensagem"): o
     # "Mandar mensagem" do perfil abre direto, sem passar pelo start_chat
@@ -159,7 +159,7 @@ class UsersController < ApplicationController
                        .where("user_id = :id OR matched_user_id = :id", id: @user.id).first
 
     if in_map
-      like_record = current_user.likes.positive.find_by(liked_id: @user.id)
+      like_record = current_user.likes.active.find_by(liked_id: @user.id)
       render partial: "users/full_profile",
              locals: { user: @user, liked: @liked, favorite_id: @favorite_id, in_map: true, like_record: like_record }
     end
@@ -343,11 +343,10 @@ class UsersController < ApplicationController
     # 2. FILTROS (folha "Filtros" — LeadFilters)
     @lead_filters = lead_filters
 
-    # 3. BUSCA
-    # Ignora: Já curtidos + Bloqueados + Quem me bloqueou
-    # pluck(:liked_id) pega tanto likes quanto rejects (ambos estão na tabela likes)
-    ignored_ids = current_user.likes.pluck(:liked_id) + current_user.excluded_user_ids
-    
+    # 3. BUSCA — ignora quem eu pulei, a quem dei um oi que ainda vale, conexões e
+    #    bloqueios (User#discovery_ignored_ids). Oi vencido deixa o perfil voltar.
+    ignored_ids = current_user.discovery_ignored_ids
+
     return if @missing_location
 
     @next_user, @distance = AdvancedDiscoveryService.new(current_user)
@@ -532,16 +531,22 @@ class UsersController < ApplicationController
     redirect_to edit_profile_path, status: :see_other
   end
 
+  LOST_CONNECTION_MESSAGE = "Essa pessoa tinha te dado um oi. Vocês teriam se conectado 💔".freeze
+
   def reject
     target_user = User.find_by(id: params[:user_id])
 
-    # Detecta "lost match": o alvo já curtiu o current_user antes de levarmos um nope
+    # A pessoa pulada tinha dado um oi que ainda valia: vocês teriam se conectado
     lost_match = target_user &&
-                 Like.where(liker_id: target_user.id, liked_id: current_user.id)
-                     .where.not(is_like: false)
-                     .exists?
+                 Like.active.where(liker_id: target_user.id, liked_id: current_user.id).exists?
 
-    current_user.likes.create(liked_id: params[:user_id], is_like: false)
+    # "Pular" (recusa). Se já havia um oi meu vencido para essa pessoa, ele vira a recusa.
+    existing = current_user.likes.find_by(liked_id: params[:user_id])
+    if existing
+      existing.update(is_like: false, **(existing.has_attribute?(:expires_at) ? { expires_at: nil } : {}))
+    else
+      current_user.likes.create(liked_id: params[:user_id], is_like: false)
+    end
 
     # Mapa e perfil (/users/:id) chamam via fetch e cuidam da navegação no JS
     if %w[map profile].include?(params[:source])
@@ -550,7 +555,7 @@ class UsersController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream do
-        ignored_ids  = current_user.likes.pluck(:liked_id) + current_user.excluded_user_ids
+        ignored_ids  = current_user.discovery_ignored_ids
         @next_user, @distance = AdvancedDiscoveryService.new(current_user)
                                   .find_next_eligible_user(ignored_ids, lead_filters.to_discovery)
 
@@ -558,7 +563,7 @@ class UsersController < ApplicationController
         if lost_match
           streams << turbo_stream.prepend("toast-container",
             partial: "shared/toast",
-            locals: { message: "Você acabou de perder um match! 💔", type: "alert" })
+            locals: { message: LOST_CONNECTION_MESSAGE, type: "alert" })
         end
         streams << turbo_stream.update("swipe-area",
           partial: "users/swipe_area",
@@ -567,7 +572,7 @@ class UsersController < ApplicationController
         render turbo_stream: streams
       end
       format.html do
-        flash[:alert] = "Você acabou de perder um match! 💔" if lost_match
+        flash[:alert] = LOST_CONNECTION_MESSAGE if lost_match
         redirect_to lead_path
       end
     end
@@ -580,7 +585,20 @@ class UsersController < ApplicationController
     end
   end
 
+  # "Voltar" ao perfil pulado: só Gold (User#can_rewind? — cupom também libera). Quem não
+  # tem abre o painel de planos.
   def rewind
+    unless current_user.can_rewind?
+      return respond_to do |format|
+        format.turbo_stream do
+          render turbo_stream: turbo_stream.update("upgrade-modal-container",
+                                                   partial: "shared/upgrade_modal", locals: { type: "rewind" })
+        end
+        format.json { render json: { status: "upgrade_required" }, status: :forbidden }
+        format.html { redirect_to plans_path, alert: "Voltar ao perfil anterior é do plano Gold." }
+      end
+    end
+
     last_reject = current_user.likes
                                .where(is_like: false)
                                .order(created_at: :desc)

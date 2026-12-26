@@ -26,8 +26,8 @@ module UsersHelper
   # chave em plans.features). nil = recurso que ainda não existe ("Em breve").
   PLAN_PERKS = [
     [ "Interação no mapa ilimitada", "likes_right_unlimited" ],
-    [ "Lista de quem curtiu você",   "see_who_liked_me" ],
-    [ "Lista de quem você curtiu",   "see_who_i_liked" ],
+    [ "Ver quem te deu oi",          "see_who_liked_me" ],
+    [ "Ver para quem você deu oi",   "see_who_i_liked" ],
     [ "Mensagens ilimitadas",        "unlimited_messages" ],
     [ "Modo oculto",                 "allow_invisible" ],
     [ "Não mostrar minha idade",     :hide_age ] # Plan#allows_hide_age?

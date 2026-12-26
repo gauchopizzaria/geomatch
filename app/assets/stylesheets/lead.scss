@@ -310,7 +310,7 @@ html, body {
   }
 }
 
-// --- Overlays de Swipe — ícone puro centralizado ---
+// --- Sinais do arraste: "Dar um oi" (direita) e "Pular" (esquerda) ---
 .swipe-overlay {
   position: absolute;
   inset: 0;
@@ -321,117 +321,134 @@ html, body {
   align-items: center;
   justify-content: center;
   will-change: opacity;
-
-  i {
-    // ~40% da largura do card
-    font-size: clamp(140px, 42vw, 220px);
-    line-height: 1;
-  }
 }
 
-.swipe-like {
-  i {
-    color: var(--gold-primary);
-    filter: drop-shadow(0 0 40px rgba(180, 167, 122, 0.95));
-  }
+.swipe-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  font: 800 26px/1 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -0.3px;
+  transform: rotate(-8deg);
+
+  svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 }
 
-.swipe-nope {
-  i {
-    color: #ff4b4b;
-    filter: drop-shadow(0 0 40px rgba(255, 75, 75, 0.95));
-  }
+.swipe-like .swipe-stamp {
+  background: linear-gradient(180deg, #E8D3A0 0%, #C9A054 100%);
+  color: #1C1C1E;
+  box-shadow: 0 10px 40px rgba(201, 160, 84, 0.6);
+}
+
+.swipe-nope .swipe-stamp {
+  background: rgba(255, 255, 255, 0.95);
+  color: #1C1C1E;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  transform: rotate(8deg);
 }
 
 // =========================================
-// 3. BOTÕES DE AÇÃO (abaixo do card)
+// 3. BOTÕES DE AÇÃO (abaixo do card): Voltar, Pular, Mimo, Dar um oi
 // =========================================
 .lead-actions {
   position: relative;
   flex-shrink: 0;
   display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 37px;
-  height: 64px;
-  margin: 13.5px 0 15px;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 13px 16px 12px;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 .btn-form { margin: 0; padding: 0; display: flex; }
 
+// Botão redondo com o nome embaixo
 .lead-btn {
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
   flex-shrink: 0;
+  width: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: 700 13px/18px 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+
+  &:active:not(.btn-highlight) .lead-btn-ic { transform: scale(0.94); }
+}
+
+.lead-btn-ic {
+  display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0;
+  width: 56px;
+  height: 56px;
+  margin: 2px 0;
+  box-sizing: border-box;
   border: 1px solid var(--lead-round-border);
   border-radius: 50%;
   background: var(--lead-round-bg);
   color: var(--lead-round-icon);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-touch-callout: none;
   // Transição suave para o destaque dinâmico do arraste
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 
-  svg {
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  &:active:not(.btn-highlight) { transform: scale(0.94); }
+  svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 }
 
-.lead-btn--rewind {
-  width: 48px;
-  height: 48px;
-  color: var(--lead-rewind-icon);
+.lead-btn--rewind .lead-btn-ic { color: var(--lead-rewind-icon); }
+.lead-btn--rewind:active .lead-btn-ic { transform: scale(0.93) rotate(-30deg); }
 
-  svg { width: 19px; height: 19px; stroke-width: 2.2; }
+.lead-btn--like { width: 66px; }
+.lead-btn--like .lead-btn-ic {
+  width: 60px;
+  height: 60px;
+  margin: 0;
+  border: 2px solid #C9A054;
 
-  &:active { transform: scale(0.93) rotate(-30deg); }
+  svg { width: 25px; height: 25px; }
 }
 
-.lead-btn--reject {
-  width: 63px;
-  height: 63px;
-  color: #fa4a4c;
+// Mimo: botão grande no centro
+.lead-mimo {
+  flex: 1;
+  min-width: 0;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #E8D3A0 0%, #C9A054 100%);
+  box-shadow: 0 8px 22px rgba(201, 160, 84, 0.3);
+  color: #1C1C1E;
+  font: 800 19px/24px 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
 
-  svg { width: 20px; height: 20px; stroke-width: 3; }
+  svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  &:active { transform: scale(0.97); }
 }
 
-.lead-btn--chat {
-  width: 55px;
-  height: 55px;
-
-  svg { width: 20px; height: 20px; stroke-width: 2; }
+// Destaque dinâmico durante o arraste (lead_swipe_controller → .btn-highlight)
+.lead-btn--reject.btn-highlight .lead-btn-ic {
+  border-color: #1C1C1E;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.25);
+  transform: scale(1.12);
 }
 
-.lead-btn--like {
-  width: 64px;
-  height: 64px;
-  border: none;
-  background: linear-gradient(180deg, #dcca94 0%, #cca057 100%);
-  box-shadow: 0 6px 20px rgba(204, 160, 87, 0.35);
-  color: #1c1c1e;
-
-  svg { width: 24px; height: 24px; fill: currentColor; stroke: none; }
-}
-
-// Destaque dinâmico durante o swipe (lead_swipe_controller → .btn-highlight)
-.lead-btn--reject.btn-highlight {
-  border-color: #fa4a4c;
-  box-shadow: 0 0 24px rgba(250, 74, 76, 0.6);
-  transform: scale(1.15);
-}
-
-.lead-btn--like.btn-highlight {
-  box-shadow: 0 0 30px rgba(204, 160, 87, 0.8);
-  transform: scale(1.15);
+.lead-btn--like.btn-highlight .lead-btn-ic {
+  box-shadow: 0 0 26px rgba(204, 160, 87, 0.8);
+  transform: scale(1.12);
 }
 
 // Aviso "Nenhum perfil para voltar": logo acima da fileira de botões
@@ -1106,3 +1123,46 @@ html.dark:not(.light-mode) .le-empty {
   --le-gold-2: #c9a052;
 }
 
+
+// Aviso "Oi enviado para … Vale por 24 horas" (users/_oi_sent_banner), por cima do card
+.oi-sent-banner {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 46px);
+  left: 14px;
+  right: 14px;
+  z-index: 60;
+  box-sizing: border-box;
+  padding: 13px 16px;
+  border-radius: 22px;
+  background: #FFFFFF;
+  color: #1C1C1E;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  animation: oiBannerIn 0.35s ease-out, oiBannerOut 0.4s ease-in 4.5s forwards;
+}
+.oi-sent-photo { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.oi-sent-text { flex: 1; min-width: 0; }
+.oi-sent-title { margin: 0; font-size: 16px; line-height: 21px; font-weight: 800; }
+.oi-sent-sub {
+  margin: 2px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  color: #7A5C2E;
+
+  svg { width: 13px; height: 13px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+}
+.oi-sent-link { padding: 13px 4px; font-size: 14px; line-height: 18px; font-weight: 700; color: #1C1C1E; }
+
+@keyframes oiBannerIn { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+@keyframes oiBannerOut { to { opacity: 0; transform: translateY(-12px); visibility: hidden; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .oi-sent-banner { animation: oiBannerOut 0.01s linear 5s forwards; }
+}

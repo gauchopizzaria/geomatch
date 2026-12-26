@@ -29,6 +29,11 @@
     </div>
   </div>
 
+  <%# Deu oi no perfil anterior: "Oi enviado para … Vale por 24 horas" (LikesController) %>
+  <% if flash[:oi_sent].is_a?(Hash) %>
+    <%= render "users/oi_sent_banner", info: flash[:oi_sent] %>
+  <% end %>
+
   <%# --- 3. ÁREA PRINCIPAL (Cards) — alvo do Turbo Stream de rewind --- %>
   <div class="geomatch-main-area" id="swipe-area">
     <%= render "users/swipe_area", next_user: @next_user, distance: @distance %>

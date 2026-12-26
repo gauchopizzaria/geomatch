@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Painel "N pessoas por perto curtiram você" da tela de Curtidas, para o plano
-// que não mostra quem curtiu. Sobe ao tocar num card borrado; fecha tocando
+// Painel "N pessoas te deram oi" da tela de Conexões, para o plano
+// que não mostra quem deu oi. Sobe ao tocar num card borrado; fecha tocando
 // fora ou com Esc. Sem o painel na página (plano liberado), o link segue normal.
 export default class extends Controller {
   static targets = ["sheet"]

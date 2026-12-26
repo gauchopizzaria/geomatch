@@ -19,14 +19,14 @@
 
       <%= link_to notifications_path, class: "nav-item #{'active' if current_page?(notifications_path)}", data: { turbo_native: "ignore" } do %>
         <div class="icon-container">
-          <%= image_tag "coracao-vazada.svg", class: "nav-icon", alt: "Curtidas" %>
+          <%= image_tag "oi-vazada.svg", class: "nav-icon", alt: "Conexões" %>
 
-          <%# Pessoas novas em "Te curtiram" (a mesma regra da lista — User#unseen_likes_count).
+          <%# Pessoas novas em "Te deram oi" (a mesma regra da lista — User#unseen_likes_count).
               Sempre no HTML: o NotificationChannel atualiza em tempo real (likes-badge) %>
           <% unread_count = current_user.unseen_likes_count %>
           <span class="badge-counter" id="likes-badge" <%= "hidden" unless unread_count > 0 %>><%= unread_count > 99 ? '99+' : unread_count %></span>
         </div>
-        <span class="nav-text">Curtidas</span>
+        <span class="nav-text">Conexões</span>
       <% end %>
 
       <%= link_to matches_path, class: "nav-item #{'active' if current_page?(matches_path)}", data: { turbo_native: "ignore" } do %>

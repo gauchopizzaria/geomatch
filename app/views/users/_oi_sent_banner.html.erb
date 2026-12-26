@@ -1,0 +1,14 @@
+<%# Aviso no topo do Início depois do "Dar um oi" (flash[:oi_sent] = { name, id } do
+    LikesController). Some sozinho; "Ver" abre Conexões na aba "Ois enviados". %>
+<% person = User.find_by(id: info["id"]) %>
+<div class="oi-sent-banner" role="status">
+  <% if person %><%= image_tag person.avatar_url, alt: "", class: "oi-sent-photo" %><% end %>
+  <div class="oi-sent-text">
+    <p class="oi-sent-title">Oi enviado para <%= info["name"] %></p>
+    <p class="oi-sent-sub">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      Vale por 24 horas
+    </p>
+  </div>
+  <%= link_to "Ver", notifications_path(aba: "enviados"), class: "oi-sent-link" %>
+</div>

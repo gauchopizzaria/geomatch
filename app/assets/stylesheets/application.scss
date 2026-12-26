@@ -1281,3 +1281,10 @@ body.turbo-native html {
 /* Sem login não há barra de navegação embaixo: tira a folga depois do rodapé */
 body:not(:has(.authenticated-layout)) .site-content:has(.footer) { padding-bottom: 0; }
 @media (max-width: 700px) { .site-header .brand-name { font-size: 17px; } }
+
+// Mãozinha do "Dar um oi" (users/_oi_icon): só traço, nunca preenchida — vence as regras
+// antigas do coração (svg { fill: currentColor }) nos botões de perfil, mapa e galeria.
+svg.oi-icon {
+  fill: none !important;
+  stroke: currentColor !important;
+}
