@@ -21,7 +21,8 @@ RSpec.describe "Ajustes do site — parte A", type: :request do
       expect(plus_card.at_css(".pn").text.squish).to eq("Plus")
       expect(plus_card.at_css(".price-value").text.squish).to eq("R$ 19,99/mês")
       expect(plus_card.at_css(".pt").text).to eq("Descubra quem te deu oi e aproveite o mapa sem limites.")
-      expect(plus_card.css("li").map(&:text)).to eq([ "Interação ilimitada no mapa", "Veja quem te deu oi", "Veja para quem você deu oi" ])
+      # Sem unlimited_messages no banco, o Plus não promete mensagens ilimitadas
+      expect(plus_card.css("li").map(&:text)).to eq([ "Interação no mapa ilimitada", "Ver quem te deu oi", "Ver os ois que você enviou" ])
       expect(plus_card.at_css("a.btn").text).to eq("Assinar Plus")
       expect(plus_card.at_css("a.btn")["href"]).to eq("/plans#plano-plus")
 
@@ -87,9 +88,9 @@ RSpec.describe "Ajustes do site — parte A", type: :request do
     it "seções novas do site: Mimos com as regras da configuração, perguntas e empresas" do
       mimos = page.at_css("#mimos").text.squish
       expect(mimos).to include("88% ficam com ela e 12% com o GeoMatch", "a partir de R$ 300, 2 dias após o recebimento")
-      expect(page.css("#perguntas details").size).to eq(10)
+      expect(page.css("#perguntas details").size).to eq(13) # + 4 sobre o oi, - "Preciso dar match"
       expect(page.at_css("#empresas a.btn")["href"]).to start_with("mailto:suporte@geomatchbr.com?subject=Parceria")
-      %w[site-hero-mapa site-mapa site-chat site-bloqueio site-cidades site-verificado site-seguranca site-mimos].each do |img|
+      %w[site-hero-mapa site-mapa-oi site-inicio-oi site-conexao site-chat site-bloqueio site-cidades-oi site-perfil-oi site-seguranca site-mimos].each do |img|
         expect(response.body).to match(%r{/assets/geomatch/#{img}(-[0-9a-f]+)?\.jpg})
       end
     end

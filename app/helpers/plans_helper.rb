@@ -13,14 +13,14 @@ module PlansHelper
     [ "Voltar ao perfil anterior",   "rewind_profile" ]
   ].freeze
 
-  # Card do Plus na página inicial (item 3 dos ajustes do site): rótulo => chave em
-  # plans.features. Só aparecem as que o plano tem no banco. "Mensagens ilimitadas" fica
-  # de fora de propósito: User#can_send_message? libera o Plus, mas o anúncio depende de
-  # decisão de negócio — até lá, o site não promete mensagens ilimitadas no Plus.
+  # Card do Plus na página inicial (prévia do site novo): rótulo => chave em
+  # plans.features. Só aparecem as que o plano tem no banco — "Mensagens ilimitadas" só
+  # entra se o Plus tiver unlimited_messages ligado (nunca uma promessa que o banco não libera).
   LANDING_PLUS_PERKS = [
-    [ "Interação ilimitada no mapa", "likes_right_unlimited" ],
-    [ "Veja quem te deu oi",         "see_who_liked_me" ],
-    [ "Veja para quem você deu oi",  "see_who_i_liked" ]
+    [ "Interação no mapa ilimitada", "likes_right_unlimited" ],
+    [ "Ver quem te deu oi",          "see_who_liked_me" ],
+    [ "Ver os ois que você enviou",  "see_who_i_liked" ],
+    [ "Mensagens ilimitadas",        "unlimited_messages" ]
   ].freeze
 
   def landing_plus_perks(plan)
