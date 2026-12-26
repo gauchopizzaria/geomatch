@@ -1,6 +1,6 @@
-<%# Aviso "Vocês se conectaram" (os dois deram oi). place_headline/place_detail vêm do
-    Match (ConnectionPlace): "Vocês estão a menos de 300 metros" + "Bem pertinho, agora",
-    "no mesmo bairro hoje" + "Barra, Salvador"… Sem lugar, só o título. %>
+<%# Aviso "Vocês se conectaram" (os dois deram oi).
+    place_kind (nearby, neighborhood, city, state ou nil) decide a distância entre as fotos.
+    place_headline/place_detail vêm do Match (ConnectionPlace). Sem lugar, só o título. %>
 <%
   left_name    ||= ""
   right_name   ||= ""
@@ -11,10 +11,12 @@
   dismiss_label   = local_assigns[:dismiss_label].presence || "Continuar vendo perfis"
   place_headline  = local_assigns[:place_headline].presence
   place_detail    = local_assigns[:place_detail].presence
+  place_kind      = place_headline ? local_assigns[:place_kind].presence : nil
   auto_forward_ms = local_assigns[:auto_forward_ms].to_i # > 0: abre a conversa sozinho
 %>
 
-<div class="gm-match"
+<div class="gm-match gm-match--<%= place_kind || "none" %>"
+     role="dialog" aria-modal="true" aria-labelledby="gm-match-title"
      data-controller="match-modal"
      data-match-modal-message-path-value="<%= message_path %>"
      data-match-modal-dismiss-path-value="<%= dismiss_path %>"
@@ -27,10 +29,42 @@
   <div class="gm-match__sheet">
     <div class="gm-match__stage" data-match-modal-target="sheet">
 
-      <%# Título %>
+      <%# 3. Título %>
       <div class="gm-match__title-wrap">
         <p class="gm-match__eyebrow" data-match-modal-target="eyebrow">Você e <%= right_name.to_s.split.first %></p>
-        <h1 class="gm-match__title">Vocês se conectaram</h1>
+        <h1 class="gm-match__title" id="gm-match-title">Vocês se conectaram</h1>
+      </div>
+
+      <%# 1. Fotos  2. Pin e ondas de localização %>
+      <div class="gm-match__avatars">
+        <span class="gm-match__ring" aria-hidden="true"></span>
+        <span class="gm-match__ring gm-match__ring--2" aria-hidden="true"></span>
+        <span class="gm-match__ring gm-match__ring--3" aria-hidden="true"></span>
+        <span class="gm-match__wave" aria-hidden="true"></span>
+        <span class="gm-match__wave gm-match__wave--2" aria-hidden="true"></span>
+        <span class="gm-match__line" aria-hidden="true"></span>
+
+        <div class="gm-match__avatar gm-match__avatar--left" data-match-modal-target="leftAvatar">
+          <% if left_avatar.present? %>
+            <img src="<%= left_avatar %>" alt="<%= left_name %>">
+          <% else %>
+            <div class="gm-match__initials"><%= left_name.split.map(&:first).first(2).join.upcase %></div>
+          <% end %>
+        </div>
+
+        <div class="gm-match__avatar gm-match__avatar--right" data-match-modal-target="rightAvatar">
+          <% if right_avatar.present? %>
+            <img src="<%= right_avatar %>" alt="<%= right_name %>">
+          <% else %>
+            <div class="gm-match__initials"><%= right_name.split.map(&:first).first(2).join.upcase %></div>
+          <% end %>
+        </div>
+
+        <span class="gm-match__pin"><%= image_tag "pin-geomatch.png", alt: "" %></span>
+      </div>
+
+      <%# 4. Lugar %>
+      <div class="gm-match__place-wrap">
         <% if place_headline %>
           <p class="gm-match__place"><%= place_headline %></p>
           <% if place_detail %>
@@ -42,105 +76,21 @@
         <% end %>
       </div>
 
-      <%# Avatares + Burst %>
-      <div class="gm-match__avatars">
-
-        <div class="gm-match__avatar gm-match__avatar--left" data-match-modal-target="leftAvatar">
-          <% if left_avatar.present? %>
-            <img src="<%= left_avatar %>" alt="<%= left_name %>">
-          <% else %>
-            <div class="gm-match__initials"><%= left_name.split.map(&:first).first(2).join.upcase %></div>
-          <% end %>
-        </div>
-
-        <div class="gm-match__burst">
-          <div class="gm-match__ring"></div>
-          <div class="gm-match__ring gm-match__ring--2"></div>
-          <div class="gm-match__ring gm-match__ring--3"></div>
-
-          <div class="gm-match__spark" style="width:6px;height:6px;--dx:0px;--dy:-80px;animation-delay:1050ms"></div>
-          <div class="gm-match__spark" style="width:5px;height:5px;--dx:76px;--dy:-25px;animation-delay:1100ms"></div>
-          <div class="gm-match__spark" style="width:7px;height:7px;--dx:50px;--dy:65px;animation-delay:1070ms"></div>
-          <div class="gm-match__spark" style="width:4px;height:4px;--dx:-60px;--dy:55px;animation-delay:1130ms"></div>
-          <div class="gm-match__spark" style="width:6px;height:6px;--dx:-78px;--dy:-22px;animation-delay:1090ms"></div>
-          <div class="gm-match__spark" style="width:5px;height:5px;--dx:28px;--dy:-85px;animation-delay:1150ms"></div>
-          <div class="gm-match__spark" style="width:4px;height:4px;--dx:-32px;--dy:-80px;animation-delay:1060ms"></div>
-          <div class="gm-match__spark" style="width:5px;height:5px;--dx:80px;--dy:28px;animation-delay:1120ms"></div>
-
-          <div class="gm-match__center-heart">
-            <svg viewBox="0 0 100 90" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="heartGoldGrad" x1="5" y1="4" x2="95" y2="85" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%"   stop-color="#F4DFC4"/>
-                  <stop offset="50%"  stop-color="#C9A079"/>
-                  <stop offset="100%" stop-color="#6E4F38"/>
-                </linearGradient>
-              </defs>
-              <path class="gm-match__heart"
-                    d="M50 88 C50 88 14 58 14 34 C14 14 30 2 50 2 C70 2 86 14 86 34 C86 58 50 88 50 88Z"
-                    fill="url(#heartGoldGrad)"/>
-              <circle cx="50" cy="34" r="12" fill="rgba(255,247,230,0.92)"/>
-            </svg>
-          </div>
-        </div>
-
-        <div class="gm-match__avatar gm-match__avatar--right" data-match-modal-target="rightAvatar">
-          <% if right_avatar.present? %>
-            <img src="<%= right_avatar %>" alt="<%= right_name %>">
-          <% else %>
-            <div class="gm-match__initials"><%= right_name.split.map(&:first).first(2).join.upcase %></div>
-          <% end %>
-        </div>
-      </div>
-
-      <%# Floaters (pins subindo) %>
-      <div class="gm-match__floaters">
-        <div class="gm-match__floater" style="--x:15%;--size:14px;--dur:4.8s;--delay:0.2s">
-          <svg viewBox="0 0 100 90" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs><linearGradient id="fhg0" x1="5" y1="4" x2="95" y2="85" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F4DFC4"/><stop offset="100%" stop-color="#C9A079"/></linearGradient></defs>
-            <path d="M50 88 C50 88 14 58 14 34 C14 14 30 2 50 2 C70 2 86 14 86 34 C86 58 50 88 50 88Z" fill="url(#fhg0)"/>
-          </svg>
-        </div>
-        <div class="gm-match__floater" style="--x:30%;--size:10px;--dur:5.2s;--delay:0.9s">
-          <svg viewBox="0 0 100 90" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs><linearGradient id="fhg1" x1="5" y1="4" x2="95" y2="85" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F4DFC4"/><stop offset="100%" stop-color="#C9A079"/></linearGradient></defs>
-            <path d="M50 88 C50 88 14 58 14 34 C14 14 30 2 50 2 C70 2 86 14 86 34 C86 58 50 88 50 88Z" fill="url(#fhg1)"/>
-          </svg>
-        </div>
-        <div class="gm-match__floater" style="--x:50%;--size:18px;--dur:4.5s;--delay:0s">
-          <svg viewBox="0 0 100 90" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs><linearGradient id="fhg2" x1="5" y1="4" x2="95" y2="85" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F4DFC4"/><stop offset="100%" stop-color="#C9A079"/></linearGradient></defs>
-            <path d="M50 88 C50 88 14 58 14 34 C14 14 30 2 50 2 C70 2 86 14 86 34 C86 58 50 88 50 88Z" fill="url(#fhg2)"/>
-          </svg>
-        </div>
-        <div class="gm-match__floater" style="--x:68%;--size:12px;--dur:5.8s;--delay:1.4s">
-          <svg viewBox="0 0 100 90" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs><linearGradient id="fhg3" x1="5" y1="4" x2="95" y2="85" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F4DFC4"/><stop offset="100%" stop-color="#C9A079"/></linearGradient></defs>
-            <path d="M50 88 C50 88 14 58 14 34 C14 14 30 2 50 2 C70 2 86 14 86 34 C86 58 50 88 50 88Z" fill="url(#fhg3)"/>
-          </svg>
-        </div>
-        <div class="gm-match__floater" style="--x:82%;--size:9px;--dur:4.2s;--delay:0.6s">
-          <svg viewBox="0 0 100 90" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs><linearGradient id="fhg4" x1="5" y1="4" x2="95" y2="85" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F4DFC4"/><stop offset="100%" stop-color="#C9A079"/></linearGradient></defs>
-            <path d="M50 88 C50 88 14 58 14 34 C14 14 30 2 50 2 C70 2 86 14 86 34 C86 58 50 88 50 88Z" fill="url(#fhg4)"/>
-          </svg>
-        </div>
-      </div>
-
-      <%# CTAs %>
+      <%# 5. Botões %>
       <div class="gm-match__ctas">
         <a href="<%= message_path %>"
            class="gm-match__btn gm-match__btn--primary"
            data-match-modal-target="messageBtn"
            data-action="click->match-modal#sendMessage">
-          💬 Conversar agora
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Conversar agora
         </a>
-        <button class="gm-match__btn gm-match__btn--ghost"
+        <button type="button" class="gm-match__btn gm-match__btn--ghost"
                 data-action="click->match-modal#dismiss">
           <%= dismiss_label %>
         </button>
         <% if auto_forward_ms.positive? %>
-          <%# A conversa abre sozinha quando a barrinha enche ("Agora não" cancela) %>
+          <%# A conversa abre sozinha quando a barrinha enche %>
           <p class="gm-match__auto" data-match-modal-target="autoHint">
             <span class="gm-match__auto-bar" aria-hidden="true"></span>
             Abrindo a conversa…

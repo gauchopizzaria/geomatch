@@ -157,6 +157,14 @@ RSpec.describe "Oi e conexão", type: :request do
 
       expect(response.body).to include("Vocês estão a menos de 300 metros", "Bem pertinho, agora")
       expect(Match.last.place_kind).to eq("nearby")
+
+      # Animação nova: fotos mais juntas (nearby), pin no meio e ondas — sem o coração antigo
+      page = Nokogiri::HTML(response.body.scan(%r{<template>(.*?)</template>}m).flatten.join)
+      expect(page.at_css(".gm-match")["class"]).to include("gm-match--nearby")
+      expect(page.at_css(".gm-match__pin img")["src"]).to include("pin-geomatch")
+      expect(page.css(".gm-match__wave").size).to eq(2)
+      expect(page.at_css(".gm-match__line")).to be_present
+      expect(page.at_css(".gm-match__center-heart, .gm-match__floater")).to be_nil
     end
 
     it "mesmo bairro, mesma cidade e mesmo estado pela posição de agora" do
@@ -187,6 +195,7 @@ RSpec.describe "Oi e conexão", type: :request do
       give_oi(from: me, to: felipe)
 
       expect(response.body).to include("Vocês estão na mesma cidade hoje", "Salvador, BA")
+      expect(response.body).to include("gm-match--city")
     end
 
     it "localização desligada, modo oculto ou posição velha: só \"Vocês se conectaram\"" do
@@ -204,6 +213,7 @@ RSpec.describe "Oi e conexão", type: :request do
       page = Nokogiri::HTML(response.body.scan(%r{<template>(.*?)</template>}m).flatten.join)
       expect(page.at_css(".gm-match__title").text).to eq("Vocês se conectaram")
       expect(page.at_css(".gm-match__place")).to be_nil
+      expect(page.at_css(".gm-match")["class"]).to include("gm-match--none")
     end
 
     it "mapa fora do ar: aviso só com o título, sem quebrar a conexão" do
@@ -215,7 +225,9 @@ RSpec.describe "Oi e conexão", type: :request do
 
       expect(connection?(me, felipe)).to be(true)
       expect(response.body).to include("Vocês se conectaram")
-      expect(response.body).not_to include("gm-match__place")
+      page = Nokogiri::HTML(response.body.scan(%r{<template>(.*?)</template>}m).flatten.join)
+      expect(page.at_css(".gm-match__place, .gm-match__place-detail")).to be_nil
+      expect(page.at_css(".gm-match")["class"]).to include("gm-match--none")
     end
   end
 

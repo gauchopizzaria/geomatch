@@ -139,6 +139,8 @@ class LikesController < ApplicationController
                   dismiss_path: params[:source] == "gallery" ? "#" : return_path,
                   dismiss_label: match_dismiss_label(from_likes),
                   auto_forward_ms: from_likes ? MATCH_AUTO_FORWARD_MS : 0,
+                  # Distância entre as fotos na animação (nearby … state); sem lugar, nil
+                  place_kind: (match.place_kind if match.place_headline),
                   place_headline: match.place_headline,
                   place_detail: match.place_detail
                 }) ]
