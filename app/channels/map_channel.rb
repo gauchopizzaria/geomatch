@@ -1,6 +1,6 @@
 class MapChannel < ApplicationCable::Channel
   # Atualizações de posição chegam só a quem está a até 300 m de quem se moveu
-  # (UsersController#broadcast_map_presence) — cada pessoa tem o seu stream.
+  # (MapBroadcasting#broadcast_map_presence, usado por UsersController e Api::LocationsController) — cada pessoa tem o seu stream.
   # O stream geral "map_updates" fica só para os avisos de saída ("leave").
   def self.user_stream(user_id)
     "map_updates:user_#{user_id}"

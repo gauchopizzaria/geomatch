@@ -208,7 +208,7 @@ RSpec.describe "Cadastro em 3 etapas (Parte E)", type: :request do
 
       expect(page.at_css(".cst li.on").text).to eq("Mapa")
       expect(page.at_css("#c3 h2").text).to eq("Quer aparecer no mapa?")
-      expect(page.css("#c3 .cok li").map(&:text)).to include("Com o app fechado, só usamos se você autorizar à parte.")
+      expect(page.css("#c3 .cok li").map(&:text)).to include("Com o app em segundo plano, você continua no mapa. No Android, isso pede uma autorização à parte.")
       expect(page.css("#c3 button").map(&:text)).to eq([ "Permitir localização", "Agora não" ])
       expect(page.at_css("#c3")["data-onboarding-location-next-value"]).to eq("/lead")
     end
@@ -219,17 +219,17 @@ RSpec.describe "Cadastro em 3 etapas (Parte E)", type: :request do
       expect(response).to redirect_to(onboarding_path)
     end
 
-    it "'Permitir' liga só com o app aberto (segundo plano só em Privacidade e localização)" do
+    it "'Permitir' liga com o app aberto e deixa o segundo plano para ser perguntado depois" do
       post "/privacidade/localizacao/autorizacao", params: { choice: "allow", source: "signup" }, as: :json
 
       expect(response.parsed_body["location_consent"]).to eq("foreground")
       user.reload
       expect(user.share_location).to be(true)
       expect(user.user_consents.where(kind: "background_location")).to be_empty
+      expect(user.background_location_undecided?).to be(true)
 
-      # O mapa não abre de novo a folha de localização para quem já respondeu
       get "/discover_3d"
-      expect(page_html.at_css("#current-user-data")["data-location-consent"]).to eq("foreground")
+      expect(page_html.at_css("#current-user-data")["data-background-undecided"]).to eq("true")
     end
 
     it "'Agora não' deixa fora do mapa" do

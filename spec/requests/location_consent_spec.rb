@@ -29,22 +29,18 @@ RSpec.describe "Autorização de localização", type: :request do
       expect(response.parsed_body.map { |u| u["id"] }).not_to include(user.id)
     end
 
-    it "o mapa não abre folha de autorização: passa o estado para o JavaScript ligar direto" do
+    it "o mapa traz a folha de autorização e o estado para o JavaScript" do
       get "/discover_3d"
 
       page = Nokogiri::HTML(response.body)
       expect(page.at_css("#current-user-data")["data-location-consent"]).to eq("undecided")
-      expect(page.at_css("#location-consent-sheet")).to be_nil
-      expect(response.body).not_to include("Usar sua localização")
-      expect(response.body).not_to include("Autorizar em segundo plano")
-    end
-
-    it "ligar pelo mapa (choice allow) compartilha com o app aberto, sem gravar o segundo plano" do
-      post "/privacidade/localizacao/autorizacao", params: { choice: "allow" }, as: :json
-
-      expect(response.parsed_body["location_consent"]).to eq("foreground")
-      expect(user.reload.share_location).to be(true)
-      expect(user.user_consents.where(kind: "background_location")).to be_empty
+      expect(page.at_css("#location-consent-sheet")).to be_present
+      expect(page.css("#location-consent-sheet [data-location-choice]").map(&:text))
+        .to eq([ "Permitir durante o uso do app", "Permitir sempre", "Não permitir" ])
+      expect(page.at_css("#location-consent-sheet .lc-text").text.squish).to eq(
+        "A GeoMatch coleta sua localização para mostrar você no mapa a quem está a até 300 m, " \
+        "mesmo quando o app não está em uso. Os outros veem um ponto aproximado."
+      )
     end
   end
 
@@ -60,6 +56,13 @@ RSpec.describe "Autorização de localização", type: :request do
       expect(user.reload.share_location).to be(true)
       row = user.user_consents.find_by(kind: "background_location")
       expect(row).to have_attributes(granted: true, source: "map_prompt")
+    end
+
+    it "Permitir durante o uso e Permitir sempre: as duas seguem em segundo plano" do
+      %w[in_use always].each do |choice|
+        expect(choose(choice)).to eq("background")
+        expect(user.user_consents.where(source: "map_prompt_#{choice}", granted: true)).to exist
+      end
     end
 
     it "Só com o app aberto: liga sem segundo plano e registra a recusa" do
@@ -81,6 +84,16 @@ RSpec.describe "Autorização de localização", type: :request do
       expect(user.consent_granted?("background_location")).to be(false)
     end
 
+    it "seta desligada (off): some e apaga a posição; ao religar volta o segundo plano" do
+      place(user)
+      user.set_share_location!(true)
+      user.record_consent!("background_location", granted: true, version: nil)
+
+      expect { choose("off") }.to have_broadcasted_to("map_updates").with(action: "leave", user_id: user.id)
+      expect(user.reload).to have_attributes(share_location: false, latitude: nil, longitude: nil)
+      expect(choose("allow")).to eq("background")
+    end
+
     it "sem a tabela user_consents, segundo plano vale como 'só com o app aberto'" do
       allow(UserConsent).to receive(:available?).and_return(false)
 
@@ -94,6 +107,25 @@ RSpec.describe "Autorização de localização", type: :request do
       expect(response).to have_http_status(:unprocessable_entity)
       expect(user.reload.share_location).to be_nil
     end
+  end
+
+  it "retirada automática antiga (location_off) não conta como recusa; a da pessoa conta" do
+    user.update_columns(share_location: true)
+    user.record_consent!("background_location", granted: false, version: nil, context: { source: "location_off" })
+    expect(User.find(user.id).background_location_undecided?).to be(true)
+
+    user.record_consent!("background_location", granted: false, version: nil, context: { source: "privacy_settings" })
+    expect(User.find(user.id).background_location_undecided?).to be(false)
+  end
+
+  it "desligar e religar em Privacidade mantém o segundo plano autorizado" do
+    user.update_columns(share_location: true)
+    user.record_consent!("background_location", granted: true, version: nil)
+
+    post "/privacidade/localizacao", as: :json
+    expect(response.parsed_body["location_consent"]).to eq("off")
+    post "/privacidade/localizacao", as: :json
+    expect(response.parsed_body["location_consent"]).to eq("background")
   end
 
   describe "desligar por qualquer caminho apaga a posição" do

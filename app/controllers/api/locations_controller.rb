@@ -9,6 +9,8 @@
 # Sem token, token inválido/expirado, usuário apagado ou banido → 401 com a mesma
 # mensagem (não revela se a conta existe).
 class Api::LocationsController < ApplicationController
+  include MapBroadcasting
+
   # Chamada do app nativo, sem cookie de sessão
   skip_before_action :verify_authenticity_token
 
@@ -39,12 +41,14 @@ class Api::LocationsController < ApplicationController
       return render json: { status: "erro", message: "Coordenadas inválidas" }, status: :unprocessable_entity
     end
 
-    # A hora vai junto mesmo com a posição repetida (quem está parado continua "de agora")
-    if user.update(latitude: lat, longitude: lng, last_location_updated_at: Time.current)
-      render json: { status: "sucesso", message: "Localização atualizada com sucesso" }, status: :ok
-    else
-      render json: { status: "erro", message: "Falha ao salvar as coordenadas" }, status: :unprocessable_entity
-    end
+    # update_columns, como em UsersController#update_location: sem validações nem geocode.
+    # Um dado antigo fora do padrão no perfil não pode impedir a posição de ser gravada.
+    # A hora vai junto mesmo com a posição repetida (quem está parado continua "de agora").
+    now = Time.current
+    user.update_columns(latitude: lat, longitude: lng, last_seen_at: now, last_location_updated_at: now)
+    # O pin anda na hora no mapa de quem está perto
+    broadcast_map_presence(user, lat, lng)
+    render json: { status: "sucesso", message: "Localização atualizada com sucesso" }, status: :ok
   end
 
   private

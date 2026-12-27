@@ -654,6 +654,17 @@ class User < ApplicationRecord
     super
   end
 
+  # Segundo plano ainda não perguntado (nem autorizado nem recusado): o mapa do app
+  # nativo pergunta à parte, depois da etapa Mapa do cadastro
+  def background_location_undecided?
+    return false unless UserConsent.available?
+
+    # "location_off" (registrado até 26/12/2026): desligar a localização em Privacidade
+    # gravava a retirada sozinho — não foi uma recusa do segundo plano.
+    row = latest_consents["background_location"]
+    row.nil? || (!row.granted && row.source == "location_off")
+  end
+
   # Conta antiga com "Quem quero conhecer" salvo antes da autorização existir: no
   # próximo acesso, a tela de aceite pergunta (ConsentsController)
   def interested_in_consent_pending?

@@ -1,4 +1,4 @@
-import { toggleLiveTracking, startLiveTracking, resetTracking, isCurrentlyTracking, stopNativeTracking } from "./live_location";
+import { toggleLiveTracking, startLiveTracking, resetTracking, isCurrentlyTracking, stopNativeTracking, currentPlatform, backgroundTrackingAllowed } from "./live_location";
 import { openUpgradeModal } from "./upgrade_modal";
 import { MAP_TOASTS, showMapToast, hideMapToast } from "./map_toast";
 // Turf.js é esperado estar disponível globalmente (ex: via CDN)
@@ -46,6 +46,7 @@ let mapResizeInterval = null;
 // a lista é recarregada de tempos em tempos
 let hiddenRefreshInterval = null;
 const HIDDEN_REFRESH_MS = 60000;
+let emptyNearbyResponses = 0;
 // O servidor manda posições aproximadas (até ~110 m do ponto real) e só de quem está
 // de fato até 300 m: a folga evita tirar do radar quem está perto da borda
 const APPROX_POSITION_TOL_M = 110;
@@ -168,15 +169,77 @@ function locationConsentData() { return document.getElementById('current-user-da
 function locationConsent() { return locationConsentData()?.dataset.locationConsent || 'undecided'; }
 function locationAllowed(state = locationConsent()) { return state === 'foreground' || state === 'background'; }
 
-// Liga a localização com o app aberto, sem folha própria (como era antes das correções
-// LGPD): quem decide é o pedido de permissão do sistema, que vem logo depois. O segundo
-// plano continua só com autorização registrada (Meu Perfil › Privacidade e localização).
-// Resolve com o novo estado.
-async function allowLocation() {
-  const data = locationConsentData();
-  if (!data) return locationConsent();
+// Segundo plano ainda não perguntado, no app nativo (só lá ele existe): quem permitiu
+// "com o app aberto" na etapa Mapa do cadastro vê a folha à parte, sem "Agora não".
+function shouldAskBackground(state = locationConsent()) {
+  return state === 'foreground' &&
+    locationConsentData()?.dataset.backgroundUndecided === 'true' &&
+    currentPlatform() === 'android';
+}
 
-  let state = locationConsent();
+// Quem ainda não respondeu. Android: a folha (o Google Play exige o aviso dentro do app
+// ANTES do pedido do sistema). iPhone e navegador: sem folha — liga, e o pedido do
+// próprio sistema vem em seguida.
+async function firstLocationDecision() {
+  if (currentPlatform() === 'android') return askLocationConsent();
+  return (await saveLocationSharing('allow')) || locationConsent();
+}
+
+function backgroundAllowed(state = locationConsent()) {
+  return backgroundTrackingAllowed(state, locationConsentData()?.dataset.backgroundUndecided === 'true');
+}
+
+// Abre a folha (users/_location_consent_sheet) e grava a escolha. Resolve com o novo estado.
+function askLocationConsent() {
+  const sheet = document.getElementById('location-consent-sheet');
+  const data = locationConsentData();
+  if (!sheet || !data) return Promise.resolve(locationConsent());
+
+  // Fora do container do mapa: dentro dele a barra de baixo cobria o fim da folha
+  if (sheet.parentElement !== document.body) document.body.appendChild(sheet);
+  sheet.hidden = false;
+  return new Promise((resolve) => {
+    sheet.querySelectorAll('[data-location-choice]').forEach((button) => {
+      button.onclick = async () => {
+        const buttons = sheet.querySelectorAll('button');
+        buttons.forEach((b) => { b.disabled = true; });
+        let state = locationConsent();
+        try {
+          const response = await fetch(data.dataset.locationConsentUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || ''
+            },
+            body: JSON.stringify({ choice: button.dataset.locationChoice })
+          });
+          if (response.ok) state = (await response.json()).location_consent || state;
+        } catch (error) {
+          console.warn('[GeoMatch] Não deu para salvar a autorização de localização:', error);
+        }
+        data.dataset.locationConsent = state;
+        data.dataset.backgroundUndecided = 'false';
+        data.dataset.sharingLocation = String(locationAllowed(state));
+        if (state !== 'background') stopNativeTracking();
+        // App Android: qual pedido do sistema fazer agora ("uso" ou "sempre"). Opcional:
+        // versões do app sem esse método seguem como antes.
+        if (state === 'background') {
+          window.Android?.pedirPermissaoLocalizacao?.(button.dataset.locationChoice === 'always' ? 'sempre' : 'uso');
+        }
+        buttons.forEach((b) => { b.disabled = false; });
+        sheet.hidden = true;
+        resolve(state);
+      };
+    });
+  });
+}
+
+// Botão da seta: "off" tira a pessoa do mapa no servidor (sem retirar a autorização de
+// segundo plano); "allow" religa como estava. Resolve com o novo estado, ou null se falhar.
+async function saveLocationSharing(choice) {
+  const data = locationConsentData();
+  if (!data) return null;
   try {
     const response = await fetch(data.dataset.locationConsentUrl, {
       method: 'POST',
@@ -185,16 +248,17 @@ async function allowLocation() {
         'Accept': 'application/json',
         'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || ''
       },
-      body: JSON.stringify({ choice: 'allow' })
+      body: JSON.stringify({ choice })
     });
-    if (response.ok) state = (await response.json()).location_consent || state;
+    if (!response.ok) return null;
+    const state = (await response.json()).location_consent;
+    data.dataset.locationConsent = state;
+    data.dataset.sharingLocation = String(locationAllowed(state));
+    return state;
   } catch (error) {
-    console.warn('[GeoMatch] Não deu para ligar a localização:', error);
+    console.warn('[GeoMatch] Não deu para salvar a localização:', error);
+    return null;
   }
-  data.dataset.locationConsent = state;
-  data.dataset.sharingLocation = String(locationAllowed(state));
-  if (state !== 'background') stopNativeTracking();
-  return state;
 }
 
 // Halo em volta do botão tocado (o olho fica com o halo verde do mockup)
@@ -722,6 +786,23 @@ function filterMarkersByRange() {
   applyNearbyVisibility();
 }
 
+// Gaveta "Por perto agora" em dia com o tempo real: quem chega entra, quem sai sai.
+function upsertNearbySheetUser(user) {
+  const others = nearbySheetUsers.filter((u) => String(u.id) !== String(user.id));
+  const previous = nearbySheetUsers.find((u) => String(u.id) === String(user.id));
+  renderNearbySheet([ ...others, { ...previous, ...user } ].sort((a, b) => (a.distance_km || 0) - (b.distance_km || 0)));
+}
+
+// Tira a pessoa do mapa e da gaveta
+function removeNearbyUser(uid) {
+  mapboxUserMarkers[uid]?.remove();
+  delete mapboxUserMarkers[uid];
+  delete mapboxMarkerDistances[uid];
+  delete mapboxUserData[uid];
+  renderNearbySheet(nearbySheetUsers.filter((u) => String(u.id) !== String(uid)));
+  filterMarkersByRange();
+}
+
 async function loadNearbyUsers(latitude, longitude, rangeMeters, genderFilter) {
   // Cancela qualquer fetch em andamento — garante que o filtro ativo sempre vence.
   if (nearbyFetchController) nearbyFetchController.abort();
@@ -742,11 +823,20 @@ async function loadNearbyUsers(latitude, longitude, rangeMeters, genderFilter) {
       // Resposta vazia — não limpa marcadores existentes.
       // O GPS recém-desbloqueado pode ter jitter e colocar o utilizador ligeiramente
       // fora do raio por um ciclo. Os marcadores persistem até a próxima resposta com dados.
-      if (!Object.keys(mapboxUserMarkers).length) renderNearbySheet([]);
+      // Duas respostas vazias seguidas: não há mesmo ninguém — sem isso o pin de quem já
+      // saiu ficava parado na tela.
+      emptyNearbyResponses += 1;
+      if (emptyNearbyResponses >= 2 || !Object.keys(mapboxUserMarkers).length) {
+        Object.values(mapboxUserMarkers).forEach(m => m.remove());
+        mapboxUserMarkers = {};
+        mapboxMarkerDistances = {};
+        renderNearbySheet([]);
+      }
       hideLoadingAnimation();
       return;
     }
 
+    emptyNearbyResponses = 0;
     // Só limpa e reconstrói quando há dados frescos para repor
     Object.values(mapboxUserMarkers).forEach(m => m.remove());
     mapboxUserMarkers = {};
@@ -843,11 +933,7 @@ function _handleMapRealtime(data) {
 
   // --- SAÍDA: remove marcador quando o usuário desconecta ---
   if (data.action === "leave") {
-    const m = mapboxUserMarkers[uid];
-    if (m) { m.remove(); delete mapboxUserMarkers[uid]; }
-    delete mapboxMarkerDistances[uid];
-    delete mapboxUserData[uid];
-    filterMarkersByRange();
+    removeNearbyUser(uid);
     return;
   }
 
@@ -866,8 +952,7 @@ function _handleMapRealtime(data) {
     const incomingGender = (data.gender || '').toLowerCase();
     if (!allowed.includes(incomingGender)) {
       // Remove do mapa se estava visível com filtro anterior
-      const stale = mapboxUserMarkers[uid];
-      if (stale) { stale.remove(); delete mapboxUserMarkers[uid]; delete mapboxMarkerDistances[uid]; delete mapboxUserData[uid]; filterMarkersByRange(); }
+      if (mapboxUserMarkers[uid]) removeNearbyUser(uid);
       return;
     }
   }
@@ -876,11 +961,7 @@ function _handleMapRealtime(data) {
   const realDistM = haversineDistanceM(fixedUserLat, fixedUserLng, data.lat, data.lng);
   if (realDistM > currentRangeMeters + APPROX_POSITION_TOL_M) {
     // Saiu do radar: remove se existia
-    const m = mapboxUserMarkers[uid];
-    if (m) { m.remove(); delete mapboxUserMarkers[uid]; }
-    delete mapboxMarkerDistances[uid];
-    delete mapboxUserData[uid];
-    filterMarkersByRange();
+    removeNearbyUser(uid);
     return;
   }
 
@@ -948,6 +1029,7 @@ function _handleMapRealtime(data) {
     });
   });
 
+  upsertNearbySheetUser(userData);
   filterMarkersByRange();
 }
 
@@ -1306,11 +1388,13 @@ document.addEventListener("turbo:load", () => {
     const dbLng = parseFloat(mapContainer.dataset.userLng) || null;
     const hasDbCoords = dbLat && dbLng && dbLat !== 0 && dbLng !== 0;
 
-    // Quem ainda não respondeu liga direto (o sistema pede a permissão do GPS).
-    // Quem desligou ("off") fica sem GPS (nem a posição antiga do banco).
+    // Antes do pedido do sistema: quem ainda não respondeu vê a folha de autorização.
+    // Sem autorização, nada de GPS (nem a posição antiga do banco).
     window._locationDecision = locationConsent() === 'undecided'
-      ? allowLocation()
-      : Promise.resolve(locationConsent());
+      ? firstLocationDecision()
+      : shouldAskBackground()
+        ? askLocationConsent()
+        : Promise.resolve(locationConsent());
 
     window._locationPromise = window._locationDecision.then((state) => new Promise((resolve) => {
       if (!locationAllowed(state)) {
@@ -1557,13 +1641,29 @@ document.addEventListener("turbo:load", () => {
 
   if (fabLiveTracking) {
     fabLiveTracking.addEventListener("click", async () => {
-      // Localização desligada: o toque no botão liga de novo (sem folha)
-      if (!isCurrentlyTracking() && !locationAllowed()) {
-        if (!locationAllowed(await allowLocation())) return;
+      if (fabLiveTracking._saving) return;
+      fabLiveTracking._saving = true;
+      try {
+        if (isCurrentlyTracking()) {
+          // Só avisa "não está mais visível" depois que o servidor tirou mesmo do mapa
+          if (await saveLocationSharing('off') === null) {
+            showMapToast({ icon: "navOff", tone: "sand", title: "Não deu para desligar",
+                           text: "Você continua visível. Verifique a conexão e tente de novo." });
+            return;
+          }
+          window.presenceSetLocation?.(null, null); // para o envio a cada 30 s (presence.js)
+        } else if (locationConsent() === 'undecided') {
+          if (!locationAllowed(await firstLocationDecision())) return;
+        } else if (!locationAllowed()) {
+          if (!locationAllowed(await saveLocationSharing('allow'))) return;
+          if (shouldAskBackground() && !locationAllowed(await askLocationConsent())) return;
+        }
+      } finally {
+        fabLiveTracking._saving = false;
       }
       // O segundo plano nativo (iPhone/Android) só liga com autorização registrada
       const isNowTracking = toggleLiveTracking(map, fabLiveTracking, trackingCallback,
-                                               { background: locationConsent() === 'background' });
+                                               { background: backgroundAllowed() });
       fabLiveTracking.classList.toggle("is-off", !isNowTracking);
       showMapToast(isNowTracking ? MAP_TOASTS.trackingOn : MAP_TOASTS.trackingOff);
     });
@@ -1676,7 +1776,7 @@ document.addEventListener("turbo:load", () => {
   decision.then((state) => setTimeout(() => {
     if (!fabLiveTracking) return;
     if (locationAllowed(state)) {
-      startLiveTracking(map, fabLiveTracking, trackingCallback, { background: state === 'background' });
+      startLiveTracking(map, fabLiveTracking, trackingCallback, { background: backgroundAllowed(state) });
       fabLiveTracking.classList.remove("is-off");
       showMapToast(MAP_TOASTS.trackingOn);
     } else {
@@ -1692,7 +1792,9 @@ document.addEventListener("turbo:load", () => {
   if (hiddenRefreshInterval) clearInterval(hiddenRefreshInterval);
   hiddenRefreshInterval = setInterval(() => {
     if (!map || !window._mapIsReady || document.visibilityState !== "visible") return;
-    if (!hiddenFromOthers() || !fixedUserLat || !fixedUserLng) return;
+    // Para todos (não só quem está oculto): tira quem parou de mandar posição, mesmo com
+    // este aparelho parado. Com a prévia de um pin aberta, espera.
+    if (isCinematicMode || !fixedUserLat || !fixedUserLng) return;
     if (Date.now() - lastUserFetchTime <= FETCH_COOLDOWN_MS) return;
     lastUserFetchTime = Date.now();
     loadNearbyUsers(fixedUserLat, fixedUserLng, currentRangeMeters, currentGenderFilter);

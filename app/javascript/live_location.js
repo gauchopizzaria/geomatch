@@ -18,9 +18,8 @@ function haversineMeters(lat1, lng1, lat2, lng2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-// Rastreio em segundo plano (iPhone/Android) SÓ com autorização registrada em
-// user_consents: options.background vem de User#location_consent_state
-// ("background"). Sem ela, só o GPS do navegador com o app aberto (watchPosition).
+// Rastreio em segundo plano (iPhone/Android): options.background vem de
+// backgroundTrackingAllowed. Sem ele, só o GPS do navegador com o app aberto (watchPosition).
 
 // Inicia rastreamento direto — sempre liga, independente do estado anterior.
 export function startLiveTracking(map, buttonElement, onLocationChange, options = {}) {
@@ -50,6 +49,15 @@ export function currentPlatform() {
   if (window.webkit?.messageHandlers?.locationHandler) return "ios";
   if (window.Android) return "android";
   return "web";
+}
+
+// O rastreio nativo pode seguir em segundo plano?
+//   - "background": autorização registrada (folha do Android ou Privacidade)
+//   - iPhone sem resposta registrada: vale a permissão do sistema ("Durante o uso" já
+//     permite continuar em segundo plano). Quem recusou ou retirou continua sem.
+export function backgroundTrackingAllowed(state, undecided) {
+  return state === 'background' ||
+    (state === 'foreground' && undecided && currentPlatform() === 'ios');
 }
 
 // Para o rastreio dos apps nativos (logout, localização desligada, segundo plano

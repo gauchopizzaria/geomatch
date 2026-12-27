@@ -18,7 +18,9 @@
 <div class="privacy-settings">
   <%# Sem segundo plano autorizado: para o rastreio nativo que ainda estiver rodando %>
   <% unless @user.location_consent_state == "background" %>
-    <div data-controller="native-location-guard" hidden></div>
+    <div data-controller="native-location-guard" hidden
+         data-native-location-guard-state-value="<%= @user.location_consent_state %>"
+         data-native-location-guard-undecided-value="<%= @user.background_location_undecided? %>"></div>
   <% end %>
 
   <%# --- 1. TOPO --- %>

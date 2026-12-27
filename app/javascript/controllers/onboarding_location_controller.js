@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { currentPlatform } from "../live_location"
 
 // Cadastro, etapa 3 — Mapa (users/onboarding_map). A explicação vem antes do pedido
 // do sistema: só depois do toque em "Permitir localização" o navegador/celular pergunta.
@@ -14,7 +15,9 @@ export default class extends Controller {
     event?.preventDefault()
     this.busy(true)
     await this.save("allow")
-    await this.askSystemPermission()
+    // App Android: o pedido do sistema só vem depois da folha do mapa (map_3d.js) —
+    // o Google Play exige o aviso de segundo plano antes dele
+    if (currentPlatform() !== "android") await this.askSystemPermission()
     this.go()
   }
 

@@ -66,6 +66,24 @@ RSpec.describe "Atualizar localização pelo app Android", type: :request do
     expect(alice.reload.latitude).to be_within(0.0001).of(-12.9714)
   end
 
+  it "parado no mesmo lugar: a hora é renovada e a pessoa continua no mapa" do
+    alice.update_columns(share_location: true, last_location_updated_at: 20.minutes.ago)
+    expect(User.online_on_map).not_to include(alice)
+
+    send_location({ latitude: -14.78, longitude: -39.28 }, token: token_for(alice))
+
+    expect(response).to have_http_status(:ok)
+    expect(User.online_on_map).to include(alice)
+  end
+
+  it "avisa em tempo real quem está perto" do
+    alice.update_columns(share_location: true)
+    bob.update_columns(share_location: true, latitude: -14.7801, longitude: -39.2801, last_location_updated_at: Time.current)
+
+    expect { send_location({ latitude: -14.78, longitude: -39.28 }, token: token_for(alice)) }
+      .to have_broadcasted_to(MapChannel.user_stream(bob.id)).with(hash_including(action: "update", user_id: alice.id))
+  end
+
   it "recusa coordenadas fora da faixa, 0,0 ou não numéricas" do
     token = token_for(alice)
     [ { latitude: 91, longitude: 0.5 }, { latitude: 10, longitude: -181 }, { latitude: 0, longitude: 0 },
