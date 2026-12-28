@@ -589,6 +589,7 @@ function openCinematicPopup(user) {
       .replace('user_id=0', `user_id=${user.id}`);
   });
   loadPinCardLike(user);
+  prefetchMapProfile(user.id); // "Ver perfil" abre sem tela de carregando
 
   document.getElementById('pin-card-close').onclick = (e) => { e.stopPropagation(); closeCinematicPopup(); };
   document.getElementById('pin-card-prev').onclick = () => stepPinCardPhoto(-1);
@@ -1035,6 +1036,103 @@ function _handleMapRealtime(data) {
 
 // "Ver perfil": busca o perfil completo no servidor (o mesmo de /users/:id, variante
 // do mapa) e abre a folha por cima do mapa
+// Perfil do mapa sem tela de "Carregando": o HTML do perfil (GET /users/:id?context=map)
+// é buscado já quando a prévia do pin abre, e a 1ª foto dele é aquecida no cache do
+// navegador. No "Ver perfil" ele costuma estar pronto e a folha sobe com o perfil inteiro.
+// Se ainda não chegou, a folha sobe na hora com a foto, o nome e a idade que a prévia já
+// tem, e o perfil completo entra no lugar quando chegar. O cache fica no window porque
+// este arquivo roda duas vezes na página; cada busca vale por 60 s e é usada uma vez só
+// (um oi/favorito dado depois não fica com o estado velho).
+const MAP_PROFILE_TTL = 60 * 1000;
+
+function mapProfileCache() {
+  return (window.__mapProfileCache ||= new Map());
+}
+
+function prefetchMapProfile(userId) {
+  if (userId === undefined || userId === null) return null;
+  const key = String(userId);
+  const cache = mapProfileCache();
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < MAP_PROFILE_TTL) return hit.promise;
+
+  const entry = { at: Date.now(), html: null };
+  entry.promise = fetch(`/users/${encodeURIComponent(key)}?context=map`, { headers: { Accept: "text/html" } })
+    .then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.text();
+    })
+    .then((html) => {
+      entry.html = html;
+      warmMapProfilePhoto(html);
+      return html;
+    })
+    .catch((error) => {
+      if (cache.get(key) === entry) cache.delete(key);
+      throw error;
+    });
+  entry.promise.catch(() => {}); // a prévia não usa o resultado; quem abre a folha trata o erro
+  cache.set(key, entry);
+  return entry.promise;
+}
+
+function takeMapProfile(userId) {
+  const key = String(userId);
+  const cache = mapProfileCache();
+  const hit = cache.get(key);
+  cache.delete(key);
+  if (hit && Date.now() - hit.at < MAP_PROFILE_TTL) return hit;
+  return null;
+}
+
+function forgetMapProfile(userId) {
+  if (userId !== undefined && userId !== null) mapProfileCache().delete(String(userId));
+}
+
+// Baixa a 1ª foto do perfil antes de a folha abrir (a do topo da folha)
+function warmMapProfilePhoto(html) {
+  try {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const img = doc.querySelector(".up-hero img");
+    const src = img?.getAttribute("src");
+    if (src) { const warm = new Image(); warm.decoding = "async"; warm.src = src; }
+  } catch (_) { /* só otimização */ }
+}
+
+// Topo do perfil montado com o que a prévia do pin já tem (mesmas classes do
+// users/_full_profile), para a folha subir na hora enquanto o perfil completo chega
+function mapProfilePreviewHtml(user) {
+  const photo = (user.photos_urls && user.photos_urls[0]) || user.avatar_url || "";
+  const name = escapeHtml(String(user.username || user.display_name || "Usuário").split(" ")[0]);
+  const age = userAge(user);
+  return `
+    <div class="user-profile is-in-map is-preview">
+      <section class="up-hero ${photo ? "has-photos" : "is-empty"}">
+        ${photo ? `<img class="up-preview-photo" src="${escapeHtml(photo)}" alt="">` : ""}
+        <div class="up-shade" aria-hidden="true"></div>
+        <span class="up-handle" aria-hidden="true"></span>
+        <button type="button" class="up-round up-close" aria-label="Fechar perfil" data-map-profile-close>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="up-info">
+          <h1 class="up-name"><strong>${name}</strong>${age ? `<span class="up-age">${escapeHtml(String(age))}</span>` : ""}</h1>
+        </div>
+      </section>
+    </div>`;
+}
+
+function fillMapProfile(user, html) {
+  const body = document.getElementById("map-profile-body");
+  if (!body) return;
+  body.innerHTML = html;
+  const distance = body.querySelector("[data-map-profile-distance]");
+  const label = distanceLabel(user.distance_km ?? user.distance);
+  if (distance && label) {
+    distance.querySelector("span").textContent = label;
+    distance.hidden = false;
+  }
+}
+
 async function showUserPopup(user) {
   const popup = document.getElementById("user-popup");
   const body = document.getElementById("map-profile-body");
@@ -1045,28 +1143,28 @@ async function showUserPopup(user) {
   // folha fica por cima da barra de navegação de baixo, como no mockup
   if (popup.parentElement !== document.body) document.body.appendChild(popup);
   popup.dataset.userId = user.id;
-  body.innerHTML = '<div class="map-profile-loading"><span></span>Carregando perfil...</div>';
   const sheet = popup.querySelector(".map-profile-sheet");
+
+  const cached = takeMapProfile(user.id);
+  if (cached?.html) {
+    fillMapProfile(user, cached.html);
+  } else {
+    body.innerHTML = mapProfilePreviewHtml(user);
+  }
   sheet.scrollTop = 0;
   popup.hidden = false;
   requestAnimationFrame(() => popup.classList.add("is-open"));
+  if (cached?.html) { sheet.focus({ preventScroll: true }); return; }
 
   try {
-    const response = await fetch(`/users/${encodeURIComponent(user.id)}?context=map`, { headers: { Accept: "text/html" } });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const html = await response.text();
-    if (popup.dataset.userId !== String(user.id)) return; // abriu outro perfil no meio
-
-    body.innerHTML = html;
-    const distance = body.querySelector("[data-map-profile-distance]");
-    const label = distanceLabel(user.distance_km ?? user.distance);
-    if (distance && label) {
-      distance.querySelector("span").textContent = label;
-      distance.hidden = false;
-    }
+    const html = await (cached?.promise || prefetchMapProfile(user.id));
+    forgetMapProfile(user.id); // usado agora: a próxima abertura busca de novo
+    if (popup.dataset.userId !== String(user.id) || popup.hidden) return; // fechou ou abriu outro perfil
+    fillMapProfile(user, html);
     sheet.focus({ preventScroll: true });
   } catch (error) {
     console.error("[GeoMatch] Perfil do mapa:", error);
+    if (popup.dataset.userId !== String(user.id) || popup.hidden) return;
     body.innerHTML = `
       <div class="map-profile-error">
         <strong>Não deu para abrir o perfil</strong>
@@ -1085,6 +1183,7 @@ function initProfileSheetAndPinCard() {
     likeSyncWired = true;
     document.addEventListener("like-toggle:changed", (e) => {
       const { userId, liked, likeId, undoUntil } = e.detail || {};
+      forgetMapProfile(userId); // o perfil já buscado tinha o botão de oi antigo
       const user = mapboxUserData[userId];
       if (!user) return;
       Object.assign(user, { liked, like_id: likeId, like_undo_until: undoUntil, like_undo_seconds: 0 });
