@@ -145,6 +145,8 @@ html.dark:not(.light-mode) {
 // ── "Desfazer match com …?" (matches/_unmatch_confirm) ───────────
 // Mockup 739px → ×0,528. Cartão branco no meio, coração partido em círculo rosa,
 // "Sim, desfazer match" vermelho e "Não, manter" com contorno.
+// Os .um-* ficam presos ao .um-overlay: o modal do Gold (upgrade_modal.scss) usa os
+// mesmos nomes e, sem isso, este arquivo apagava o fundo e o ícone de lá.
 .um-overlay {
   --um-bg:      #fff;
   --um-title:   #161616;
@@ -174,7 +176,7 @@ html.dark:not(.light-mode) {
 
 body.um-lock { overflow: hidden; }
 
-.um-card {
+.um-overlay .um-card {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -188,10 +190,11 @@ body.um-lock { overflow: hidden; }
   transform: translateY(12px) scale(0.97);
   transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
 
-  .um-overlay.is-open & { transform: none; }
 }
 
-.um-icon {
+.um-overlay.is-open .um-card { transform: none; }
+
+.um-overlay .um-icon {
   display: grid;
   place-items: center;
   width: 80px;
@@ -211,7 +214,7 @@ body.um-lock { overflow: hidden; }
   }
 }
 
-.um-title {
+.um-overlay .um-title {
   margin: 14px 0 0;
   color: var(--um-title);
   font-size: 20.5px;
@@ -220,16 +223,16 @@ body.um-lock { overflow: hidden; }
   letter-spacing: -0.4px;
 }
 
-.um-text {
+.um-overlay .um-text {
   margin: 8px 0 0;
   color: var(--um-text);
   font-size: 14px;
   line-height: 21px;
 }
 
-.um-form { width: 100%; margin: 24px 0 0; }
+.um-overlay .um-form { width: 100%; margin: 24px 0 0; }
 
-.um-btn {
+.um-overlay .um-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -246,13 +249,13 @@ body.um-lock { overflow: hidden; }
   &:disabled { opacity: 0.7; cursor: default; }
 }
 
-.um-btn--danger {
+.um-overlay .um-btn--danger {
   border: 0;
   background: var(--um-red);
   color: #fff;
 }
 
-.um-btn--ghost {
+.um-overlay .um-btn--ghost {
   margin-top: 10px;
   border: 1.5px solid var(--um-line);
   background: transparent;

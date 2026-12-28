@@ -1,0 +1,88 @@
+<%# Aviso "Suas mensagens no mapa acabaram hoje" — Free que passou do limite diário de
+    conversas (User#can_send_message? falso). Renderizado por MatchesController#start_chat
+    via turbo_stream.update("upgrade-modal-container", partial: "shared/upgrade_modal",
+    locals: { type: "messages" }), que delega para cá. O #upgrade-modal-container é levado
+    para o fim do <body> (upgrade_modal.js) para ficar acima da folha de perfil do mapa.
+    Estilos: .mlm-* em upgrade_modal.scss (classes próprias: os .um-* também existem no
+    chat_menu.scss, que carrega depois e apagava o fundo e o ícone). Fecham: o X, "Agora não" e o toque fora. %>
+<%
+  free_plan   = current_user.plan&.name == "Free"
+  limit       = AppConfig.app(:free_messages_per_day).to_i
+  used        = free_plan ? [ current_user.messages_count.to_i, limit ].min : nil
+  bars        = limit.clamp(0, 10)
+  # A contagem zera 24h depois da 1ª mensagem do ciclo (User#can_send_message?)
+  renews_at   = current_user.last_message_reset_at && (current_user.last_message_reset_at + 24.hours)
+  plus_plan   = Plan.find_by(code: "plus")
+  close_js    = "document.getElementById('upgrade-modal-container').innerHTML = ''"
+%>
+
+<div class="mlm-backdrop" onclick="if (event.target === this) { <%= close_js %> }">
+  <div class="mlm-card" role="dialog" aria-modal="true" aria-labelledby="mlm-title">
+    <button type="button" class="mlm-close" aria-label="Fechar" onclick="<%= close_js %>">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+
+    <div class="mlm-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.9-.9L3 20.5l1.6-4.6A8 8 0 0 1 3 11.5 8.6 8.6 0 0 1 12 3a8.6 8.6 0 0 1 9 8.5z"/><path class="mlm-dot" d="M8 11.5h.01M12 11.5h.01M16 11.5h.01"/></svg>
+    </div>
+
+    <h2 class="mlm-title" id="mlm-title">
+      Suas mensagens no mapa <span>acabaram hoje</span>
+    </h2>
+
+    <p class="mlm-text">
+      <% if free_plan %>
+        No plano Free você pode mandar
+        <strong><%= pluralize(limit, "mensagem", plural: "mensagens") %> por dia</strong>
+        para quem encontra no mapa. Libere mensagens ilimitadas ou envie só esta agora.
+      <% else %>
+        Você chegou ao limite de mensagens do seu plano por hoje.
+      <% end %>
+    </p>
+
+    <% if free_plan && limit.positive? %>
+      <div class="mlm-usage">
+        <div class="mlm-usage__row">
+          <span class="mlm-bars" aria-hidden="true">
+            <% bars.times do |i| %>
+              <span class="mlm-bar<%= ' is-used' if i < (used * bars / limit.to_f).round %>"></span>
+            <% end %>
+          </span>
+          <span class="mlm-usage__count"><%= used %> de <%= limit %> usadas</span>
+        </div>
+        <% if renews_at %>
+          <p class="mlm-usage__renew">
+            Renova <%= renews_at.to_date == Time.zone.today ? "hoje" : (renews_at.to_date == Time.zone.tomorrow ? "amanhã" : "em #{l(renews_at.to_date, format: '%d/%m')}") %>
+            às <%= renews_at.min.zero? ? renews_at.strftime("%Hh") : renews_at.strftime("%Hh%M") %>
+          </p>
+        <% end %>
+      </div>
+    <% end %>
+
+    <div class="mlm-offer">
+      <span class="mlm-offer__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.9-.9L3 20.5l1.6-4.6A8 8 0 0 1 3 11.5 8.6 8.6 0 0 1 12 3a8.6 8.6 0 0 1 9 8.5z"/></svg>
+      </span>
+      <span class="mlm-offer__text">
+        <strong>Mensagens ilimitadas</strong>
+        <% if plus_plan && plus_plan.price_cents.to_i.positive? %>
+          <small>No mapa, a partir do Plus · <span class="mlm-nowrap"><%= plan_price_label(plus_plan) %><%= plus_plan.duration_months.to_i > 1 ? " a cada #{plus_plan.duration_months} meses" : "/mês" %></span></small>
+        <% else %>
+          <small>No mapa, a partir do Plus</small>
+        <% end %>
+      </span>
+    </div>
+
+    <%= link_to "Ver planos", plans_path, class: "mlm-cta", data: { turbo: false } %>
+
+    <% if free_plan %>
+      <%= button_to new_one_off_message_payment_path, method: :post,
+                    form: { class: "mlm-oneoff-form", data: { turbo: false } }, class: "mlm-oneoff" do %>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+        <span>Enviar só esta por <strong><%= Setting.one_off_message_price_formatted %></strong></span>
+      <% end %>
+    <% end %>
+
+    <button type="button" class="mlm-later" onclick="<%= close_js %>">Agora não</button>
+  </div>
+</div>

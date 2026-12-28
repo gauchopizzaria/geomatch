@@ -3,6 +3,8 @@
 // (Modo oculto de Meu Perfil, botão de modo oculto do mapa, olho de Explorar
 // cidades). Cartão escuro com brilho dourado. Medidas do mockup em 390px.
 // O JS fecha esmaecendo o .upgrade-modal-backdrop (opacity) — daí a transition.
+// Os .um-* ficam presos ao .upgrade-modal-backdrop: o modal de desfazer conexão
+// (chat_menu.scss) usa os mesmos nomes e um apagava o fundo/ícone do outro.
 // =================================================================
 
 .upgrade-modal-backdrop {
@@ -21,7 +23,7 @@
   animation: um-fade-in 0.25s ease;
 }
 
-.um-card {
+.upgrade-modal-backdrop .um-card {
   position: relative;
   width: 100%;
   max-width: 348px;
@@ -45,7 +47,7 @@
   :where(ul) { padding: 0; list-style: none; }
 }
 
-.um-close {
+.upgrade-modal-backdrop .um-close {
   position: absolute;
   top: 12px;
   right: 12px;
@@ -64,7 +66,7 @@
   svg { width: 17px; height: 17px; stroke-width: 2.4; }
 }
 
-.um-icon {
+.upgrade-modal-backdrop .um-icon {
   display: grid;
   place-items: center;
   width: 78px;
@@ -79,7 +81,7 @@
   svg { width: 33px; height: 33px; stroke-width: 1.7; }
 }
 
-.um-title {
+.upgrade-modal-backdrop .um-title {
   margin-top: 27px;
   font-size: 26px;
   font-weight: 800;
@@ -95,14 +97,14 @@
   }
 }
 
-.um-text {
+.upgrade-modal-backdrop .um-text {
   margin: 10px -6px 0; // o texto do mockup ocupa um pouco além das margens do cartão
   color: #b9b2a8;
   font-size: 15px;
   line-height: 23px;
 }
 
-.um-perks {
+.upgrade-modal-backdrop .um-perks {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -125,9 +127,9 @@
   path { stroke: #1e1d1c; stroke-width: 3; }
 }
 
-.um-cta-form { margin: 23px 0 0; }
+.upgrade-modal-backdrop .um-cta-form { margin: 23px 0 0; }
 
-.um-cta {
+.upgrade-modal-backdrop .um-cta {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -149,16 +151,16 @@
   &:active { transform: scale(0.98); }
 }
 
-a.um-cta { margin-top: 23px; }
+.upgrade-modal-backdrop a.um-cta { margin-top: 23px; }
 
-.um-price {
+.upgrade-modal-backdrop .um-price {
   margin-top: 8px;
   color: #8e877e;
   font-size: 13px;
   line-height: 18px;
 }
 
-.um-later {
+.upgrade-modal-backdrop .um-later {
   display: block;
   margin: 7px auto 0;
   padding: 10px 20px;
@@ -176,7 +178,7 @@ a.um-cta { margin-top: 23px; }
 @keyframes um-slide-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
 
 /* "Prefere Pix ou débito?" — leva a /plans (1 mês só, não renova) */
-.um-alt {
+.upgrade-modal-backdrop .um-alt {
   display: inline-block;
   margin-top: 6px;
   color: #8a6532;
@@ -184,4 +186,239 @@ a.um-cta { margin-top: 23px; }
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+// =================================================================
+// Aviso "Suas mensagens no mapa acabaram hoje" — shared/_message_limit_modal
+// (Free que passou do limite diário). Mesmo visual do cartão Gold acima, mas com
+// classes próprias (.mlm-*): os nomes .um-card/.um-icon/.um-title também existem no
+// chat_menu.scss (modal de desfazer conexão), que carrega depois e sobrescreve.
+// =================================================================
+
+.mlm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 21px;
+  background: rgba(24, 21, 18, 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  pointer-events: all;
+  animation: um-fade-in 0.25s ease;
+}
+
+.mlm-card {
+  position: relative;
+  width: 100%;
+  max-width: 348px;
+  max-height: calc(100svh - 40px);
+  overflow-y: auto;
+  padding: 34px 24px 20px;
+  border: 1px solid rgba(201, 160, 82, 0.35);
+  border-radius: 28px;
+  background:
+    radial-gradient(260px 220px at 50% 0%, rgba(176, 138, 70, 0.38), rgba(176, 138, 70, 0)),
+    #1e1d1c;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.3;
+  text-align: center;
+  animation: um-slide-up 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+
+  svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  :where(h2, p) { margin: 0; }
+}
+
+.mlm-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  svg { width: 17px; height: 17px; stroke-width: 2.4; }
+}
+
+.mlm-icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto;
+  border: 1.5px solid rgba(201, 165, 95, 0.75);
+  border-radius: 50%;
+  background: #141210;
+  box-shadow: 0 0 34px rgba(201, 160, 82, 0.32);
+  color: #e2c58a;
+
+  svg { width: 31px; height: 31px; stroke-width: 1.7; }
+  .mlm-dot { stroke-width: 2.8; }
+}
+
+.mlm-title {
+  margin-top: 22px;
+  color: #fff;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 28px;
+  letter-spacing: -0.6px;
+
+  span {
+    background: linear-gradient(180deg, #f0dfb0 0%, #c9a052 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+}
+
+.mlm-text {
+  margin: 12px -6px 0;
+  color: #b9b2a8;
+  font-size: 14.5px;
+  line-height: 22px;
+
+  strong { color: #f4f1ec; font-weight: 700; }
+}
+
+.mlm-usage { margin-top: 18px; }
+
+.mlm-usage__row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.mlm-bars { display: inline-flex; gap: 5px; }
+
+.mlm-bar {
+  width: 26px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+
+  &.is-used { background: linear-gradient(90deg, #e8d29a 0%, #c9a052 100%); }
+}
+
+.mlm-usage__count {
+  color: #e2c58a;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.mlm-usage__renew {
+  margin-top: 6px;
+  color: #8e877e;
+  font-size: 12.5px;
+}
+
+.mlm-offer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  text-align: left;
+}
+
+.mlm-offer__icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #9b6cff 0%, #6b3fd6 100%);
+  color: #fff;
+
+  svg { width: 20px; height: 20px; }
+}
+
+.mlm-offer__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  strong { color: #f4f1ec; font-size: 15px; font-weight: 700; }
+  small { color: #a39b90; font-size: 12.5px; line-height: 17px; }
+}
+
+.mlm-nowrap { white-space: nowrap; }
+
+.mlm-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 52px;
+  margin-top: 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e8d29a 0%, #c9a052 100%);
+  box-shadow: 0 10px 28px rgba(201, 160, 82, 0.32);
+  color: #1c1a14;
+  font-size: 17px;
+  font-weight: 800;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease;
+
+  &:hover, &:focus { color: #1c1a14; text-decoration: none; }
+  &:active { transform: scale(0.98); }
+}
+
+.mlm-oneoff-form { margin: 10px 0 0; }
+
+.mlm-oneoff {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  height: 50px;
+  border: 1px solid rgba(201, 160, 82, 0.55);
+  border-radius: 999px;
+  background: transparent;
+  color: #f4f1ec;
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease, background 0.15s ease;
+
+  svg { width: 17px; height: 17px; color: #e2c58a; }
+  strong { color: #e2c58a; font-weight: 800; }
+  &:active { transform: scale(0.98); background: rgba(201, 160, 82, 0.08); }
+}
+
+.mlm-later {
+  display: block;
+  margin: 4px auto 0;
+  padding: 10px 20px;
+  border: 0;
+  background: none;
+  color: #cfc8be;
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
