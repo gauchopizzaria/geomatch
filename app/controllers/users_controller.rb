@@ -301,6 +301,21 @@ class UsersController < ApplicationController
     render json: { hide_age: hidden }
   end
 
+  # POST /privacidade/anuncios — "Não ver anúncios" do cartão "Seu plano" (Gold).
+  # Fora do Gold: 403 e o privacy_toggle_controller abre o modal (type=ads).
+  def toggle_hide_ads
+    unless current_user.can_hide_ads?
+      return render json: { upgrade_required: true, plan: "Gold" }, status: :forbidden
+    end
+    unless User.ads_hiding?
+      return render json: { error: "Recurso indisponível no momento." }, status: :service_unavailable
+    end
+
+    hidden = !current_user.ads_hidden?
+    current_user.update_column(:hide_ads, hidden)
+    render json: { hide_ads: hidden }
+  end
+
   def safety_center
     respond_to do |format|
       format.html

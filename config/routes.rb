@@ -149,6 +149,7 @@ Rails.application.routes.draw do
   post "/privacidade/localizacao", to: "users#toggle_share_location", as: :privacy_share_location
   post "/privacidade/localizacao/autorizacao", to: "users#location_consent", as: :privacy_location_consent
   post "/privacidade/idade",       to: "users#toggle_hide_age",       as: :privacy_hide_age
+  post "/privacidade/anuncios",    to: "users#toggle_hide_ads",       as: :privacy_hide_ads
   # Aceites (LGPD): novo aceite dos Termos/Política e autorizações opcionais
   get  "/aceite",                        to: "consents#show",            as: :legal_consent
   post "/aceite",                        to: "consents#create"

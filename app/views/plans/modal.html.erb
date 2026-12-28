@@ -4,6 +4,8 @@
     estilos .um-* em upgrade_modal.scss. Fecham o modal: o X, "Agora não" e o
     toque fora (todos com .close-modal-btn / no .upgrade-modal-backdrop). %>
 <% invisible = @feature_type == "invisible" %>
+<%# "Não ver anúncios" de Meu Perfil, fora do Gold (privacy_toggle_controller, type=ads) %>
+<% ads = @feature_type == "ads" %>
 
 <div class="upgrade-modal-backdrop">
   <div class="upgrade-modal-content um-card" role="dialog" aria-modal="true" aria-labelledby="um-title">
@@ -12,7 +14,9 @@
     </button>
 
     <div class="um-icon" aria-hidden="true">
-      <% if invisible %>
+      <% if ads %>
+        <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7.5 15l1.8-6 1.8 6M8.1 13.2h2.4M13.5 9v6h1.3a2.6 3 0 0 0 0-6z"/><path d="M3.5 3.5l17 17"/></svg>
+      <% elsif invisible %>
         <svg viewBox="0 0 24 24"><path d="M12 2.5a7.5 7.5 0 0 0-7.5 7.5v11l2.5-2 2.5 2 2.5-2 2.5 2 2.5-2 2.5 2V10A7.5 7.5 0 0 0 12 2.5z"/><path d="M9.5 10.5v1M14.5 10.5v1"/></svg>
       <% else %>
         <svg viewBox="0 0 24 24"><path d="M2 8l4 11h12l4-11-5.5 4L12 4l-4.5 8L2 8z"/></svg>
@@ -20,7 +24,9 @@
     </div>
 
     <h2 class="um-title" id="um-title">
-      <% if invisible %>
+      <% if ads %>
+        Navegue sem anúncios com o <span>Gold</span>
+      <% elsif invisible %>
         Fique invisível com o <span>Gold</span>
       <% else %>
         Desbloqueie tudo com o <span>Gold</span>
@@ -28,7 +34,9 @@
     </h2>
 
     <p class="um-text">
-      <% if invisible %>
+      <% if ads %>
+        Ocultar os anúncios é uma função do plano Gold. Faça o upgrade e use o app sem interrupções.
+      <% elsif invisible %>
         Veja quem está por perto sem aparecer no mapa. Você decide quando ser visto.
       <% else %>
         Mapa sem limites, mensagens ilimitadas e todos os recursos exclusivos.
@@ -36,7 +44,9 @@
     </p>
 
     <ul class="um-perks">
-      <% [ "Modo oculto no mapa", "Ver quem te deu oi", "Mensagens ilimitadas", "Explorar outras cidades" ].each do |perk| %>
+      <% perks = ads ? [ "Não ver anúncios", "Modo oculto no mapa", "Esconder minha idade", "Voltar ao perfil anterior" ]
+                     : [ "Modo oculto no mapa", "Ver quem te deu oi", "Mensagens ilimitadas", "Explorar outras cidades" ] %>
+      <% perks.each do |perk| %>
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M7.5 12.3l3 3 6-6.3"/></svg>
           <%= perk %>
@@ -47,12 +57,16 @@
     <% if @gold_plan %>
       <%# Mesmo fluxo de /plans: assinatura mensal no cartão (POST /assinatura sem Turbo ->
           página do Mercado Pago). Pix ou débito: 1 mês só, em /plans. %>
-      <%= button_to "Assinar Gold", subscription_path(plan_id: @gold_plan.id), method: :post,
+      <%= button_to (ads ? "Fazer upgrade para o Gold" : "Assinar Gold"), subscription_path(plan_id: @gold_plan.id), method: :post,
                     form: { class: "um-cta-form", data: { turbo: false } }, class: "um-cta" %>
-      <p class="um-price"><%= plan_price_label(@gold_plan) %>/mês no cartão de crédito · cancele quando quiser</p>
-      <%= link_to "Prefere Pix ou débito?", plans_path(anchor: "plano-gold"), class: "um-alt" %>
+      <% if ads %>
+        <p class="um-price"><%= plan_price_label(@gold_plan) %>/mês · cancele quando quiser</p>
+      <% else %>
+        <p class="um-price"><%= plan_price_label(@gold_plan) %>/mês no cartão de crédito · cancele quando quiser</p>
+        <%= link_to "Prefere Pix ou débito?", plans_path(anchor: "plano-gold"), class: "um-alt" %>
+      <% end %>
     <% else %>
-      <%= link_to "Ver planos", plans_path(anchor: "plano-gold"), class: "um-cta" %>
+      <%= link_to (ads ? "Fazer upgrade para o Gold" : "Ver planos"), plans_path(anchor: "plano-gold"), class: "um-cta" %>
       <p class="um-price">Cancele quando quiser</p>
     <% end %>
 

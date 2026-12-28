@@ -408,6 +408,72 @@
   cursor: default;
 }
 
+/* Recurso do Gold fora do Gold: título apagado, etiqueta GOLD e interruptor travado
+   (bolinha cinza à esquerda + cadeado à direita). O toque abre o modal de upgrade. */
+.me-toggle-row.is-locked {
+  .me-toggle-text strong { color: #8f8983; }
+
+  .me-switch {
+    background: #383634;
+
+    &::after { background: #6a6560; box-shadow: none; }
+  }
+}
+
+.me-switch-lock {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  width: 11px;
+  height: 11px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: #9a948d;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* Etiquetas ao lado do título: GOLD (recurso travado) e NOVO (Não ver anúncios no Gold) */
+.me-gold-tag,
+.me-new-tag {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  vertical-align: 2px;
+  white-space: nowrap;
+}
+
+.me-gold-tag { background: #e3c98f; color: #2a2112; }
+.me-new-tag  { border: 1px solid rgba(227, 201, 143, 0.55); color: #e3c98f; }
+
+/* "Fazer upgrade para o Gold" (Plus e grátis) */
+.me-plan-upgrade {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  margin-top: 16px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #e8d29a 0%, #c9a052 100%);
+  color: #1c1a14;
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &:hover, &:focus { color: #1c1a14; text-decoration: none; }
+  &:active { transform: scale(0.99); }
+}
+
 /* Etiqueta "Em breve" (recursos que ainda não existem) */
 .me-soon {
   display: inline-block;

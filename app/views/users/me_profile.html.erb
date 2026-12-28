@@ -116,53 +116,85 @@
         <%= image_tag "logo-geomatch.svg", class: "me-plan-pin", alt: "", aria: { hidden: true } %>
       </div>
 
+      <%# Interruptores do Gold. Fora do Gold ficam travados (etiqueta GOLD + cadeado) e o
+          toque abre o modal de upgrade (o servidor responde 403). %>
+      <% invisible_locked = !@user.can_use_invisible_mode? %>
+      <% age_locked       = !@user.can_hide_age? %>
+      <% ads_locked       = !@user.can_hide_ads? %>
+      <% gold_tag = tag.em("Gold", class: "me-gold-tag") %>
+      <% lock_svg = '<svg class="me-switch-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'.html_safe %>
       <div class="me-plan-toggles">
         <%# Modo oculto: visibility_toggle_controller (fora do Gold o servidor
             responde 403 e o controller abre o modal de upgrade) %>
         <%# toast: o mesmo aviso do mapa ao ligar/desligar (shared/_map_toast, no fim da página) %>
-        <div class="me-toggle-row <%= 'is-invisible' if @user.invisible? %>" data-controller="visibility-toggle"
+        <div class="me-toggle-row <%= 'is-invisible' if @user.invisible? %> <%= 'is-locked' if invisible_locked %>" data-controller="visibility-toggle"
              data-visibility-toggle-invisible-value="<%= @user.invisible? %>"
              data-visibility-toggle-toast-value="true">
           <div class="me-toggle-text">
-            <strong>Modo oculto</strong>
+            <strong>Modo oculto<%= gold_tag if invisible_locked %></strong>
             <span>Navegue no mapa sem aparecer nele</span>
           </div>
           <button type="button" class="me-switch" role="switch" aria-label="Modo oculto"
                   aria-checked="<%= @user.invisible? %>"
-                  data-visibility-toggle-target="switch" data-action="visibility-toggle#toggle"></button>
+                  data-visibility-toggle-target="switch" data-action="visibility-toggle#toggle"><%= lock_svg if invisible_locked %></button>
         </div>
 
         <%# Esconder a idade (Gold): privacy_toggle_controller — o mesmo da tela
             Privacidade e localização; fora do Gold abre o modal de upgrade %>
-        <div class="me-toggle-row" data-controller="privacy-toggle"
+        <div class="me-toggle-row <%= 'is-locked' if age_locked %>" data-controller="privacy-toggle"
              data-privacy-toggle-url-value="<%= privacy_hide_age_path %>"
              data-privacy-toggle-key-value="hide_age"
              data-privacy-toggle-checked-value="<%= @user.age_hidden? %>">
           <div class="me-toggle-text">
-            <strong>Não mostrar minha idade</strong>
+            <strong>Não mostrar minha idade<%= gold_tag if age_locked %></strong>
             <span>Sua idade some do seu perfil</span>
           </div>
           <button type="button" class="me-switch" role="switch" aria-label="Não mostrar minha idade"
                   aria-checked="<%= @user.age_hidden? %>"
-                  data-privacy-toggle-target="switch" data-action="privacy-toggle#toggle"></button>
+                  data-privacy-toggle-target="switch" data-action="privacy-toggle#toggle"><%= lock_svg if age_locked %></button>
           <%= render "users/age_toasts", age: @user.age %>
+        </div>
+
+        <%# Não ver anúncios (Gold, ligado de início — User#ads_hidden?): POST /privacidade/anuncios.
+            Fora do Gold abre o modal "Navegue sem anúncios com o Gold" (plans/modal?type=ads) %>
+        <div class="me-toggle-row <%= 'is-locked' if ads_locked %>" data-controller="privacy-toggle"
+             data-privacy-toggle-url-value="<%= privacy_hide_ads_path %>"
+             data-privacy-toggle-key-value="hide_ads"
+             data-privacy-toggle-upgrade-value="ads"
+             data-privacy-toggle-checked-value="<%= @user.ads_hidden? %>">
+          <div class="me-toggle-text">
+            <strong>Não ver anúncios<%= ads_locked ? gold_tag : tag.em("Novo", class: "me-new-tag") %></strong>
+            <span>Navegue pelo app sem anúncios</span>
+          </div>
+          <button type="button" class="me-switch" role="switch" aria-label="Não ver anúncios"
+                  aria-checked="<%= @user.ads_hidden? %>"
+                  data-privacy-toggle-target="switch" data-action="privacy-toggle#toggle"><%= lock_svg if ads_locked %></button>
+          <%= render "users/ads_toasts" unless ads_locked %>
         </div>
       </div>
 
-      <ul class="me-plan-perks">
-        <% [["Mapa ilimitado", "likes_right_unlimited"], ["Mensagens ilimitadas", "unlimited_messages"],
-            ["Quem te deu oi", "see_who_liked_me"], ["Para quem você deu oi", "see_who_i_liked"]].each do |label, key| %>
-          <% active = user_has_perk?(@user, key) %>
-          <li class="<%= 'is-off' unless active %>">
-            <% if active %>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <% else %>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-            <% end %>
-            <%= label %>
-          </li>
-        <% end %>
-      </ul>
+      <%# O que o plano inclui (só o que a pessoa tem de verdade) — Gold: os recursos do Gold;
+          Plus: mensagens e quem te deu oi; grátis: o limite de mensagens e o mapa %>
+      <% perks = if !invisible_locked
+           [ ("Modo oculto" if @user.can_use_invisible_mode?), ("Esconder idade" if @user.can_hide_age?),
+             ("Sem anúncios" if @user.can_hide_ads?), ("Voltar ao perfil anterior" if @user.can_rewind?) ]
+         elsif @user.plan && @user.plan.price_cents.to_i.positive?
+           [ ("Mensagens ilimitadas" if user_has_perk?(@user, "unlimited_messages") || %w[Plus Gold].include?(@user.plan.name)),
+             ("Veja quem te deu um oi" if user_has_perk?(@user, "see_who_liked_me")) ]
+         else
+           [ "#{pluralize(AppConfig.app(:free_messages_per_day).to_i, 'mensagem', plural: 'mensagens')} por dia", "Mapa ao vivo" ]
+         end.compact %>
+      <% if perks.any? %>
+        <ul class="me-plan-perks">
+          <% perks.each do |label| %>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><%= label %></li>
+          <% end %>
+        </ul>
+      <% end %>
+
+      <% if invisible_locked %>
+        <%= link_to "Fazer upgrade para o Gold", plans_path(anchor: "plano-gold"), class: "me-plan-upgrade", data: { turbo: false } %>
+      <% end %>
 
       <%# Pagar o plano com o saldo da carteira (plans/_wallet_option): no plano pago,
           "Renovar com o saldo"; no grátis, "Ativar o Plus/Gold" (com o saldo) para cada plano

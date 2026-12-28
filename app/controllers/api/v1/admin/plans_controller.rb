@@ -13,6 +13,7 @@ module Api
           "see_my_likes"       => "see_who_i_liked",
           "unlimited_messages" => "unlimited_messages",
           "hide_age"           => "hide_age",
+          "hide_ads"           => "hide_ads",
           "explore_cities"     => "search_by_distance",
           "rewind"             => "rewind_profile"
         }.freeze
@@ -112,7 +113,14 @@ module Api
         # features como a Central entende (unlimited_map, see_who_liked…)
         def central_features(plan)
           flags = (plan.features || {}).stringify_keys
-          FEATURE_KEYS.to_h { |central, app| [ central, central == "hide_age" ? plan.allows_hide_age? : flags[app] == true ] }
+          FEATURE_KEYS.to_h do |central, app|
+            value = case central
+                    when "hide_age" then plan.allows_hide_age?
+                    when "hide_ads" then plan.allows_hide_ads?
+                    else flags[app] == true
+                    end
+            [ central, value ]
+          end
         end
 
         # Junta o que veio da Central às features atuais do plano, nas chaves do app.

@@ -758,6 +758,23 @@ class User < ApplicationRecord
     has_attribute?(:hide_age) && self[:hide_age] == true && can_hide_age?
   end
 
+  # "Não ver anúncios" (Gold) — coluna hide_ads: vazia = ligado (todo Gold começa sem
+  # anúncios), false = a pessoa desligou. Sem a coluna no banco, o Gold fica sem anúncios.
+  def self.ads_hiding?
+    column_names.include?("hide_ads")
+  end
+
+  def can_hide_ads?
+    plan.present? && plan.allows_hide_ads?
+  end
+
+  # Só vale enquanto o plano permitir: se o Gold vencer, os anúncios voltam
+  def ads_hidden?
+    return false unless can_hide_ads?
+
+    !has_attribute?(:hide_ads) || self[:hide_ads] != false
+  end
+
   # Idade que os OUTROS veem (cartões, perfil, mapa, notificações)
   def public_age
     age_hidden? ? nil : age

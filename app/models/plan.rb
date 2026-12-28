@@ -41,6 +41,15 @@ class Plan < ApplicationRecord
     flags[:allow_invisible] == true || code == "gold"
   end
 
+  # "Não ver anúncios": vale a chave hide_ads de features quando existir (Central);
+  # sem ela, segue o Gold (allow_invisible ou código gold), como o allows_hide_age?
+  def allows_hide_ads?
+    flags = (features || {}).with_indifferent_access
+    return flags[:hide_ads] == true if flags.key?(:hide_ads)
+
+    flags[:allow_invisible] == true || code == "gold"
+  end
+
   # Soft delete - desativa o plano em vez de deletar
   def soft_delete
     update(active: false)

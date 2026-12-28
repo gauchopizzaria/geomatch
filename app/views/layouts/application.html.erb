@@ -15,6 +15,9 @@
           em background (sem depender do evaluateJavaScript do WKWebView).
           Lido por live_location.js e enviado ao Swift via locationHandler bridge. %>
       <meta name="api-token" content="<%= JwtService.encode(sub: current_user.id, exp: 7.days.from_now.to_i) %>">
+      <%# "Não ver anúncios" (Gold, Meu Perfil): true = não mostrar anúncio para esta pessoa.
+          Para os apps iOS/Android e qualquer anúncio da web lerem antes de exibir. %>
+      <meta name="hide-ads" content="<%= current_user.ads_hidden? %>">
     <% end %>
 
     <% if devise_controller? %>
