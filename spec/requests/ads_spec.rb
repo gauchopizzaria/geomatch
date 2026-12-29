@@ -264,4 +264,40 @@ RSpec.describe "Anúncios (ADM 2, item 17)", type: :request do
       expect(response).to have_http_status(:forbidden)
     end
   end
+
+  describe "Central → Por que não aparece?" do
+    def diagnose(query)
+      get "/api/v1/admin/ads/diagnose", params: { q: query }, headers: headers
+      response.parsed_body
+    end
+
+    it "explica a vez no Início e o público de cada anúncio, sem mexer no contador" do
+      make_ad(title: "Só Itabuna", city: "Itabuna")
+      make_ad(title: "Só Gold", plan_codes: %w[gold])
+      make_ad(title: "Pausado", active: false)
+      make_ad(title: "Mimos ok", placement: "mimos")
+      swipes(me, 4)
+
+      body = diagnose(me.email.upcase)
+      expect(body["person"]).to include("id" => me.id, "plan_code" => "free", "city" => "Salvador")
+      expect(body).to include("counter_ready" => true, "hidden" => false, "swipes" => 4, "shown" => 0)
+      misses = body["ads"].to_h { |a| [ a["title"], a["misses"] ] }
+      expect(misses["Só Itabuna"]).to eq([ "é só para Itabuna e a pessoa está em Salvador" ])
+      expect(misses["Só Gold"]).to eq([ "não é para o plano Free" ])
+      expect(misses["Pausado"]).to eq([ "está pausado" ])
+      expect(misses["Mimos ok"]).to eq([])
+
+      expect(me.reload.ad_swipes_count).to eq(4)
+      expect(me.ads_shown_count).to eq(0)
+      expect(diagnose(me.id.to_s)["person"]["id"]).to eq(me.id)
+    end
+
+    it "avisa o Gold com os anúncios ocultos e quem não existe" do
+      me.update!(plan: gold)
+      expect(diagnose(me.email)).to include("hidden" => true)
+
+      get "/api/v1/admin/ads/diagnose", params: { q: "ninguem@nada.com" }, headers: headers
+      expect(response).to have_http_status(:not_found)
+    end
+  end
 end

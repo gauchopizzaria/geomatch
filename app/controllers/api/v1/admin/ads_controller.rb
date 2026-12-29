@@ -7,6 +7,7 @@ module Api
       #   PATCH  /api/v1/admin/ads/:id             → muda textos, botões, público, datas, pausa/retoma
       #   DELETE /api/v1/admin/ads/:id             → tira do ar (fica guardado com os números)
       #   PATCH  /api/v1/admin/ads/settings        → 1 a cada N pessoas, até M a cada 5 h, segundos do "Pular"
+      #   GET    /api/v1/admin/ads/diagnose?q=     → "Por que não aparece?" para uma pessoa (e-mail, ID ou nome)
       # Quem criou, mudou ou tirou cada anúncio vai para a Auditoria.
       class AdsController < BaseController
         FIELDS = %i[brand title phrase highlight site_url site_label instagram whatsapp adult footer_notice
@@ -74,7 +75,28 @@ module Api
           render json: { settings: AdSlot.settings }
         end
 
+        # Só lê (AdSlot.explain): não mexe no contador da pessoa nem gasta anúncio.
+        def diagnose
+          user = find_person(params[:q])
+          return render(json: { error: "Ninguém encontrado com esse e-mail, ID ou nome." }, status: :not_found) unless user
+
+          plan = user.effective_plan
+          render json: AdSlot.explain(user).merge(
+            person: { id: user.id, name: user.display_name, plan: plan&.name || "Free", plan_code: plan&.code || "free",
+                      city: user.city, age: user.age, can_hide: user.can_hide_ads? }
+          )
+        end
+
         private
+
+        def find_person(raw)
+          q = raw.to_s.strip
+          return nil if q.blank?
+          return User.find_by(id: q) if q.match?(/\A\d+\z/)
+          return User.find_by("LOWER(email) = ?", q.downcase) if q.include?("@") && !q.start_with?("@")
+
+          User.where("LOWER(username) = ?", q.delete_prefix("@").downcase).order(:id).first
+        end
 
         def require_table!
           return if Ad.available?

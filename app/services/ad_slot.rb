@@ -69,6 +69,35 @@ module AdSlot
     nil
   end
 
+  # "Por que não aparece?" da Central: as mesmas regras acima, explicadas para uma pessoa.
+  # Só lê: não mexe no contador nem gasta anúncio.
+  def explain(user)
+    counter_ready = available?
+    fresh = counter_ready && !stale?(user)
+    {
+      counter_ready: counter_ready,
+      hidden: user.ads_hidden?,
+      settings: settings,
+      swipes: fresh ? user.ad_swipes_count.to_i : 0,
+      shown: fresh ? user.ads_shown_count.to_i : 0,
+      resets_at: (user.ad_swipes_window_at + WINDOW if fresh),
+      ads: Ad.not_archived.with_attached_media.order(created_at: :desc).limit(50).map { |ad| explain_ad(ad, user) }
+    }
+  end
+
+  def explain_ad(ad, user)
+    misses = []
+    case ad.status
+    when "paused" then misses << "está pausado"
+    when "scheduled" then misses << "só começa em #{I18n.l(ad.starts_at.in_time_zone, format: '%d/%m às %H:%M')}"
+    when "ended" then misses << "terminou em #{I18n.l(ad.ends_at.in_time_zone, format: '%d/%m às %H:%M')}"
+    end
+    misses << "não tem imagem nem vídeo" unless ad.media.attached?
+    misses.concat(ad.target_misses(user))
+    { id: ad.id, title: ad.title, brand: ad.brand, placement: ad.placement, placement_label: Ad::PLACEMENTS[ad.placement],
+      status: ad.status, media_kind: ad.media_kind, impressions: ad.impressions_count.to_i, misses: misses }
+  end
+
   # Entre os que estão no ar, o que apareceu menos vezes (divide os espaços entre as marcas)
   def pick(ads)
     ads.min_by { |ad| [ ad.impressions_count.to_i, ad.id ] }

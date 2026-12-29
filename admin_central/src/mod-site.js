@@ -23,7 +23,7 @@ MODULES.visits = {
     const box = $('#vs-toggle'); if (!box) return;
     if (!st || !st.available) { box.innerHTML = `<div class="callout warn">${ic('alert')}<div><b>Falta criar as tabelas.</b> Rode no banco o SQL da migration 20261229180000 (visitas do site). Até lá nada é contado e o site segue igual.</div></div>`; return; }
     box.innerHTML = `<div class="callout ${st.enabled ? '' : 'warn'}">${ic(st.enabled ? 'check' : 'alert')}<div>${st.enabled
-      ? '<b>Contagem ligada.</b> Sem cookies, sem guardar o IP e sem contar robôs, o vigia de queda ou a equipe. Os números de visitantes são aproximados.'
+      ? '<b>Contagem ligada.</b> Sem cookies, sem guardar o IP e sem contar robôs, o vigia de queda ou a equipe. Os números de visitantes são aproximados.<br><b>Suas visitas não contam:</b> o aparelho que abre esta Central (ou entra com conta da equipe) fica marcado como equipe por 1 ano, mesmo depois de sair. Quem está com a conta aberta no app também não conta. Para testar, abra o site numa aba anônima ou no celular de outra pessoa, sem entrar na conta.'
       : '<b>Contagem desligada.</b> Antes de ligar, a Política de Privacidade precisa dizer que o site conta as visitas (de onde a pessoa veio, aparelho, cidade aproximada e o que tocou), sem cookies, sem guardar o IP e sem passar a ninguém.'}${st.geo_ready ? '' : '<br><span class="small muted">Cidade e estado: falta instalar a base gratuita de cidades (GeoLite2 City) no servidor. Sem ela, essa parte fica vazia.</span>'}</div>${st.can_toggle ? `<button class="btn sm ${st.enabled ? '' : 'primary'}" id="vs-onoff" style="margin-left:auto;flex-shrink:0">${st.enabled ? 'Desligar' : 'Ligar contagem'}</button>` : ''}</div>`;
     const b = $('#vs-onoff'); if (!b) return;
     b.onclick = async () => {

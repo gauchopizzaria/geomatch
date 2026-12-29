@@ -2,8 +2,11 @@ import { Controller } from "@hotwired/stimulus"
 
 // Anúncio no Início e nos Mimos (item 17 do painel do ADM 2 — app/views/ads).
 // - Conta que apareceu quando a imagem/vídeo carrega (POST /anuncios/:id/visto).
-// - Se não carregar (erro ou demora), tira o anúncio na hora: no Início aparece a pessoa
+// - Imagem que não carrega (erro ou 8 s) tira o anúncio na hora: no Início aparece a pessoa
 //   seguinte, nos Mimos a seção some. Nunca fica um espaço vazio.
+// - Vídeo só sai se der erro. Se demorar (vídeo grande, internet lenta) ou se o celular não
+//   deixar tocar sozinho (app do iPhone, modo economia), o anúncio fica com a capa e o botão
+//   de play — antes ele sumia depois de 8 s e a pessoa nem via.
 // - Início: "Pular" só libera depois de skipSeconds; até lá o número da contagem fica no lugar
 //   da seta (documento "Lógica dos anúncios", item 1).
 // - Toques nos botões: só contam (POST /anuncios/:id/toque); o link abre fora do app.
@@ -20,9 +23,17 @@ export default class extends Controller {
     if (!this.hasMediaValue || !this.hasMediaTarget) return this.failed()
 
     const media = this.mediaTarget
-    const ready = media.tagName === "VIDEO" ? media.readyState >= 2 : (media.complete && media.naturalWidth > 0)
+    const video = media.tagName === "VIDEO"
+    const ready = video ? media.readyState >= 2 : (media.complete && media.naturalWidth > 0)
     if (ready) this.loaded()
-    else this.timer = setTimeout(() => this.failed(), LOAD_TIMEOUT_MS)
+    else this.timer = setTimeout(() => (video ? this.showPlayable() : this.failed()), LOAD_TIMEOUT_MS)
+  }
+
+  // Vídeo que ainda não abriu: mostra com a capa e os controles para a pessoa tocar
+  showPlayable() {
+    if (this.seen || this.done) return
+    this.mediaTarget.controls = true
+    this.loaded()
   }
 
   disconnect() {
@@ -35,7 +46,12 @@ export default class extends Controller {
     this.seen = true
     clearTimeout(this.timer)
     this.post(this.seenUrlValue)
-    if (this.mediaTarget.tagName === "VIDEO") this.mediaTarget.play?.().catch(() => {})
+    const media = this.mediaTarget
+    if (media.tagName === "VIDEO") {
+      const playing = media.play?.()
+      // Celular que não deixa o vídeo tocar sozinho: aparece o botão de play
+      if (playing?.catch) playing.catch(() => { media.controls = true })
+    }
     this.startCountdown()
   }
 

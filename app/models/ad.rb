@@ -58,17 +58,26 @@ class Ad < ApplicationRecord
     live.where(placement: placement).with_attached_media.to_a.select { |ad| ad.media.attached? && ad.targets?(user) }
   end
 
-  def targets?(user)
+  def targets?(user) = target_misses(user).empty?
+
+  # Por que o público deste anúncio não inclui a pessoa (vazio = inclui). Também mostrado no
+  # "Por que não aparece?" da Central.
+  def target_misses(user)
+    misses = []
     code = user.effective_plan&.code.presence || "free"
     code = "free" unless PLAN_CODES.include?(code)
-    return false unless Array(plan_codes).include?(code)
-    return false if city.present? && city.casecmp(user.city.to_s.strip) != 0
+    misses << "não é para o plano #{code.capitalize}" unless Array(plan_codes).include?(code)
+    if city.present? && city.casecmp(user.city.to_s.strip) != 0
+      misses << "é só para #{city} e a pessoa está em #{user.city.presence || 'cidade não informada'}"
+    end
 
     age = user.age
-    return false if min_age.present? && (age.nil? || age < min_age)
-    return false if max_age.present? && (age.nil? || age > max_age)
-
-    true
+    if (min_age.present? || max_age.present?) && age.nil?
+      misses << "tem faixa de idade e a pessoa não tem data de nascimento"
+    elsif (min_age.present? && age < min_age) || (max_age.present? && age > max_age)
+      misses << "é para #{min_age || 18} a #{max_age || 99} anos e a pessoa tem #{age}"
+    end
+    misses
   end
 
   # [{ key:, label:, url: }] na ordem do destaque (site, Instagram, WhatsApp)
@@ -91,6 +100,16 @@ class Ad < ApplicationRecord
   end
 
   def video? = media_kind == "video"
+
+  # Capa do vídeo: o 1º quadro em JPG, gerado pelo Cloudinary. Fora dele (dev/teste), sem capa.
+  def video_poster_url
+    return nil unless video? && media.attached? && media.blob.service.class.name.to_s.include?("Cloudinary")
+
+    Cloudinary::Utils.cloudinary_url(media.key, resource_type: "video", format: "jpg", start_offset: 0, secure: true)
+  rescue StandardError => e
+    Rails.logger.warn("[Ad] capa do vídeo #{id}: #{e.class}: #{e.message}")
+    nil
+  end
 
   def status
     return "removed" if archived_at

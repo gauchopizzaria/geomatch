@@ -358,6 +358,7 @@ Rails.application.routes.draw do
         get 'coupons/batch/:key', to: 'coupons#batch', as: :coupon_batch
         resources :coupons, only: [:index, :create, :update]
         patch 'ads/settings', to: 'ads#settings'
+        get   'ads/diagnose', to: 'ads#diagnose'
         get   'vouchers',                       to: 'vouchers#index'
         patch 'vouchers/settings',              to: 'vouchers#settings'
         post  'vouchers/partners',              to: 'vouchers#create_partner'

@@ -1,10 +1,10 @@
-<%# Imagem ou vídeo do anúncio. Vídeo começa sem som. Se não carregar, o sponsored_controller
-    tira o anúncio na hora (nunca fica um espaço vazio). %>
+<%# Imagem ou vídeo do anúncio. Vídeo começa sem som, com capa (1º quadro, pelo Cloudinary).
+    Imagem que não carrega tira o anúncio; vídeo só sai se der erro (sponsored_controller). %>
 <div class="ad-media">
   <% if ad.media.attached? %>
     <% if ad.video? %>
-      <video src="<%= url_for(ad.media) %>" autoplay muted playsinline loop preload="auto" disablepictureinpicture
-             data-sponsored-target="media" data-action="loadeddata->sponsored#loaded error->sponsored#failed"></video>
+      <video src="<%= url_for(ad.media) %>" <% if (poster = ad.video_poster_url) %>poster="<%= poster %>" <% end %>autoplay muted playsinline loop preload="auto" disablepictureinpicture
+             data-sponsored-target="media" data-action="loadeddata->sponsored#loaded canplay->sponsored#loaded error->sponsored#failed"></video>
     <% else %>
       <img src="<%= url_for(ad.media) %>" alt="" decoding="async"
            data-sponsored-target="media" data-action="load->sponsored#loaded error->sponsored#failed">

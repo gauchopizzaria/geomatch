@@ -522,6 +522,7 @@ MODULES.ads = {
         <label class="field"><span>“Pular” libera depois de</span><input class="input num" name="ads_skip_seconds" type="number" min="0" max="30" value="${st.ads_skip_seconds ?? 5}"><div class="hint">segundos, com a contagem na tela</div></label>
       </form><div class="small muted mt">O contador volta ao zero a cada 5 horas, também no Plus e no Gold. O anúncio não gasta oi. Nos Mimos, 1 anúncio fica fixo no topo e não entra nessa conta. Gold que ocultou os anúncios no app não vê nenhum.</div>`,
       { act: `<button class="btn sm primary" id="ad-rules-save">Salvar</button>` })
+      + panel('Por que não aparece?', `<form id="ad-why" class="row" style="gap:8px;flex-wrap:wrap"><input class="input" name="q" style="flex:1;min-width:220px" placeholder="E-mail, ID ou nome de quem testou"><button class="btn primary">Verificar</button></form><div class="small muted mt">Confere, para essa pessoa, as mesmas regras que o app usa. Só lê: não gasta anúncio nem mexe no contador dela.</div><div id="ad-why-out"></div>`)
       + panel('', table([
         { label: 'Anúncio', render: a => `<div class="row" style="gap:10px;align-items:center">${a.media_url ? (a.media_kind === 'video' ? `<video src="${esc(a.media_url)}" muted playsinline style="width:44px;height:56px;object-fit:cover;border-radius:8px"></video>` : `<img src="${esc(a.media_url)}" alt="" style="width:44px;height:56px;object-fit:cover;border-radius:8px">`) : ''}<div><b>${esc(a.title)}</b><div class="small muted">${esc(a.brand)}${a.adult ? ' · +18' : ''}</div></div></div>` },
         { label: 'Lugar', render: a => esc(a.placement_label) },
@@ -537,6 +538,7 @@ MODULES.ads = {
       const fd = new FormData($('#ad-rules')); const settings = Object.fromEntries(['ads_every_people', 'ads_max_per_window', 'ads_skip_seconds'].map(k => [k, +fd.get(k)]));
       if (await send(`${ADMIN}/ads/settings`, 'PATCH', { settings }, 'Regras salvas')) this.load();
     };
+    $('#ad-why').onsubmit = async e => { e.preventDefault(); this.why(new FormData(e.target).get('q')); };
     b.onclick = async e => {
       const by = k => { const el = e.target.closest(`[data-${k}]`); return el && list.find(x => String(x.id) === el.dataset[k]); };
       let a;
@@ -545,6 +547,28 @@ MODULES.ads = {
       if ((a = by('pause'))) { if (await send(`${ADMIN}/ads/${a.id}`, 'PATCH', { ad: { active: !a.active } }, a.active ? 'Anúncio pausado' : 'Anúncio retomado')) this.load(); return; }
       if ((a = by('del'))) { if (!await confirmBox({ title: `Tirar “${a.title}” do ar?`, text: 'Ele some do app na hora. Os números ficam guardados na Auditoria.', okLabel: 'Tirar do ar', danger: true })) return; if (await send(`${ADMIN}/ads/${a.id}`, 'DELETE', null, 'Anúncio tirado do ar')) this.load(); }
     };
+  },
+  async why(q) {
+    const out = $('#ad-why-out'); q = String(q || '').trim(); if (!q) return;
+    out.innerHTML = skel(3);
+    const r = await api(`${ADMIN}/ads/diagnose?q=${encodeURIComponent(q)}`);
+    if (!r.ok) { out.innerHTML = `<div class="callout warn mt">${ic('alert')}<div>${esc((r.data && r.data.error) || 'Não deu para verificar agora.')}</div></div>`; return; }
+    const d = r.data; const p = d.person; const st = d.settings || {}; const every = st.ads_every_people || 13; const max = st.ads_max_per_window ?? 3;
+    const hhmm = x => new Date(x).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const line = (ok, html) => `<div class="row" style="gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)"><span style="color:var(--${ok ? 'green' : 'red'});flex:none">${ic(ok ? 'check' : 'x')}</span><div>${html}</div></div>`;
+    const rows = [];
+    if (d.hidden) rows.push(line(false, `<b>${esc(p.name)} está com “Não ver anúncios” ligado</b> (todo ${esc(p.plan)} começa assim). Não vê nenhum anúncio, nem no Início nem nos Mimos. Para testar, desligue em Meu Perfil › Privacidade e localização ou use uma conta Free ou Plus.`));
+    else rows.push(line(true, `Vê anúncios (plano ${esc(p.plan)}${p.can_hide ? ', com “Não ver anúncios” desligado' : ''}).`));
+    if (!d.counter_ready) rows.push(line(false, '<b>O contador do Início não existe no banco.</b> Rode as 3 linhas <code>ALTER TABLE users ADD COLUMN IF NOT EXISTS ad_…</code> do SQL da migration 20261229160000. Sem elas, nenhum anúncio entra no Início (os Mimos funcionam).'));
+    else if (max <= 0) rows.push(line(false, 'Início: a regra está em “no máximo 0 a cada 5 horas”, então o Início não mostra anúncio.'));
+    else if (d.shown >= max) rows.push(line(false, `Início: já entraram ${d.shown} anúncios nas últimas 5 horas (o máximo é ${max}). O próximo só depois das ${hhmm(d.resets_at)}.`));
+    else { const left = (d.shown + 1) * every - d.swipes; rows.push(line(left <= 0, `Início: passou ${d.swipes} ${d.swipes === 1 ? 'pessoa' : 'pessoas'} nas últimas 5 horas. ${left <= 0 ? 'O anúncio entra na próxima pessoa.' : `O próximo anúncio entra depois de passar mais ${left} (1 a cada ${every}, contando “Dar um oi” e “Pular” na tela Início; mapa e perfil não contam).`}`)); }
+    const ads = d.ads || [];
+    if (!ads.length) rows.push(line(false, 'Não há nenhum anúncio criado.'));
+    ads.forEach(a => rows.push(line(!a.misses.length, `<b>${esc(a.title)}</b> <span class="muted">· ${esc(a.placement_label)}</span><br>${a.misses.length ? 'Não aparece: ' + esc(a.misses.join('; ')) + '.' : (a.placement === 'mimos' ? 'Pode aparecer: fica no topo do catálogo de Mimos (“Enviar um Mimo”) toda vez que abre.' : 'Pode aparecer quando chegar a vez no Início.')}`)));
+    const okHome = ads.some(a => !a.misses.length && a.placement === 'home');
+    if (okHome && d.shown > 0 && ads.filter(a => a.placement === 'home').every(a => !a.impressions)) rows.push(line(false, `O app já escolheu o anúncio para ${esc(p.name)}, mas ele nunca apareceu na tela. Isso acontece quando a imagem ou o vídeo não abre no celular em 8 segundos: o anúncio some sozinho e entra a próxima pessoa. Use vídeo MP4 e confira se a mídia abre na lista acima.`));
+    out.innerHTML = `<div class="mt"><b>${esc(p.name)}</b> <span class="small muted">· ID ${p.id} · ${esc(p.plan)} · ${esc(p.city || 'sem cidade')}${p.age ? ' · ' + p.age + ' anos' : ''}</span>${rows.join('')}</div>`;
   },
   report(a) {
     const w = window.open('', '_blank'); if (!w) return toast('Libere as janelas para abrir o relatório.', 'warn');
@@ -584,7 +608,8 @@ MODULES.ads = {
       const f = e.target.files[0]; secs = null; if (!f) return;
       if (!f.type.startsWith('video/')) { $('#ad-file-hint').textContent = `Imagem: ${f.name}`; return; }
       const v = document.createElement('video'); v.preload = 'metadata';
-      v.onloadedmetadata = () => { secs = Math.ceil(v.duration || 0); URL.revokeObjectURL(v.src); $('#ad-file-hint').textContent = secs > maxSec ? `Este vídeo tem ${secs} s. Use um de até ${maxSec} s.` : `Vídeo de ${secs} s. Começa sem som no app.`; };
+      const notMp4 = f.type !== 'video/mp4' ? ' Prefira MP4: vídeo .mov do iPhone ou .webm pode não abrir em alguns celulares, e aí o anúncio é pulado.' : '';
+      v.onloadedmetadata = () => { secs = Math.ceil(v.duration || 0); URL.revokeObjectURL(v.src); $('#ad-file-hint').textContent = (secs > maxSec ? `Este vídeo tem ${secs} s. Use um de até ${maxSec} s.` : `Vídeo de ${secs} s. Começa sem som no app.`) + notMp4; };
       v.src = URL.createObjectURL(f);
     };
     $('#ad-save').onclick = async () => {
