@@ -196,7 +196,7 @@ const NAV = [
   ['Operação', [['broadcast', 'Comunicação', 'mega', 'novo'], ['prompts', 'Perfil e prompts', 'msg', 'novo'], ['settings', 'Configurações', 'sliders'], ['logs', 'Auditoria', 'list'], ['system', 'Sistema', 'pulse']]]
 ];
 /* Telas do admin em Rails que continuam valendo (abrem fora da Central) */
-const RAILS_LINKS = [['/admin/avisos', 'Avisos de atualização', 'mega', 'broadcast'], ['/admin/saques', 'Saques (detalhado)', 'pix', 'wallet'], ['/admin/blog_posts', 'Blog', 'file', 'siteedit'], ['/admin/settings', 'Valores avulsos', 'sliders', 'plans']];
+const RAILS_LINKS = [['/admin/avisos', 'Avisos de atualização', 'mega', 'broadcast'], ['/admin/saques', 'Saques (detalhado)', 'pix', 'wallet'], ['/admin/settings', 'Valores avulsos', 'sliders', 'plans']];
 /* Item 9: cada papel da equipe vê só as suas telas (lista vem de /api/v1/admin/me) */
 const canSee = id => S.demo || !S.me || !Array.isArray(S.me.areas) || S.me.areas.includes(id);
 const navItems = () => NAV.map(([g, items]) => [g, items.filter(it => canSee(it[0]))]).filter(([, items]) => items.length);

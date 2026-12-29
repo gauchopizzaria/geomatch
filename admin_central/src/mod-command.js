@@ -12,12 +12,12 @@ MODULES.overview = {
       ['reports', 'Denúncias abertas', 'Meta: responder em até 12 h', mo.pending_reports, 'flag', 'var(--red-soft)', 'var(--red)'],
       ['wallet', 'Saques Pix para aprovar', 'Dinheiro de usuário parado', S.counts.pending_payouts, 'wallet', 'var(--gold-soft)', 'var(--gold-ink)'],
       ['stories', 'Stories denunciados', 'Somem em 24 h, revise antes', mo.reported_stories, 'story', 'var(--blue-soft)', 'var(--blue)'],
-      ['growth', 'Contas com cara de robô', 'Mais de 500 curtidas por hora', an && an.bot_alerts ? an.bot_alerts.length : null, 'bolt', 'var(--surface-2)', 'var(--ink-2)']
+      ['growth', 'Contas com cara de robô', 'Mais de 500 ois por hora', an && an.bot_alerts ? an.bot_alerts.length : null, 'bolt', 'var(--surface-2)', 'var(--ink-2)']
     ];
     const totalQ = q.reduce((a, x) => a + (x[3] || 0), 0);
     const revTot = rev ? rev.revenue_30d_cents : null;
     v.innerHTML = `
-      ${lede(rc ? `${fmt(rc)} conexões reais nos últimos 7 dias${rcp ? `, ${rc >= rcp ? 'mais' : 'menos'} que na semana anterior` : ''}.` : 'Como o GeoMatch está agora.', 'Conexão real = match em que as duas pessoas trocaram pelo menos 5 mensagens. É a métrica que diz se o app cumpre a promessa.')}
+      ${lede(rc ? `${fmt(rc)} conexões reais nos últimos 7 dias${rcp ? `, ${rc >= rcp ? 'mais' : 'menos'} que na semana anterior` : ''}.` : 'Como o GeoMatch está agora.', 'Conexão real = conexão em que as duas pessoas trocaram pelo menos 5 mensagens. É a métrica que diz se o app cumpre a promessa.')}
       <div class="grid g4">
         ${kpi({ label: 'Conexões reais · 7 dias', value: fmt(rc), foot: delta(rc, rcp) + ' vs. semana anterior', hero: true, icon: 'heart' })}
         ${kpi({ label: 'Usuários', value: fmt(u.total), foot: `<b style="color:var(--green)">+${fmt(u.new_today)}</b> hoje · ${fmt(u.verified)} verificados`, icon: 'users', spark: 'sp-users' })}
@@ -25,8 +25,8 @@ MODULES.overview = {
         ${kpi({ label: 'Receita · 30 dias', value: brlK(revTot), foot: rev ? delta(revTot, rev.revenue_prev_30d_cents) + ` MRR ${brlK(rev.mrr_cents)}` : (st && st.revenue ? 'MRR R$ ' + fmt(st.revenue.mrr_brl) : ''), icon: 'money', spark: 'sp-rev' })}
       </div>
       <div class="grid g4 mt">
-        ${kpi({ label: 'Matches · 7 dias', value: fmt(e.matches_7d || e.total_matches), foot: `${fmt(e.total_matches)} no total` })}
-        ${kpi({ label: 'Mensagens hoje', value: fmt(e.messages_today), foot: an ? `${fmt1(an.engagement.avg_messages_per_match)} por match` : '' })}
+        ${kpi({ label: 'Conexões · 7 dias', value: fmt(e.matches_7d || e.total_matches), foot: `${fmt(e.total_matches)} no total` })}
+        ${kpi({ label: 'Mensagens hoje', value: fmt(e.messages_today), foot: an ? `${fmt1(an.engagement.avg_messages_per_match)} por conexão` : '' })}
         ${kpi({ label: 'Mimos · 30 dias', value: mimo ? fmt(mimo.kpis.count) : '—', foot: mimo ? `GMV ${brlK(mimo.kpis.gmv_cents)} ${delta(mimo.kpis.gmv_cents, mimo.kpis.gmv_prev_cents)}` : '' })}
         ${kpi({ label: 'Retenção D7', value: an ? pct(an.retention.d7.rate) : '—', foot: an ? `D1 ${pct(an.retention.d1.rate)} · D30 ${pct(an.retention.d30.rate)}` : '' })}
       </div>
@@ -167,7 +167,7 @@ async function openUser(base) {
   d.querySelector('.drawer-b').innerHTML = `
     <div class="row" style="gap:14px;margin-bottom:18px">${avatar(u, 64)}<div style="flex:1"><h3 style="font-size:20px">${esc(u.name)}</h3><div class="muted small">${esc([GENDER[u.gender], u.age ? u.age + ' anos' : '', u.city, u.state].filter(Boolean).join(' · '))}</div><div class="row mt" style="margin-top:8px">${pill(u.plan || 'Free', u.plan === 'Gold' ? 'gold' : u.plan === 'Plus' ? 'blue' : '')}${u.verified ? pill('Verificado', 'green') : pill('Sem verificação')}${u.banned ? pill('Banido', 'red') : ''}${u.is_online ? pill('Online agora', 'green') : ''}</div></div><a class="btn sm" href="/users/${u.id}" target="_blank" rel="noopener">${ic('ext')} Perfil no app</a></div>
     ${u.ban ? banCallout(u.ban) : ''}
-    <div class="grid g4">${[['Matches', fmt(u.matches_count)], ['Mensagens', fmt(u.messages_count)], ['Curtidas dadas', fmt(u.likes_given)], ['Curtidas recebidas', fmt(u.likes_received)]].map(([l, x]) => `<div class="panel kpi" style="padding:12px 14px"><div class="lbl">${l}</div><div class="val" style="font-size:22px">${x}</div></div>`).join('')}</div>
+    <div class="grid g4">${[['Conexões', fmt(u.matches_count)], ['Mensagens', fmt(u.messages_count)], ['Ois enviados', fmt(u.likes_given)], ['Ois recebidos', fmt(u.likes_received)]].map(([l, x]) => `<div class="panel kpi" style="padding:12px 14px"><div class="lbl">${l}</div><div class="val" style="font-size:22px">${x}</div></div>`).join('')}</div>
     <div class="grid g3 mt">${[['Saldo na carteira', brl(u.wallet_cents)], ['Mimos enviados', u.mimos ? brl(u.mimos.sent_cents) : fmt(u.mimos_sent)], ['Mimos recebidos', u.mimos ? brl(u.mimos.received_cents) : fmt(u.mimos_received)]].map(([l, x]) => `<div class="panel kpi" style="padding:12px 14px"><div class="lbl">${l}</div><div class="val" style="font-size:20px">${x}</div></div>`).join('')}</div>
     ${u.reports_against ? `<div class="callout warn mt">${ic('alert')}<div><b>${fmt(u.reports_against)} denúncia(s) contra esta conta.</b> <a href="#reports">Ver denúncias</a></div></div>` : ''}
     <div class="sec-title">Plano</div>
@@ -203,7 +203,7 @@ MODULES.cities = {
       { label: 'Usuários', num: true, render: c => fmt(c.users) },
       { label: 'Ativos 7d', num: true, render: c => fmt(c.active_7d) },
       { label: 'No raio', num: true, render: c => fmt1(c.avg_people_within_radius) },
-      { label: 'Match', num: true, render: c => pct(c.match_rate) },
+      { label: 'Conexão', num: true, render: c => pct(c.match_rate) },
       { label: 'Mulheres', num: true, render: c => pct(c.female_pct, 0) },
       { label: 'Pagantes', num: true, render: c => pct(c.paying_pct) },
       { label: 'Mimos 30d', num: true, render: c => brlK(c.mimo_gmv_30d_cents) },

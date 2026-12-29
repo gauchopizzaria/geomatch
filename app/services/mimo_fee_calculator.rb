@@ -25,6 +25,18 @@ class MimoFeeCalculator
     BigDecimal(AppConfig.mimo(:gateway_fee_bp).to_s) / 10_000
   end
 
+  # As mesmas taxas em porcentagem, para os textos da Central (item 7 do documento
+  # do painel ADM 2: nada de "8%" escrito à mão). Pix/cartão: GeoMatch + Mercado
+  # Pago = total; com o saldo da carteira não há taxa do MP e o total fica todo
+  # com a GeoMatch.
+  def self.rates_pct
+    service = AppConfig.mimo(:service_fee_bp).to_i
+    gateway = AppConfig.mimo(:gateway_fee_bp).to_i
+    { total_pct: (service / 100.0).round(2),
+      platform_fee_pct: ((service - gateway) / 100.0).round(2),
+      gateway_fee_pct: (gateway / 100.0).round(2) }
+  end
+
   Breakdown = Struct.new(
     :gross_cents, :mp_fee_cents, :platform_fee_cents, :receiver_value_cents,
     keyword_init: true

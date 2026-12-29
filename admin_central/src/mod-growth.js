@@ -19,13 +19,13 @@ MODULES.growth = {
         ${panel('Assinantes por plano', '<div class="fig"><canvas id="g-plans"></canvas></div>')}
       </div>
       ${panel('Novos usuários por dia', '<div class="fig lg"><canvas id="g-line"></canvas></div>', { cls: 'mt' })}
-      ${panel('Contas com comportamento de robô', `<div id="g-bots"></div>`, { cls: 'mt', flush: true, sub: 'Mais de 500 curtidas na última hora. Revise e bana se for automação.' })}`;
+      ${panel('Contas com comportamento de robô', `<div id="g-bots"></div>`, { cls: 'mt', flush: true, sub: 'Mais de 500 ois na última hora. Revise e bana se for automação.' })}`;
     const dl = an.growth.daily || [];
     lineChart('g-line', dl.map(d => shortDate(d.date)), [{ label: 'Cadastros', data: dl.map(d => d.count) }]);
     const bp = an.demographics && an.demographics.by_plan || {};
     donut('g-plans', Object.keys(bp), Object.values(bp), Object.keys(bp).map(k => k === 'Gold' ? cssv('--gold') : k === 'Plus' ? cssv('--blue') : cssv('--line')));
     const bots = an.bot_alerts || [];
-    $('#g-bots').innerHTML = table([{ label: 'Conta', render: a => `<b>${esc(a.name || '—')}</b><div class="small muted">${esc(a.email || '')}</div>` }, { label: 'Curtidas/hora', num: true, render: a => `<b style="color:var(--red)">${fmt(a.like_count_1h)}</b>` }, { label: '', render: a => `<button class="btn sm danger" data-ban="${a.user_id}">Banir</button>` }], bots, { emptyText: 'Nenhum alerta agora.' });
+    $('#g-bots').innerHTML = table([{ label: 'Conta', render: a => `<b>${esc(a.name || '—')}</b><div class="small muted">${esc(a.email || '')}</div>` }, { label: 'Ois/hora', num: true, render: a => `<b style="color:var(--red)">${fmt(a.like_count_1h)}</b>` }, { label: '', render: a => `<button class="btn sm danger" data-ban="${a.user_id}">Banir</button>` }], bots, { emptyText: 'Nenhum alerta agora.' });
     $('#g-bots').onclick = async e => { const id = e.target.closest('[data-ban]'); if (!id) return; banUser(id.dataset.ban); };
   }
 };
@@ -46,19 +46,19 @@ MODULES.engagement = {
     const G = [...(d.by_gender || [])]; const gc = g => g === 'male' ? cssv('--blue') : g === 'female' ? '#C25B7A' : cssv('--gold');
     const rank = (arr, fn) => (arr || []).length ? `<div>${arr.map((u, i) => `<div class="row" style="padding:7px 0;border-top:1px solid var(--line-2);gap:10px;flex-wrap:nowrap"><span class="num faint" style="width:20px">${i + 1}</span>${avatar({ name: u.username }, 26)}<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.username)} <span class="small muted">${esc(u.plan || '')}</span></span><b class="num">${fn(u)}</b></div>`).join('')}</div>` : empty('Sem dados');
     b.innerHTML = `
-      <div class="grid g4">${kpi({ label: 'Usuários ativos', value: fmt(d.kpis.active_users) })}${kpi({ label: 'Taxa de match', value: pct(d.kpis.match_rate) })}${kpi({ label: 'Mensagens', value: kfmt(d.kpis.total_messages) })}${kpi({ label: 'Curtidas', value: kfmt(d.kpis.total_likes), foot: d.kpis.total_skips != null ? `${kfmt(d.kpis.total_skips)} pulos, contados à parte` : '' })}</div>
+      <div class="grid g4">${kpi({ label: 'Usuários ativos', value: fmt(d.kpis.active_users) })}${kpi({ label: 'Taxa de conexão', value: pct(d.kpis.match_rate) })}${kpi({ label: 'Mensagens', value: kfmt(d.kpis.total_messages) })}${kpi({ label: 'Ois', value: kfmt(d.kpis.total_likes), foot: d.kpis.total_skips != null ? `${kfmt(d.kpis.total_skips)} pulos, contados à parte` : '' })}</div>
       <div class="grid g2 mt">
         ${panel('Uso de recursos do app', fa ? bars(fa.features.map(f => ({ t: f.label, v: f.pct, label: pct(f.pct, 0) })), { max: 100 }) : empty('Indisponível', 'O backend ainda não envia /admin/feature_adoption.'), { sub: '% dos usuários ativos que usaram cada recurso no período' })}
         ${panel('Uso por turno (horário de Brasília)', '<div class="fig"><canvas id="e-shift"></canvas></div>')}
       </div>
       <div class="grid g3 mt">
         ${panel('Mensagens por gênero', '<div class="fig sm"><canvas id="e-msgs"></canvas></div>')}
-        ${panel('Taxa de match por gênero', bars((d.swipe_stats || []).map(s => ({ t: GENDER[s.gender] || s.gender, v: s.match_rate, label: pct(s.match_rate), c: gc(s.gender) })), { max: 50 }))}
+        ${panel('Taxa de conexão por gênero', bars((d.swipe_stats || []).map(s => ({ t: GENDER[s.gender] || s.gender, v: s.match_rate, label: pct(s.match_rate), c: gc(s.gender) })), { max: 50 }))}
         ${panel('Tempo médio de resposta', bars((d.response_time || []).map(r => ({ t: GENDER[r.gender] || r.gender, v: r.avg_minutes, label: r.avg_formatted || fmt1(r.avg_minutes) + ' min', c: gc(r.gender) }))))}
       </div>
       <div class="grid g4 mt">
         ${panel('Mais engajados', rank(d.top_rankings.top_engaged, u => fmt(u.score) + ' pts'))}
-        ${panel('Mais curtidos', rank(d.top_rankings.top_liked, u => fmt(u.score)))}
+        ${panel('Mais ois recebidos', rank(d.top_rankings.top_liked, u => fmt(u.score)))}
         ${panel('Mais curtem', rank(d.top_rankings.top_liking, u => fmt(u.score)))}
         ${panel('Respondem mais rápido', rank(d.top_rankings.top_responders, u => fmt1(u.avg_minutes) + ' min'))}
       </div>`;
@@ -66,5 +66,5 @@ MODULES.engagement = {
     barChart('e-shift', order, [{ label: 'Mensagens', data: sh.map(x => x.messages) }, { label: 'Usuários', data: sh.map(x => x.active_users), color: cssv('--line') }]);
     barChart('e-msgs', G.map(g => GENDER[g.gender] || g.gender), [{ label: 'Mensagens', data: G.map(g => g.messages_sent), colors: G.map(g => gc(g.gender)) }]);
   },
-  csv() { const d = this.data; if (!d) return; const L = ['Métrica,Valor', `Usuários ativos,${d.kpis.active_users}`, `Taxa de match,${d.kpis.match_rate}`, `Mensagens,${d.kpis.total_messages}`, `Curtidas,${d.kpis.total_likes}`, `Pulos,${d.kpis.total_skips || 0}`, '', 'Gênero,Ativos,Mensagens,Curtidas'].concat((d.by_gender || []).map(g => `${g.gender},${g.active_users},${g.messages_sent},${g.likes_given}`), ['', 'Turno,Mensagens,Usuários'], (d.by_shift || []).map(s => `${s.shift},${s.messages},${s.active_users}`)); downloadText(L.join('\n'), `geomatch_engajamento_${localYMD()}.csv`); }
+  csv() { const d = this.data; if (!d) return; const L = ['Métrica,Valor', `Usuários ativos,${d.kpis.active_users}`, `Taxa de conexão,${d.kpis.match_rate}`, `Mensagens,${d.kpis.total_messages}`, `Ois,${d.kpis.total_likes}`, `Pulos,${d.kpis.total_skips || 0}`, '', 'Gênero,Ativos,Mensagens,Ois'].concat((d.by_gender || []).map(g => `${g.gender},${g.active_users},${g.messages_sent},${g.likes_given}`), ['', 'Turno,Mensagens,Usuários'], (d.by_shift || []).map(s => `${s.shift},${s.messages},${s.active_users}`)); downloadText(L.join('\n'), `geomatch_engajamento_${localYMD()}.csv`); }
 };

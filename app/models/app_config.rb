@@ -104,6 +104,17 @@ class AppConfig < ApplicationRecord
     app_settings.fetch(key.to_s)
   end
 
+  # Raio do mapa: a Central só deixa escolher entre 50 e 300 m, porque o sistema nunca
+  # mostra ninguém além de 300 m (User::MAP_RADIUS_KM) e a Política de Privacidade
+  # promete esse limite. Um valor maior gravado antes da trava (a Central aceitava
+  # até 5.000) também para em 300 aqui.
+  MAP_RADIUS_MIN_M = 50
+  MAP_RADIUS_MAX_M = (User::MAP_RADIUS_KM * 1000).round
+
+  def self.map_radius_m
+    app(:map_radius_m).to_i.clamp(MAP_RADIUS_MIN_M, MAP_RADIUS_MAX_M)
+  end
+
   def self.update_app_settings!(changes)
     set("app_settings", app_settings.merge(changes.to_h.stringify_keys.slice(*APP_DEFAULTS.keys)))
   end

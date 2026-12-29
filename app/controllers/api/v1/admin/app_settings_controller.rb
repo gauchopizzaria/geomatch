@@ -46,7 +46,10 @@ module Api
 
           errors = []
           errors << "Versão do app: use números com ponto, como 2.4.1." if errors_version.any?
-          errors << "O raio do mapa precisa ficar entre 50 e 5.000 metros." if changes["map_radius_m"] && !changes["map_radius_m"].between?(50, 5000)
+          if changes["map_radius_m"] && !changes["map_radius_m"].between?(AppConfig::MAP_RADIUS_MIN_M, AppConfig::MAP_RADIUS_MAX_M)
+            errors << "O raio do mapa vai de #{AppConfig::MAP_RADIUS_MIN_M} a #{AppConfig::MAP_RADIUS_MAX_M} metros. " \
+                      "#{AppConfig::MAP_RADIUS_MAX_M} m é o limite do sistema e o que a Política de Privacidade promete."
+          end
           errors << "Mensagens do Free precisam ser 0 ou mais." if changes["free_messages_per_day"]&.negative?
           errors << "Fotos no perfil: de 1 a 12." if changes["max_photos"] && !changes["max_photos"].between?(1, 12)
           errors << "Duração do story: de 1 a 168 horas." if changes["stories_hours"] && !changes["stories_hours"].between?(1, 168)

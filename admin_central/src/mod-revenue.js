@@ -1,5 +1,10 @@
 /* ═══════════ RECEITA: Receita · Mimos · Carteira · Planos ═══════════ */
 
+/* Taxa dos mimos: a Central lê das configurações (GET /admin/mimos e /admin/revenue).
+   Este padrão só aparece se a resposta não vier; é o mesmo do AppConfig (12% = 7,01% + 4,99%). */
+const MIMO_FEE_DEFAULT = { total_pct: 12, platform_fee_pct: 7.01, gateway_fee_pct: 4.99 };
+const feePct = n => pct(n, Number.isInteger(+n) ? 0 : 2);
+
 /* ── Receita ── */
 MODULES.revenue = {
   async render(v) {
@@ -7,7 +12,8 @@ MODULES.revenue = {
     if (!r) { v.innerHTML = empty('Não foi possível carregar a receita.'); return; }
     const src = r.by_source_30d || {}; const tot = (src.subscriptions_cents || 0) + (src.mimo_fees_cents || 0) + (src.avulso_cents || 0);
     const mimoShare = tot ? src.mimo_fees_cents / tot * 100 : 0;
-    v.innerHTML = `${lede(`MRR de ${brlK(r.mrr_cents)} e ${pct(mimoShare, 0)} da receita já vem dos mimos.`, 'Três motores: assinaturas (Plus e Gold), taxa de 8% sobre mimos e compras avulsas. A receita de mimos cresce sem depender de paywall, e não cobra de quem recebe.')}
+    const mf = r.mimo_fees || MIMO_FEE_DEFAULT;
+    v.innerHTML = `${lede(`MRR de ${brlK(r.mrr_cents)} e ${pct(mimoShare, 0)} da receita já vem dos mimos.`, `Três motores: assinaturas (Plus e Gold), taxa sobre mimos e compras avulsas. Em cada mimo pago com Pix ou cartão, ${feePct(mf.platform_fee_pct)} ficam com a GeoMatch e ${feePct(mf.gateway_fee_pct)} com o Mercado Pago (${feePct(mf.total_pct)} no total); pago com saldo da carteira, os ${feePct(mf.total_pct)} ficam com a GeoMatch. A receita de mimos cresce sem depender de paywall.`)}
       <div class="grid g4">
         ${kpi({ label: 'MRR', value: brlK(r.mrr_cents), foot: delta(r.mrr_cents, r.mrr_prev_cents) + ' no mês', hero: true })}
         ${kpi({ label: 'ARR (MRR × 12)', value: brlK(r.arr_cents) })}
@@ -52,7 +58,9 @@ MODULES.mimos = {
     await this.loadCatalog(); this.show();
   },
   async loadCatalog() { this.data = await get(`${ADMIN}/mimos/catalog`) || { categories: [], settings: {} }; this.data.categories.sort((a, b) => a.position - b.position); },
-  fees() { const s = this.data.settings || {}; return ((s.platform_fee_pct ?? 8) + (s.gateway_fee_pct ?? 4)) / 100; },
+  fees() { return this.rate('platform_fee_pct') / 100 + this.rate('gateway_fee_pct') / 100; },
+  // Taxa salva nas configurações (a mesma que faz a cobrança); sem resposta, o padrão do sistema
+  rate(k) { const s = this.data.settings || {}; return s[k] ?? MIMO_FEE_DEFAULT[k]; },
   show() { const b = $('#mx-body'); if (!b) return; ({ catalog: () => this.catalog(b), perf: () => this.perf(b), tx: () => this.tx(b), rules: () => this.rules(b) })[this.tab](); },
 
   /* Catálogo */
@@ -61,7 +69,7 @@ MODULES.mimos = {
     const active = all.filter(i => i.active !== false);
     const prices = active.flatMap(i => i.tiers.map(t => t.price_cents));
     b.innerHTML = `
-      <div class="grid g4">${kpi({ label: 'Mimos no catálogo', value: fmt(all.length), foot: `${fmt(active.length)} visíveis no app · ${fmt(cats.length)} categorias` })}${kpi({ label: 'Opções de preço', value: fmt(active.length * 3), foot: 'Simples · Especial · Premium' })}${kpi({ label: 'Faixa de preço', value: prices.length ? brl(Math.min(...prices)) : '—', foot: prices.length ? 'até ' + brl(Math.max(...prices)) : '' })}${kpi({ label: 'Quem recebe fica com', value: pct((1 - this.fees()) * 100, 0), foot: `GeoMatch ${this.data.settings.platform_fee_pct ?? 8}% · Mercado Pago ${this.data.settings.gateway_fee_pct ?? 4}%` })}</div>
+      <div class="grid g4">${kpi({ label: 'Mimos no catálogo', value: fmt(all.length), foot: `${fmt(active.length)} visíveis no app · ${fmt(cats.length)} categorias` })}${kpi({ label: 'Opções de preço', value: fmt(active.length * 3), foot: 'Simples · Especial · Premium' })}${kpi({ label: 'Faixa de preço', value: prices.length ? brl(Math.min(...prices)) : '—', foot: prices.length ? 'até ' + brl(Math.max(...prices)) : '' })}${kpi({ label: 'Quem recebe fica com', value: pct((1 - this.fees()) * 100, 0), foot: `GeoMatch ${feePct(this.rate('platform_fee_pct'))} · Mercado Pago ${feePct(this.rate('gateway_fee_pct'))}` })}</div>
       <section class="panel mt"><div class="toolbar">
         <input id="mx-q" class="input sm" style="width:220px" placeholder="Buscar mimo" value="${esc(this.q)}">
         <div class="chips" id="mx-chips"><button class="chip ${this.cat === 'all' ? 'on' : ''}" data-c="all">Todos<span class="c">${all.length}</span></button>${cats.map(c => `<button class="chip ${this.cat == c.id ? 'on' : ''}" data-c="${c.id}">${esc(c.icon)} ${esc(c.name)}<span class="c">${c.items.length}</span></button>`).join('')}</div>
@@ -194,7 +202,7 @@ MODULES.mimos = {
     const a = await get(`${ADMIN}/mimos/analytics?days=${this.days}`); const box = $('#mx-perf'); if (!a) { box.innerHTML = empty('Sem dados de desempenho.'); return; }
     const k = a.kpis; const topCat = a.by_category[0]; const totCat = a.by_category.reduce((s, c) => s + c.gmv_cents, 0);
     box.innerHTML = `
-      <div class="grid g4">${kpi({ label: 'Volume enviado (GMV)', value: brlK(k.gmv_cents), foot: delta(k.gmv_cents, k.gmv_prev_cents) + ' vs. período anterior', hero: true })}${kpi({ label: 'Mimos enviados', value: fmt(k.count), foot: delta(k.count, k.count_prev) })}${kpi({ label: 'Ticket médio', value: brl(k.avg_ticket_cents) })}${kpi({ label: 'Receita GeoMatch (8%)', value: brlK(k.platform_revenue_cents), foot: 'Taxa da plataforma' })}</div>
+      <div class="grid g4">${kpi({ label: 'Volume enviado (GMV)', value: brlK(k.gmv_cents), foot: delta(k.gmv_cents, k.gmv_prev_cents) + ' vs. período anterior', hero: true })}${kpi({ label: 'Mimos enviados', value: fmt(k.count), foot: delta(k.count, k.count_prev) })}${kpi({ label: 'Ticket médio', value: brl(k.avg_ticket_cents) })}${kpi({ label: `Receita GeoMatch (${feePct(this.rate('platform_fee_pct'))})`, value: brlK(k.platform_revenue_cents), foot: `Pix e cartão. Com saldo da carteira: ${feePct(this.rate('platform_fee_pct') + this.rate('gateway_fee_pct'))}` })}</div>
       <div class="grid g4 mt">${kpi({ label: 'Taxa de agradecimento', value: pct(k.thanks_rate), foot: 'Quem recebe e responde' })}${kpi({ label: 'Mandam de novo', value: pct(k.repeat_senders_pct), foot: 'Enviaram 2+ mimos' })}${kpi({ label: 'Mimos por celular', value: fmt(k.phone_gifts), foot: `${pct(k.phone_gift_signup_rate)} viraram cadastro` })}${kpi({ label: 'Estornos', value: pct(k.refund_rate), foot: `Personalizados: ${pct(k.custom_share)}` })}</div>
       <div class="callout ok mt">${ic('bolt')}<div><b>${esc(topCat.icon)} ${esc(topCat.name)} responde por ${pct(topCat.gmv_cents / totCat * 100, 0)} do volume.</b> Esse é o argumento comercial para parceiros dessa categoria: demanda real, com pagamento confirmado, sem ler conversa de ninguém. ${k.phone_gift_signup_rate > 30 ? `E ${pct(k.phone_gift_signup_rate, 0)} de quem recebe mimo por celular cria conta: mimo é canal de aquisição.` : ''}</div></div>
       ${panel('Volume por dia', '<div class="fig lg"><canvas id="mx-daily"></canvas></div>', { cls: 'mt' })}
@@ -241,8 +249,8 @@ MODULES.mimos = {
     const fee = this.fees(); const s = this.data.settings || {};
     const [l, tone] = MX_STATUS[t.status] || [t.status, ''];
     drawer(`${esc(t.item.icon)} ${esc(t.item.name)}`, `<div class="row" style="margin-bottom:14px">${pill(l, tone)} <span class="muted small">#${t.id} · ${fdt(t.created_at)}</span></div>
-      <div class="grid g2">${kpi({ label: 'Valor pago', value: brl(t.amount_cents) })}${kpi({ label: 'Quem recebe fica com', value: brl(Math.round(t.amount_cents * (1 - fee))) })}</div>
-      <div class="panel mt" style="padding:16px">${[['Mimo', `${esc(t.label || '')}${t.tier ? ' (' + TIER_NAMES[t.tier] + ')' : ''}`], ['Enviado por', esc(t.sender.name) + ' · ' + esc(t.sender.email || '')], ['Recebido por', t.receiver ? esc(t.receiver.name) + ' · ' + esc(t.receiver.email || '') : esc(t.receiver_phone) + ' (convite por celular)'], ['Pagamento', esc(MX_METHOD[t.method] || t.method)], ['Taxa GeoMatch', brl(Math.round(t.amount_cents * (s.platform_fee_pct ?? 8) / 100))], ['Taxa Mercado Pago', brl(Math.round(t.amount_cents * (s.gateway_fee_pct ?? 4) / 100))], ['Cidade', esc(t.city || '—')]].map(([a, b]) => `<div class="row between" style="padding:7px 0;border-top:1px solid var(--line-2)"><span class="muted">${a}</span><span style="text-align:right">${b}</span></div>`).join('')}</div>`,
+      <div class="grid g2">${kpi({ label: 'Valor pago', value: brl(t.amount_cents) })}${kpi({ label: 'Quem recebe fica com', value: brl(t.receiver_value_cents ?? Math.round(t.amount_cents * (1 - fee))) })}</div>
+      <div class="panel mt" style="padding:16px">${[['Mimo', `${esc(t.label || '')}${t.tier ? ' (' + TIER_NAMES[t.tier] + ')' : ''}`], ['Enviado por', esc(t.sender.name) + ' · ' + esc(t.sender.email || '')], ['Recebido por', t.receiver ? esc(t.receiver.name) + ' · ' + esc(t.receiver.email || '') : esc(t.receiver_phone) + ' (convite por celular)'], ['Pagamento', esc(MX_METHOD[t.method] || t.method)], ['Taxa GeoMatch', brl(t.platform_fee_cents ?? Math.round(t.amount_cents * this.rate('platform_fee_pct') / 100))], ['Taxa Mercado Pago', brl(t.mp_fee_cents ?? Math.round(t.amount_cents * this.rate('gateway_fee_pct') / 100))], ['Cidade', esc(t.city || '—')]].map(([a, b]) => `<div class="row between" style="padding:7px 0;border-top:1px solid var(--line-2)"><span class="muted">${a}</span><span style="text-align:right">${b}</span></div>`).join('')}</div>`,
       t.status !== 'refunded' && t.status !== 'pending_payment' ? `<button class="btn danger" id="tx-refund">Estornar para quem enviou</button>` : '');
     const rf = $('#tx-refund'); if (rf) rf.onclick = async () => { const reason = await confirmBox({ title: 'Estornar este mimo?', text: 'Pago com Pix ou cartão: o Mercado Pago devolve para quem enviou. Pago com saldo: volta para o saldo da carteira. O valor sai do saldo de quem recebeu; se já foi sacado, a diferença vira pendência na conciliação.', okLabel: 'Estornar', danger: true, input: { label: 'Motivo', options: ['Pedido de quem enviou', 'Fraude ou golpe', 'Conta de quem recebeu banida', 'Erro de cobrança', 'Outro'] } }); if (!reason) return; const r = await send(`${ADMIN}/mimos/transactions/${t.id}/refund`, 'POST', { reason }, 'Mimo estornado'); if (r) { closeLayers(); reload(); } };
   },
@@ -252,7 +260,7 @@ MODULES.mimos = {
     const s = Object.assign({}, this.data.settings);
     const ex = () => { const v = 5000; const pf = +$('#rs-pf').value || 0, gw = +$('#rs-gw').value || 0; return `Num mimo de <b>${brl(v)}</b>: GeoMatch fica com <b>${brl(v * pf / 100)}</b>, Mercado Pago com <b>${brl(v * gw / 100)}</b> e quem recebe com <b>${brl(v * (1 - (pf + gw) / 100))}</b>.`; };
     b.innerHTML = `<div class="grid g2">
-      ${panel('Taxas', `<div class="form-grid"><label class="field"><span>Taxa GeoMatch (%)</span><input id="rs-pf" class="input num" type="number" step="0.5" min="0" max="30" value="${s.platform_fee_pct ?? 8}"></label><label class="field"><span>Taxa Mercado Pago (%)</span><input id="rs-gw" class="input num" type="number" step="0.01" min="0" max="15" value="${s.gateway_fee_pct ?? 4}"><div class="hint">Repasse do custo do gateway.</div></label></div><div class="callout" id="rs-ex">${ic('info')}<div>${ex()}</div></div>`)}
+      ${panel('Taxas', `<div class="form-grid"><label class="field"><span>Taxa GeoMatch (%)</span><input id="rs-pf" class="input num" type="number" step="0.5" min="0" max="30" value="${this.rate('platform_fee_pct')}"></label><label class="field"><span>Taxa Mercado Pago (%)</span><input id="rs-gw" class="input num" type="number" step="0.01" min="0" max="15" value="${this.rate('gateway_fee_pct')}"><div class="hint">Repasse do custo do gateway.</div></label></div><div class="callout" id="rs-ex">${ic('info')}<div>${ex()}</div></div>`)}
       ${panel('Mimo personalizado', `<label class="check" style="margin-bottom:12px"><span>Permitir mimo personalizado<small>A pessoa escreve o que é e escolhe o valor.</small></span>${sw('rs-custom', s.custom_enabled)}</label><div class="form-grid"><label class="field"><span>Valor mínimo (R$)</span><input id="rs-cmin" class="input num" value="${moneyIn(s.custom_min_cents || 0)}" inputmode="decimal"></label><label class="field"><span>Valor máximo (R$)</span><input id="rs-cmax" class="input num" value="${moneyIn(s.custom_max_cents || 0)}" inputmode="decimal"></label></div>`)}
       ${panel('Mimo por celular (quem ainda não tem conta)', `<label class="check" style="margin-bottom:12px"><span>Permitir enviar para um número de celular<small>Quem recebe ganha um convite para criar conta e resgatar.</small></span>${sw('rs-phone', s.phone_gift_enabled)}</label><label class="field"><span>Prazo para resgatar (dias)</span><input id="rs-claim" class="input num" type="number" min="1" max="180" value="${s.gift_claim_days ?? 30}"><div class="hint">O resgate e a devolução dos convites ainda não existem no app: enquanto isso, o envio para celular fica desligado mesmo com esta chave ligada.</div></label>`)}
       ${panel('Carteira e proteção contra fraude', `<div class="form-grid"><label class="field"><span>Saque mínimo (R$)</span><input id="rs-wmin" class="input num" value="${moneyIn(s.min_withdrawal_cents || 0)}" inputmode="decimal"></label><label class="field"><span>Depósito mínimo (R$)</span><input id="rs-dmin" class="input num" value="${moneyIn(s.min_deposit_cents || 0)}" inputmode="decimal"></label><label class="field full"><span>Limite de envio por pessoa por dia (R$)</span><input id="rs-limit" class="input num" value="${moneyIn(s.daily_send_limit_cents || 0)}" inputmode="decimal"><div class="hint">Trava contra cartão roubado e lavagem.</div></label></div><label class="check"><span>Exigir verificação de identidade para sacar<small>Recomendado. Sem isso, o Pix pode sair para conta de terceiro.</small></span>${sw('rs-kyc', s.kyc_required_to_withdraw)}</label><label class="check mt" style="margin-top:8px"><span>Botão "Agradecer" para quem recebe</span>${sw('rs-thanks', s.thanks_enabled !== false)}</label>`)}
@@ -261,7 +269,7 @@ MODULES.mimos = {
     $('#rs-save').onclick = async () => {
       const body = { platform_fee_pct: +$('#rs-pf').value, gateway_fee_pct: +$('#rs-gw').value, custom_enabled: $('#rs-custom').checked, custom_min_cents: parseMoney($('#rs-cmin').value), custom_max_cents: parseMoney($('#rs-cmax').value), phone_gift_enabled: $('#rs-phone').checked, gift_claim_days: +$('#rs-claim').value, min_withdrawal_cents: parseMoney($('#rs-wmin').value), min_deposit_cents: parseMoney($('#rs-dmin').value), daily_send_limit_cents: parseMoney($('#rs-limit').value), kyc_required_to_withdraw: $('#rs-kyc').checked, thanks_enabled: $('#rs-thanks').checked };
       if (body.custom_min_cents >= body.custom_max_cents) return toast('O mínimo do mimo personalizado precisa ser menor que o máximo.', 'warn');
-      if (body.platform_fee_pct !== (s.platform_fee_pct ?? 8)) { const ok = await confirmBox({ title: 'Mudar a taxa da plataforma?', text: `De ${s.platform_fee_pct ?? 8}% para ${body.platform_fee_pct}%. Vale para os próximos mimos. Atualize também os Termos de Uso e a tela "Como funcionam os Mimos?".`, okLabel: 'Mudar taxa' }); if (!ok) return; }
+      if (body.platform_fee_pct !== this.rate('platform_fee_pct')) { const ok = await confirmBox({ title: 'Mudar a taxa da plataforma?', text: `De ${feePct(this.rate('platform_fee_pct'))} para ${feePct(body.platform_fee_pct)}. Vale para os próximos mimos. Atualize também os Termos de Uso e a tela "Como funcionam os Mimos?".`, okLabel: 'Mudar taxa' }); if (!ok) return; }
       const r = await send(`${ADMIN}/mimos/settings`, 'PATCH', { settings: body }, 'Regras salvas'); if (r) Object.assign(this.data.settings, body);
     };
   }
@@ -349,7 +357,7 @@ MODULES.wallet = {
 };
 
 /* ── Planos ── */
-const PLAN_FEATURES = [['unlimited_map', 'Interação ilimitada no mapa'], ['see_who_liked', 'Ver quem curtiu você'], ['see_my_likes', 'Ver quem você curtiu'], ['unlimited_messages', 'Mensagens ilimitadas'], ['has_incognito', 'Modo oculto'], ['hide_age', 'Esconder minha idade'], ['explore_cities', 'Explorar outras cidades'], ['rewind', 'Voltar perfil não curtido'], ['has_boost', 'Boost']];
+const PLAN_FEATURES = [['unlimited_map', 'Interação ilimitada no mapa'], ['see_who_liked', 'Ver quem te deu oi'], ['see_my_likes', 'Ver para quem você deu oi'], ['unlimited_messages', 'Mensagens ilimitadas'], ['has_incognito', 'Modo oculto'], ['hide_age', 'Esconder minha idade'], ['explore_cities', 'Explorar outras cidades'], ['rewind', 'Voltar perfil pulado'], ['has_boost', 'Boost']];
 /* Item 14: estes três mudam só na tela "Free, Plus e Gold" (aqui salvavam sem mudar o app) */
 const TIER_ONLY = ['unlimited_map', 'unlimited_messages', 'has_incognito'];
 const planHas = (p, k) => k === 'has_incognito' || k === 'has_boost' ? !!p[k] : !!(p.features && p.features[k]);
@@ -367,7 +375,7 @@ MODULES.plans = {
         ${PLAN_FEATURES.map(([k, l]) => `<tr><td>${l}</td>${plans.map(p => `<td style="text-align:center">${planHas(p, k) ? `<span style="color:var(--green)">${ic('check')}</span>` : '<span class="faint">—</span>'}</td>`).join('')}</tr>`).join('')}
         <tr><td></td>${plans.map(p => `<td style="text-align:center"><button class="btn sm" data-edit="${p.id}">${ic('edit')} Editar</button></td>`).join('')}</tr>
       </tbody></table></div>`, { cls: 'mt', flush: true })}
-      <div class="callout mt">${ic('info')}<div><b>Os textos da tela /plans do app</b> vêm destes recursos. Se o backend ainda não guarda os recursos novos (ver quem curtiu, esconder idade, explorar cidades, voltar perfil…), eles são enviados no campo <code>features</code> e o backend precisa salvar. Veja API_BACKEND.md.</div></div>`;
+      <div class="callout mt">${ic('info')}<div><b>Os textos da tela /plans do app</b> vêm destes recursos. Se o backend ainda não guarda os recursos novos (ver quem te deu oi, esconder idade, explorar cidades, voltar perfil…), eles são enviados no campo <code>features</code> e o backend precisa salvar. Veja API_BACKEND.md.</div></div>`;
     $('#pl-new').onclick = () => this.edit(null);
     v.onclick = e => { const b = e.target.closest('[data-edit]'); if (b) this.edit(plans.find(p => p.id == b.dataset.edit)); };
   },

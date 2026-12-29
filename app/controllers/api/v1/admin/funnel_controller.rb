@@ -18,7 +18,7 @@ module Api
             [ "location", "Liberou localização",     users.where.not(latitude: nil).or(users.where.not(last_location_updated_at: nil)).count ],
             [ "kyc",      "Verificou identidade",    users.where(verified: true).count ],
             [ "like",     "Deu o 1º oi",             Like.positive.where(liker_id: ids).distinct.count(:liker_id) ],
-            [ "match",    "Teve o 1º match",         Match.where(user_id: ids).pluck(:user_id).concat(Match.where(matched_user_id: ids).pluck(:matched_user_id)).uniq.size ],
+            [ "match",    "Teve a 1ª conexão",       Match.where(user_id: ids).pluck(:user_id).concat(Match.where(matched_user_id: ids).pluck(:matched_user_id)).uniq.size ],
             [ "message",  "Trocou mensagem",         Message.where(sender_id: ids).distinct.count(:sender_id) ],
             [ "paid",     "Assinou ou mandou mimo",  (paid | gave).size ]
           ]

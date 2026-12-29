@@ -147,7 +147,7 @@ class MatchesController < ApplicationController
     redirect_to matches_path, status: :see_other
   rescue ActiveRecord::ActiveRecordError => e
     Rails.logger.error "[Matches#unmatch] match=#{@match&.id} user=#{current_user.id}: #{e.class}: #{e.message}"
-    redirect_to match_path(@match), alert: "Não foi possível desfazer o match agora. Tente de novo."
+    redirect_to match_path(@match), alert: "Não foi possível desfazer a conexão agora. Tente de novo."
   end
 
   # "Silenciar notificações" / "Ativar notificações" da conversa

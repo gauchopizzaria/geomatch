@@ -37,6 +37,7 @@ module Api
             revenue_30d_cents: revenue_30d,
             revenue_prev_30d_cents: revenue_prev,
             by_source_30d: { subscriptions_cents: subs_30d, mimo_fees_cents: mimo_30d, avulso_cents: avulso_30 },
+            mimo_fees: MimoFeeCalculator.rates_pct,
             by_plan: by_plan(prev, last),
             months: months(now),
             upgrade_triggers: [] # o app ainda não grava de onde a pessoa tocou em "Assinar"

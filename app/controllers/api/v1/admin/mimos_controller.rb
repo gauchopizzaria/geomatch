@@ -233,11 +233,8 @@ module Api
         end
 
         def settings_json
-          s = AppConfig.mimo_settings
-          s.except("service_fee_bp", "gateway_fee_bp").merge(
-            "platform_fee_pct" => ((s["service_fee_bp"] - s["gateway_fee_bp"]) / 100.0).round(2),
-            "gateway_fee_pct"  => (s["gateway_fee_bp"] / 100.0).round(2)
-          )
+          AppConfig.mimo_settings.except("service_fee_bp", "gateway_fee_bp")
+                   .merge(MimoFeeCalculator.rates_pct.stringify_keys)
         end
 
         # ── Catálogo: escrita ───────────────────────────────────────
@@ -381,6 +378,7 @@ module Api
             item: { name: mimo.custom? ? "Mimo personalizado" : mimo.mimo_item&.name, icon: mimo.custom? ? "✍️" : mimo.display_icon },
             tier: mimo.tier, label: mimo.display_label, amount_cents: mimo.price_cents,
             receiver_value_cents: mimo.receiver_value_cents, platform_fee_cents: mimo.platform_fee_cents,
+            mp_fee_cents: mimo.mp_fee_cents,
             method: MimoAnalytics.method_of(mimo), status: MimoAnalytics.status_of(mimo),
             sender: user_lite(mimo.sender), receiver: user_lite(mimo.receiver),
             receiver_phone: mimo.receiver_phone.present? ? mask_phone(mimo.receiver_phone) : nil,
