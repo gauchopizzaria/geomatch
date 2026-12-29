@@ -127,7 +127,7 @@ module Api
             id: ad.id, brand: ad.brand, title: ad.title, phrase: ad.phrase, highlight: ad.highlight,
             site_url: ad.site_url, site_label: ad.site_label, instagram: ad.instagram, whatsapp: ad.whatsapp,
             adult: ad.adult, footer_notice: ad.footer_notice, placement: ad.placement,
-            placement_label: Ad::PLACEMENTS[ad.placement], plan_codes: ad.plan_codes, city: ad.city,
+            placement_label: Ad::PLACEMENTS[ad.placement], plan_codes: ad.plan_codes, city: ad.city_filter,
             min_age: ad.min_age, max_age: ad.max_age, starts_at: ad.starts_at, ends_at: ad.ends_at,
             active: ad.active, status: ad.status, media_kind: ad.media_kind, video_seconds: ad.video_seconds,
             media_url: (rails_blob_path(ad.media, only_path: true) if ad.media.attached?),

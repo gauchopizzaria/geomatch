@@ -19,6 +19,8 @@ class Ad < ApplicationRecord
   MAX_IMAGE_BYTES = 8.megabytes
   # Cloudinary grátis aceita vídeo até 100 MB; 90 s em 720p ficam bem abaixo disso
   MAX_VIDEO_BYTES = 95.megabytes
+  # Escrito no campo Cidade querendo dizer "sem filtro" (o campo pede vazio para todas)
+  ALL_CITIES = [ "todas", "todas as cidades", "todos", "todo", "qualquer", "qualquer cidade", "brasil", "*", "-" ].freeze
 
   has_one_attached :media
 
@@ -67,8 +69,8 @@ class Ad < ApplicationRecord
     code = user.effective_plan&.code.presence || "free"
     code = "free" unless PLAN_CODES.include?(code)
     misses << "não é para o plano #{code.capitalize}" unless Array(plan_codes).include?(code)
-    if city.present? && city.casecmp(user.city.to_s.strip) != 0
-      misses << "é só para #{city} e a pessoa está em #{user.city.presence || 'cidade não informada'}"
+    if city_filter && city_filter.casecmp(user.city.to_s.strip) != 0
+      misses << "é só para #{city_filter} e a pessoa está em #{user.city.presence || 'cidade não informada'}"
     end
 
     age = user.age
@@ -97,6 +99,13 @@ class Ad < ApplicationRecord
     return false unless placement == "mimos"
 
     has_attribute?(:share_button) ? self[:share_button] == true : true
+  end
+
+  # Cidade do público (nil = todas). "todas", "Brasil"… valem como vazio, também nos
+  # anúncios gravados antes dessa regra.
+  def city_filter
+    value = city.to_s.strip
+    value.blank? || ALL_CITIES.include?(value.downcase) ? nil : value
   end
 
   def video? = media_kind == "video"
@@ -144,6 +153,7 @@ class Ad < ApplicationRecord
     digits = whatsapp.to_s.gsub(/\D/, "")
     digits = "55#{digits}" if digits.length.between?(10, 11)
     self.whatsapp = digits.presence
+    self.city = city_filter
     self.plan_codes = Array(plan_codes).map(&:to_s) & PLAN_CODES
   end
 

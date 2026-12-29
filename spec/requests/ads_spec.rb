@@ -265,6 +265,20 @@ RSpec.describe "Anúncios (ADM 2, item 17)", type: :request do
     end
   end
 
+  describe "Cidade \"todas\" vale como todas as cidades" do
+    it "não filtra, nem no anúncio já gravado assim, e limpa ao salvar" do
+      ad = make_ad(placement: "mimos")
+      ad.update_columns(city: "todas") # gravado antes da regra
+      expect(ad.reload.targets?(me)).to be(true)
+      expect(AdSlot.mimos_ad_for(me)).to eq(ad)
+
+      ad.update!(title: "Seja Gold")
+      expect(ad.reload.city).to be_nil
+      expect(make_ad(city: " Todas as cidades ").city).to be_nil
+      expect(make_ad(city: "Itabuna").city).to eq("Itabuna")
+    end
+  end
+
   describe "Central → Por que não aparece?" do
     def diagnose(query)
       get "/api/v1/admin/ads/diagnose", params: { q: query }, headers: headers

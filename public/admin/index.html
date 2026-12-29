@@ -2899,7 +2899,7 @@ MODULES.ads = {
       <div class="field full"><div class="hint">Só os botões preenchidos aparecem. O primeiro da ordem site → Instagram → WhatsApp fica em destaque e é o link do botão dourado do Início. Os links abrem fora do app.</div></div>
       <label class="field full"><span>Aviso no rodapé</span><input class="input" name="footer_notice" maxlength="200" value="${val('footer_notice')}" placeholder="Ex.: Beba com moderação. Venda proibida para menores de 18 anos."></label>
       <label class="field"><span>Onde aparece</span><select class="input" name="placement">${Object.entries(places).map(([k, l]) => `<option value="${k}" ${a && a.placement === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-      <label class="field"><span>Cidade</span><input class="input" name="city" value="${val('city')}" placeholder="Vazio = todas"></label>
+      <label class="field"><span>Cidade</span><input class="input" name="city" value="${val('city')}" placeholder="Ex.: Itabuna"><div class="hint">Deixe vazio para mostrar em todas as cidades.</div></label>
       <label class="field"><span>Idade mínima</span><input class="input num" name="min_age" type="number" min="18" max="99" value="${val('min_age')}"></label>
       <label class="field"><span>Idade máxima</span><input class="input num" name="max_age" type="number" min="18" max="99" value="${val('max_age')}"></label>
       <label class="field"><span>Começa em</span><input class="input" name="starts_at" type="datetime-local" value="${adLocal(a && a.starts_at)}"></label>
