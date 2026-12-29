@@ -73,6 +73,23 @@
   .footer-contact a { color: inherit !important; text-decoration: none; }
   .footer-contact a:hover { color: var(--gold) !important; text-decoration: underline; }
 
+  // Compartilhar o site (site_share_controller.js)
+  .footer-share { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .footer-share-title { color: #F1E7D4; font-size: 15px; font-weight: 600; }
+  .footer-share-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .footer-share-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 44px; padding: 0 18px;
+    border: 1px solid rgba(201, 160, 121, 0.45); border-radius: 999px;
+    background: transparent; color: #F1E7D4;
+    font: 600 14px 'Outfit', system-ui, sans-serif; cursor: pointer;
+    svg { width: 18px; height: 18px; fill: currentColor; flex: none; }
+    &:hover { border-color: var(--gold-bright); color: var(--gold-bright); }
+    &:focus-visible { outline: 3px solid #1F9D55; outline-offset: 3px; }
+  }
+  .footer-share-btn[hidden] { display: none; }
+  .footer-share-done { min-height: 18px; font-size: 13px; color: var(--gold-bright); }
+
   .footer-fine { font-size: 12px; line-height: 1.6; color: rgba(241, 231, 212, 0.72); }
 
   a:focus-visible { outline: 3px solid #1F9D55; outline-offset: 3px; }

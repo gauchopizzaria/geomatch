@@ -23,6 +23,7 @@ module Api
           "revenue" => :revenue, "mimos" => :mimos,
           "wallet" => :wallet, "payouts" => :wallet, "withdrawals" => :wallet,
           "plans" => :plans, "settings" => :plans, "tiers" => :tiers, "coupons" => :coupons, "ads" => :ads, "vouchers" => :vouchers,
+          "visits" => :visits,
           "moderation" => :kyc, "reports" => :reports, "stories" => :stories, "safety" => :safety, "photos" => :photos,
           "market_report" => :market, "broadcasts" => :broadcast, "prompts" => :prompts,
           "app_settings" => :settings, "logs" => :logs, "performance" => :system, "team" => :team

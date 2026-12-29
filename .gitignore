@@ -48,3 +48,6 @@ env
 /node_modules
 
 
+
+# Base de cidades por IP das visitas do site (GeoLite2, licença da MaxMind: não versionar)
+/db/geoip/*.mmdb

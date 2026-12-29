@@ -192,6 +192,9 @@
       });
     </script>
 
+    <%# Visitas do site: só nas páginas do site, com a contagem ligada (TracksSiteVisits) %>
+    <% if @site_stats %><div hidden data-controller="site-stats"></div><% end %>
+
     <%# Modal de bloqueio — último elemento do DOM para garantir z-index máximo %>
     <% if user_signed_in? %>
       <%= render "shared/block_confirm_modal" %>

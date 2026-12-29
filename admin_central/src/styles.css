@@ -464,3 +464,16 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
   .tbl.tstack td:empty{display:none}
 }
 @media (max-width:560px){.kpi canvas.spark{display:none}.kpi .val{font-size:clamp(20px,6vw,24px)}}
+
+/* Site · Visitas */
+.heatgrid{display:grid;grid-template-columns:34px repeat(24,minmax(0,1fr));gap:3px;align-items:center;font-size:10.5px;color:var(--muted)}
+.heatgrid .hc{aspect-ratio:1;border-radius:4px;min-height:10px}
+.heatgrid .hh{text-align:center}
+.heatgrid .hd{font-weight:600}
+.site-today{display:flex;align-items:center;gap:16px;padding:14px 18px;text-decoration:none;color:inherit;flex-wrap:wrap}
+.site-today>svg{width:20px;height:20px;color:var(--gold-ink)}
+.site-today>span:first-of-type{display:flex;flex-direction:column;flex:1;min-width:180px}
+.site-today small{color:var(--muted);font-size:12px}
+.site-today .st-n{display:flex;flex-direction:column;align-items:flex-end;min-width:80px}
+.site-today .st-n b{font-size:20px}
+.site-today:hover{border-color:var(--gold)}

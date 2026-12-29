@@ -171,3 +171,9 @@ application.register("announcement-sheet", AnnouncementSheetController)
 
 import SponsoredController from "./sponsored_controller"
 application.register("sponsored", SponsoredController)
+
+import SiteStatsController from "./site_stats_controller"
+application.register("site-stats", SiteStatsController)
+
+import SiteShareController from "./site_share_controller"
+application.register("site-share", SiteShareController)

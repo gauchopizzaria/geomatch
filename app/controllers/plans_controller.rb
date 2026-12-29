@@ -1,5 +1,7 @@
 class PlansController < ApplicationController
+  include TracksSiteVisits
   before_action :authenticate_user!, except: [ :index ]
+  tracks_site_visits only: :index
 
   def index
     @plans = Plan.where(active: true).order(price_cents: :asc)

@@ -62,7 +62,8 @@ RSpec.describe "Admin · palavras, raio de 300 m e taxa", type: :request do
 
     it "a Central não fala mais em curtida nem match, e o Blog saiu do menu" do
       html = Rails.root.join("public/admin/index.html").read
-      visible = html.scan(/'([^'\n]*)'/).flatten.grep(/\s/) # textos com espaço (rótulos), não chaves
+      # textos com espaço (rótulos), não chaves — entre aspas simples e entre crases
+      visible = (html.scan(/'([^'\n]*)'/) + html.scan(/`([^`]*)`/)).flatten.grep(/\s/).reject { |t| t.include?(".match(") }
       expect(visible.grep(/\bcurtid|\bcurtiu\b|\bMatch(es)?\b|\bmatch\b/)).to be_empty
       expect(html).not_to include("/admin/blog_posts")
     end

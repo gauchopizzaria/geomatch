@@ -4,6 +4,7 @@ class ApplicationController < ActionController::Base
   before_action :configure_permitted_parameters, if: :devise_controller?
   before_action :disable_cache_for_auth, if: :devise_controller?
   before_action :update_last_seen, if: :user_signed_in?
+  before_action :mark_staff_device, if: :user_signed_in?
   before_action :restrict_banned_account!, if: :user_signed_in?
   before_action :redirect_frozen_account!, if: :user_signed_in?
   before_action :require_current_legal_consent!, if: :user_signed_in?
@@ -39,6 +40,14 @@ class ApplicationController < ActionController::Base
   end
 
   # Atualiza o "visto por último" do usuário logado
+  # Aparelho da equipe: as visitas dele ao site não entram na contagem (SiteVisits), mesmo
+  # depois de sair da conta. A Central marca o mesmo cookie ao entrar.
+  def mark_staff_device
+    return unless current_user.admin? && cookies[SiteVisits::STAFF_COOKIE].blank?
+
+    cookies.permanent[SiteVisits::STAFF_COOKIE] = { value: "1", httponly: true, same_site: :lax }
+  end
+
   def update_last_seen
     # update_column -> rápido, sem validações, sem callbacks
     current_user.update_column(:last_seen_at, Time.current)

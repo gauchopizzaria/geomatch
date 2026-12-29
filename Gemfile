@@ -10,6 +10,10 @@ gem "devise"
 gem "omniauth-google-oauth2"
 gem "omniauth-rails_csrf_protection"
 gem "dotenv-rails", groups: [ :development, :test ]
+# Visitas do site na Central (etapa 4 do painel ADM 2): sem cookies e com IP mascarado — ver config/initializers/ahoy.rb
+gem "ahoy_matey", "~> 5.4"
+# Cidade aproximada das visitas por uma base local (GeoLite2), sem mandar o IP a ninguém — ver SiteVisits::Geo
+gem "maxmind-db", "~> 1.2", require: "maxmind/db"
 gem "enumerize"
 gem "fiddle"
 gem "geocoder"

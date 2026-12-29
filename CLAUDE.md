@@ -291,6 +291,9 @@ INTER_SUCCESS_STATUSES # status do Inter que contam como pago (padrão: PAGO)
 PIX_CHARGE_PROVIDER    # inter liga o QR Code do Inter (sem isso: tudo só no Mercado Pago)
 INTER_PIX_KEY          # chave Pix da conta PJ no Inter que recebe (escopos cob.* e webhook.* na integração)
 
+# Visitas do site (SiteVisits, Ahoy sem cookies). Contagem liga/desliga na Central (tela Visitas, só o dono).
+GEOIP_DB_PATH          # opcional: caminho do GeoLite2-City.mmdb (padrão db/geoip/GeoLite2-City.mmdb). Sem ele, sem cidade
+
 # CPF do titular do saque (UserWallet#payout_holder_cpf, WithdrawalRequest#holder_cpf) é criptografado.
 # Opcionais: sem elas as chaves derivam do SECRET_KEY_BASE (trocar o SECRET_KEY_BASE = CPFs ilegíveis)
 ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY / ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY / ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT

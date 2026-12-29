@@ -14,7 +14,7 @@ shell = read(src / 'shell.html')
 leaflet = re.sub(r'url\(images/[^)]+\)', 'none', read(R / 'vendor' / 'leaflet.css'))  # ícones padrão não são usados
 styles = read(src / 'styles.css')
 data = read(src / 'data.js')
-modules = ['core.js', 'mod-command.js', 'mod-growth.js', 'mod-revenue.js', 'mod-trust.js', 'mod-ops.js']
+modules = ['core.js', 'mod-command.js', 'mod-growth.js', 'mod-revenue.js', 'mod-trust.js', 'mod-ops.js', 'mod-site.js']
 app = '\n'.join(read(src / f) for f in modules) + '\nboot();\n'
 
 out = (shell.replace('/*__LEAFLET_CSS__*/', leaflet)

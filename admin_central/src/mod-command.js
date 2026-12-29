@@ -3,7 +3,7 @@
 /* ── Visão geral ── */
 MODULES.overview = {
   async render(v) {
-    const [st, an, rev, mimo, act] = await Promise.all([get(`${ADMIN}/stats`), get(`${ADMIN}/analytics?from=${localYMD(new Date(Date.now() - 29 * 864e5))}&to=${localYMD()}`), get(`${ADMIN}/revenue`), get(`${ADMIN}/mimos/analytics?days=30`), get(`${ADMIN}/activity`)]);
+    const [st, an, rev, mimo, act, site] = await Promise.all([get(`${ADMIN}/stats`), get(`${ADMIN}/analytics?from=${localYMD(new Date(Date.now() - 29 * 864e5))}&to=${localYMD()}`), get(`${ADMIN}/revenue`), get(`${ADMIN}/mimos/analytics?days=30`), get(`${ADMIN}/activity`), canSee('visits') ? get(`${ADMIN}/visits/today`) : null]);
     const u = st && st.users || {}, e = st && st.engagement || {}, mo = st && st.moderation || {};
     const rc = e.real_connections_7d, rcp = e.real_connections_prev_7d;
     const stick = u.dau && u.mau ? u.dau / u.mau * 100 : null;
@@ -30,6 +30,7 @@ MODULES.overview = {
         ${kpi({ label: 'Mimos · 30 dias', value: mimo ? fmt(mimo.kpis.count) : '—', foot: mimo ? `GMV ${brlK(mimo.kpis.gmv_cents)} ${delta(mimo.kpis.gmv_cents, mimo.kpis.gmv_prev_cents)}` : '' })}
         ${kpi({ label: 'Retenção D7', value: an ? pct(an.retention.d7.rate) : '—', foot: an ? `D1 ${pct(an.retention.d1.rate)} · D30 ${pct(an.retention.d30.rate)}` : '' })}
       </div>
+      ${site ? `<a class="panel site-today mt" href="#visits">${ic('eye')}<span><b>Site hoje</b><small>${site.enabled ? 'Contagem ligada' : 'Contagem desligada: ligue em Visitas depois de atualizar a Política'}</small></span><span class="st-n"><b>${fmt(site.visits)}</b><small>visitas</small></span><span class="st-n"><b>${fmt(site.online_now)}</b><small>no site agora</small></span><span class="st-n"><b>${fmt(site.signups)}</b><small>criaram conta</small></span></a>` : ''}
       <div class="grid g-2-1 mt">
         ${panel('Precisa de você', `<div class="queue">${q.map(([r, t, s, n, icn, bg, fg]) => `<a class="q-item${n ? '' : ' calm'}" href="#${r}"><span class="q-ico" style="background:${bg};color:${fg}">${ic(icn)}</span><span class="t"><b>${t}</b><small>${s}</small></span><span class="n">${n == null ? '—' : fmt(n)}</span></a>`).join('')}</div>`, { flush: true, sub: totalQ ? `${fmt(totalQ)} itens esperando decisão` : 'Fila zerada. Bom trabalho.' })}
         ${panel('Agora no app', `<div class="feed" id="feed">${feedHTML(act && act.events)}</div>`, { flush: true, act: '<span class="live"><i></i></span>' })}

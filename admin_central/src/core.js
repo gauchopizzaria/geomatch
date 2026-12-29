@@ -193,6 +193,7 @@ const NAV = [
   ['Receita', [['revenue', 'Receita', 'money', 'novo'], ['mimos', 'Mimos', 'gift', 'novo'], ['wallet', 'Carteira e saques', 'wallet', 'novo'], ['tiers', 'Free, Plus e Gold', 'sliders', 'novo'], ['coupons', 'Cupons e parcerias', 'tag', 'novo'], ['ads', 'Anúncios', 'mega', 'novo'], ['vouchers', 'Parceiros e vouchers', 'gift', 'novo'], ['plans', 'Planos', 'tag']]],
   ['Confiança', [['kyc', 'Verificação', 'shield'], ['reports', 'Denúncias', 'flag'], ['photos', 'Fotos', 'eye', 'novo'], ['stories', 'Stories', 'story', 'novo'], ['safety', 'Segurança', 'life', 'novo']]],
   ['Inteligência', [['market', 'Mercado e parceiros', 'chart', 'novo']]],
+  ['Site', [['visits', 'Visitas', 'eye', 'novo']]],
   ['Operação', [['broadcast', 'Comunicação', 'mega', 'novo'], ['prompts', 'Perfil e prompts', 'msg', 'novo'], ['settings', 'Configurações', 'sliders'], ['logs', 'Auditoria', 'list'], ['system', 'Sistema', 'pulse']]]
 ];
 /* Telas do admin em Rails que continuam valendo (abrem fora da Central) */
@@ -263,6 +264,7 @@ function paintCmd() { $('#cmd-list').innerHTML = cmdItems.length ? cmdItems.map(
 
 /* ───────── Sessão ───────── */
 function showApp() {
+  if (!S.demo) document.cookie = 'gm_staff=1; path=/; max-age=31536000; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#me-name').textContent = (S.name || 'Admin').split(' ')[0]; $('#me-name').title = S.name; $('#me-avatar').textContent = initials(S.name).charAt(0);
   $('#me-role').textContent = S.demo ? 'Demonstração' : (S.me && S.me.role_label) || 'Administrador';

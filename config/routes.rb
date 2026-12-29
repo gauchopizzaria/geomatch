@@ -249,6 +249,10 @@ Rails.application.routes.draw do
   post "/anuncios/:id/toque",  to: "ads#click", as: :ad_click
   post "/anuncios/:id/mandar", to: "ads#share", as: :ad_share
 
+  # Visitas do site (etapa 4 do painel do ADM 2): eventos do navegador e links de divulgação
+  post "/site/evento", to: "site_events#create", as: :site_event
+  get  "/l/:slug",     to: "site_links#show",    as: :site_link, constraints: { slug: /[a-zA-Z0-9-]{1,60}/ }
+
   # Página da loja parceira (vouchers, item 16 do painel do ADM 2) — acesso próprio da loja
   get  "/loja",           to: "partner_store#show",   as: :partner_store
   post "/loja/entrar",    to: "partner_store#login",  as: :partner_store_login
@@ -362,6 +366,13 @@ Rails.application.routes.draw do
         post  'vouchers/partners/:id/codes',    to: 'vouchers#codes'
         post  'vouchers/partners/:id/pay',      to: 'vouchers#pay'
         resources :ads, only: [:index, :create, :update, :destroy]
+        get   'visits',            to: 'visits#show'
+        get   'visits/today',      to: 'visits#today'
+        get   'visits/export',     to: 'visits#export'
+        patch 'visits/settings',   to: 'visits#settings'
+        get   'visits/links',      to: 'visits#links'
+        post  'visits/links',      to: 'visits#create_link'
+        patch 'visits/links/:id',  to: 'visits#update_link'
         get :stats,       to: 'stats#show'
         get :live_map,    to: 'live_map#index'
         get :analytics,   to: 'analytics#show'

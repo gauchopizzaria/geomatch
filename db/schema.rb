@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -129,6 +129,46 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_170000) do
     t.string "whatsapp"
     t.integer "whatsapp_clicks", default: 0, null: false
     t.index ["placement", "active"], name: "index_ads_on_placement_and_active"
+  end
+
+  create_table "ahoy_events", force: :cascade do |t|
+    t.string "name"
+    t.jsonb "properties"
+    t.datetime "time"
+    t.bigint "user_id"
+    t.bigint "visit_id"
+    t.index ["name", "time"], name: "index_ahoy_events_on_name_and_time"
+    t.index ["time"], name: "index_ahoy_events_on_time"
+    t.index ["user_id"], name: "index_ahoy_events_on_user_id"
+    t.index ["visit_id"], name: "index_ahoy_events_on_visit_id"
+  end
+
+  create_table "ahoy_visits", force: :cascade do |t|
+    t.string "browser"
+    t.string "city"
+    t.string "country"
+    t.string "device_type"
+    t.text "landing_page"
+    t.string "os"
+    t.text "referrer"
+    t.string "referring_domain"
+    t.string "region"
+    t.bigint "site_link_id"
+    t.string "source"
+    t.datetime "started_at"
+    t.bigint "user_id"
+    t.string "utm_campaign"
+    t.string "utm_content"
+    t.string "utm_medium"
+    t.string "utm_source"
+    t.string "utm_term"
+    t.string "visit_token"
+    t.string "visitor_token"
+    t.index ["site_link_id"], name: "index_ahoy_visits_on_site_link_id"
+    t.index ["started_at"], name: "index_ahoy_visits_on_started_at"
+    t.index ["user_id"], name: "index_ahoy_visits_on_user_id"
+    t.index ["visit_token"], name: "index_ahoy_visits_on_visit_token", unique: true
+    t.index ["visitor_token", "started_at"], name: "index_ahoy_visits_on_visitor_token_and_started_at"
   end
 
   create_table "announcement_views", force: :cascade do |t|
@@ -569,6 +609,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_170000) do
     t.datetime "updated_at", null: false
     t.integer "value", null: false
     t.index ["key"], name: "index_settings_on_key", unique: true
+  end
+
+  create_table "site_links", force: :cascade do |t|
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.bigint "created_by_id"
+    t.string "destination", default: "/", null: false
+    t.string "kind", default: "outro", null: false
+    t.string "name", null: false
+    t.string "slug", null: false
+    t.datetime "updated_at", null: false
+    t.index ["slug"], name: "index_site_links_on_slug", unique: true
   end
 
   create_table "solid_cable_messages", force: :cascade do |t|

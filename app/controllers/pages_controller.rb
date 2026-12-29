@@ -1,4 +1,6 @@
 class PagesController < ApplicationController
+  include TracksSiteVisits
+  tracks_site_visits only: %i[landing terms privacy suporte testflight_guide]
   before_action :authenticate_user!, only: [
     :mimo_catalog, :mimo_custom, :mimo_confirm, :mimo_celebration, :mimo_wallet, :mimo_withdraw, :mimo_deposit
   ]
