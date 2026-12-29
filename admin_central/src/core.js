@@ -57,9 +57,11 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { ret
 async function api(path, opts = {}) {
   const method = (opts.method || 'GET').toUpperCase();
   const body = opts.body ? (typeof opts.body === 'string' ? JSON.parse(opts.body) : opts.body) : null;
-  if (S.demo) { await new Promise(r => setTimeout(r, 120 + Math.random() * 180)); return GMDemo.handle(method, path, body); }
+  const form = opts.form instanceof FormData ? opts.form : null; // arquivo (ex.: imagem/vídeo do anúncio)
+  if (S.demo) { await new Promise(r => setTimeout(r, 120 + Math.random() * 180)); return GMDemo.handle(method, path, body || {}); }
   try {
-    const res = await fetch(path, { method, headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${S.token}` }, body: body ? JSON.stringify(body) : undefined });
+    const headers = form ? { Accept: 'application/json', Authorization: `Bearer ${S.token}` } : { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${S.token}` };
+    const res = await fetch(path, { method, headers, body: form || (body ? JSON.stringify(body) : undefined) });
     if (res.status === 401) { logout(); return { ok: false, status: 401, data: {} }; }
     if (res.status === 403) { const d = await res.json().catch(() => ({})); if (d.forbidden_area) return { ok: false, status: 403, data: { error: 'Seu papel na equipe não abre esta área.' } }; return { ok: false, status: 403, data: d }; }
     if ((res.status === 404 || res.status === 501) && method === 'GET') {
@@ -188,13 +190,13 @@ function dotIcon(color, size = 10, pulse = false) { return L.divIcon({ className
 const NAV = [
   ['Comando', [['overview', 'Visão geral', 'home'], ['map', 'Mapa ao vivo', 'map'], ['users', 'Usuários', 'users'], ['cities', 'Cidades', 'city', 'novo']]],
   ['Crescimento', [['growth', 'Crescimento', 'trend'], ['engagement', 'Engajamento', 'heart']]],
-  ['Receita', [['revenue', 'Receita', 'money', 'novo'], ['mimos', 'Mimos', 'gift', 'novo'], ['wallet', 'Carteira e saques', 'wallet', 'novo'], ['plans', 'Planos', 'tag']]],
+  ['Receita', [['revenue', 'Receita', 'money', 'novo'], ['mimos', 'Mimos', 'gift', 'novo'], ['wallet', 'Carteira e saques', 'wallet', 'novo'], ['tiers', 'Free, Plus e Gold', 'sliders', 'novo'], ['coupons', 'Cupons e parcerias', 'tag', 'novo'], ['ads', 'Anúncios', 'mega', 'novo'], ['vouchers', 'Parceiros e vouchers', 'gift', 'novo'], ['plans', 'Planos', 'tag']]],
   ['Confiança', [['kyc', 'Verificação', 'shield'], ['reports', 'Denúncias', 'flag'], ['photos', 'Fotos', 'eye', 'novo'], ['stories', 'Stories', 'story', 'novo'], ['safety', 'Segurança', 'life', 'novo']]],
   ['Inteligência', [['market', 'Mercado e parceiros', 'chart', 'novo']]],
   ['Operação', [['broadcast', 'Comunicação', 'mega', 'novo'], ['prompts', 'Perfil e prompts', 'msg', 'novo'], ['settings', 'Configurações', 'sliders'], ['logs', 'Auditoria', 'list'], ['system', 'Sistema', 'pulse']]]
 ];
 /* Telas do admin em Rails que continuam valendo (abrem fora da Central) */
-const RAILS_LINKS = [['/admin/avisos', 'Avisos de atualização', 'mega', 'broadcast'], ['/admin/saques', 'Saques (detalhado)', 'pix', 'wallet'], ['/admin/coupons', 'Cupons', 'tag', 'plans'], ['/admin/blog_posts', 'Blog', 'file', 'siteedit'], ['/admin/settings', 'Valores avulsos', 'sliders', 'plans']];
+const RAILS_LINKS = [['/admin/avisos', 'Avisos de atualização', 'mega', 'broadcast'], ['/admin/saques', 'Saques (detalhado)', 'pix', 'wallet'], ['/admin/blog_posts', 'Blog', 'file', 'siteedit'], ['/admin/settings', 'Valores avulsos', 'sliders', 'plans']];
 /* Item 9: cada papel da equipe vê só as suas telas (lista vem de /api/v1/admin/me) */
 const canSee = id => S.demo || !S.me || !Array.isArray(S.me.areas) || S.me.areas.includes(id);
 const navItems = () => NAV.map(([g, items]) => [g, items.filter(it => canSee(it[0]))]).filter(([, items]) => items.length);

@@ -43,7 +43,7 @@ MODULES.overview = {
     if (rev && rev.months) spark('sp-rev', rev.months.map(m => m.subscriptions_cents + m.mimo_fees_cents), cssv('--green'));
     const map = makeMap('ov-map', [-14, -41], 4, { scrollWheelZoom: false });
     const lm = await get(`${ADMIN}/live_map`);
-    if (map && lm) (lm.users || []).forEach(x => x.lat && L.marker([x.lat, x.lng], { icon: dotIcon(x.is_online ? cssv('--green') : cssv('--faint'), 8) }).addTo(map));
+    if (map && lm) (lm.users || []).forEach(x => x.lat && L.marker([x.lat, x.lng], { icon: dotIcon(cssv('--green'), 8) }).addTo(map));
   },
   async live() { const act = await get(`${ADMIN}/activity`); const f = $('#feed'); if (f && act) f.innerHTML = feedHTML(act.events); }
 };
@@ -52,9 +52,9 @@ function feedHTML(ev) { if (!ev || !ev.length) return empty('Sem eventos recente
 
 /* ── Mapa ── */
 MODULES.map = {
-  filters: {}, heat: false,
+  filters: {}, heat: false, recent: false,
   async render(v) {
-    v.innerHTML = `${lede('Quem está no mapa agora', 'Cada ponto é uma pessoa com localização recente. O mapa de calor mostra onde a densidade já sustenta a promessa dos 300 metros.')}
+    v.innerHTML = `${lede('Quem está no mapa agora', 'A mesma regra do mapa do app: posição dos últimos 5 minutos, sem ocultos, banidos nem quem desligou a localização. O mapa de calor mostra onde a densidade já sustenta a promessa dos 300 metros.')}
       <section class="panel">
         <div class="toolbar">
           <input id="mf-city" class="input sm" placeholder="Cidade">
@@ -63,7 +63,7 @@ MODULES.map = {
           <select id="mf-age" class="input sm"><option value="">Todas as idades</option><option>18-25</option><option>26-35</option><option>36-45</option><option>46+</option></select>
           <button id="mf-go" class="btn sm primary">Aplicar</button><button id="mf-clear" class="btn sm ghost">Limpar</button>
           <span class="grow" style="flex:1"></span>
-          <label class="row small" style="gap:8px">${sw('mf-heat', this.heat)} Mapa de calor</label>
+          <label class="row small" style="gap:8px">${sw('mf-recent', this.recent)} Quem saiu (7 dias, em cinza)</label><label class="row small" style="gap:8px">${sw('mf-heat', this.heat)} Mapa de calor</label>
           <span class="small muted" id="mf-count"></span>
         </div>
         <div id="live-map" class="map"></div>
@@ -72,15 +72,16 @@ MODULES.map = {
     $('#mf-go').onclick = () => { this.filters = { city: $('#mf-city').value.trim(), state: $('#mf-state').value.trim(), gender: $('#mf-gender').value, age_range: $('#mf-age').value }; this.load(); };
     $('#mf-clear').onclick = () => { this.filters = {}; ['mf-city', 'mf-state', 'mf-gender', 'mf-age'].forEach(i => $('#' + i).value = ''); this.load(); };
     $('#mf-heat').onchange = e => { this.heat = e.target.checked; this.load(); };
+    $('#mf-recent').onchange = e => { this.recent = e.target.checked; this.load(); };
     await this.load();
   },
   async load() {
     if (!this.map) return; const seq = this.seq = (this.seq || 0) + 1; const layer = L.layerGroup(); const done = () => { if (seq !== this.seq || !this.map || S.route !== 'map') return false; this.layer && this.layer.remove(); this.layer = layer.addTo(this.map); return true; };
     if (this.heat && L.heatLayer) { const d = await get(`${ADMIN}/heatmap?precision=2`); if (d) L.heatLayer(d.clusters.map(c => [c.lat, c.lng, c.intensity]), { radius: 26, blur: 18, maxZoom: 12, gradient: { .2: '#E6CFA8', .5: '#C9A052', .8: '#C8643B', 1: '#8A2A1A' } }).addTo(layer); }
-    const d = await get(`${ADMIN}/live_map?${qs(this.filters)}`); if (!d) return done();
-    const us = d.users || []; const on = us.filter(x => x.is_online).length;
-    $('#mf-count').textContent = `${fmt(on)} online · ${fmt(us.length)} com localização`;
-    if (!this.heat) us.forEach(x => x.lat && L.marker([x.lat, x.lng], { icon: dotIcon(x.is_online ? cssv('--green') : cssv('--faint'), x.is_online ? 11 : 8, x.is_online) }).bindPopup(`<b>#${x.id}</b><br>${x.is_online ? 'Online agora' : 'Visto ' + ago(x.last_seen_at)}`).addTo(layer));
+    const d = await get(`${ADMIN}/live_map?${qs(Object.assign({}, this.filters, { recent: this.recent ? 1 : '' }))}`); if (!d) return done();
+    const us = d.users || []; const on = d.on_map_count != null ? d.on_map_count : us.filter(x => x.on_map || x.is_online).length;
+    $('#mf-count').textContent = `${fmt(on)} no mapa agora` + (this.recent ? ` · ${fmt(us.length - on)} saíram (cinza)` : '');
+    if (!this.heat) us.forEach(x => { const now = x.on_map != null ? x.on_map : x.is_online; if (x.lat) L.marker([x.lat, x.lng], { icon: dotIcon(now ? cssv('--green') : cssv('--faint'), now ? 11 : 8, now) }).bindPopup(`<b>#${x.id}</b><br>${now ? 'No mapa agora' : 'Saiu do mapa · posição de ' + ago(x.last_location_at || x.last_seen_at)}`).addTo(layer); });
     done();
   },
   live() { if (this.map && this.map._popup && this.map.hasLayer(this.map._popup)) return; this.load(); }
@@ -102,15 +103,16 @@ MODULES.users = {
           <input id="uf-city" class="input sm" placeholder="Cidade">
           <select id="uf-verified" class="input sm"><option value="">Verificação</option><option value="true">Verificados</option><option value="false">Não verificados</option></select>
           <label class="row small" style="gap:6px"><input type="checkbox" id="uf-banned"> Só banidos</label>
-          <button id="uf-csv" class="btn sm">${ic('download')} CSV</button>
+          ${S.demo || (S.me && S.me.owner) ? `<button id="uf-csv" class="btn sm">${ic('download')} CSV</button>` : ''}
         </div>
         <div id="u-table">${skel(8)}</div>
-      </section>`;
+      </section><div id="u-loc" class="grid g2 mt"></div>`;
     const reload = () => { this.f = { q: $('#uf-q').value.trim(), plan_id: $('#uf-plan').value, gender: $('#uf-gender').value, age_range: $('#uf-age').value, city: $('#uf-city').value.trim(), verified: $('#uf-verified').value, banned: $('#uf-banned').checked ? 'true' : '' }; this.load(1); };
     $('#uf-q').addEventListener('input', debounce(reload)); $('#uf-city').addEventListener('input', debounce(reload));
     ['uf-plan', 'uf-gender', 'uf-age', 'uf-verified', 'uf-banned'].forEach(i => $('#' + i).addEventListener('change', reload));
-    $('#uf-csv').onclick = () => this.csv();
+    if ($('#uf-csv')) $('#uf-csv').onclick = () => this.csv();
     bindPager($('#u-table'), p => this.load(p));
+    this.devices();
     await this.load(this.page);
   },
   async load(p = 1) {
@@ -128,7 +130,33 @@ MODULES.users = {
     ], this.rows, { onRow: true, emptyText: 'Nenhum usuário com esses filtros.', stack: true }) + pager(d.pagination);
     bindRows(box, this.rows, u => openUser(u));
   },
-  csv() { const rows = this.rows || []; if (!rows.length) return toast('Carregue a lista primeiro.', 'warn'); const h = ['ID', 'Nome', 'Email', 'Plano', 'Cidade', 'UF', 'Verificado', 'Status', 'Cadastro', 'Último acesso']; const csv = [h].concat(rows.map(u => [u.id, u.name, u.email, u.plan || 'Free', u.city || '', u.state || '', u.verified ? 'sim' : 'não', u.banned ? 'banido' : 'ativo', fdate(u.created_at), fdate(u.last_seen_at)])).map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n'); downloadText(csv, `geomatch_usuarios_${localYMD()}.csv`); }
+  /* Itens 2 e 6: permissão de localização (a escolha guardada e a do celular) e versões do app */
+  async devices() {
+    const d = await get(`${ADMIN}/devices`); const el = $('#u-loc'); if (!el) return; if (!d) { el.innerHTML = ''; return; }
+    const ch = d.choices || [], total = ch.reduce((a, c) => a + c.count, 0) || 1;
+    const choice = panel('Localização: o que cada pessoa escolheu no GeoMatch', bars(ch.map(c => ({ t: c.label, v: c.count, label: `${fmt(c.count)} · ${pct(c.count / total * 100, 0)}` }))), { sub: 'Se alguém diz que sumiu do mapa, veja a escolha na ficha da pessoa antes de procurar defeito.' });
+    const dev = (d.device || []).filter(x => x.total);
+    const device = panel('Permissão no celular (o app informa ao abrir)', !d.reported ? empty('Falta rodar o SQL da migration 20261229140000.') : dev.length ? dev.map(x => `<div class="sec-title">${esc(x.label)} · ${fmt(x.total)}</div>${x.permissions.filter(p => p.count).map(p => `<div class="row small" style="justify-content:space-between"><span>${esc(p.label)}</span><b>${fmt(p.count)}</b></div>`).join('')}`).join('') + `<div class="sec-title">Versões do app · 30 dias</div>${(d.versions || []).map(v => `<div class="row small" style="justify-content:space-between"><span>${esc(v.label)} ${esc(v.version)}</span><b>${fmt(v.count)}</b></div>`).join('') || '<div class="small muted">Nenhum app informou a versão ainda.</div>'}` : empty('Nenhum aparelho informou ainda.', 'Os apps passam a contar ao abrir; no iPhone, "durante o uso" e "sempre" só aparecem se o app enviar.'));
+    el.innerHTML = choice + device;
+  },
+  /* Item 13: a planilha sai do servidor, só para o dono, sem e-mail por padrão e com registro na Auditoria */
+  csv() {
+    if (!S.demo && !(S.me && S.me.owner)) return toast('Só o dono baixa a lista de usuários.', 'warn');
+    const m = modal(`<div class="modal-b"><h3>Baixar a lista de usuários</h3><p class="small muted" style="margin-top:6px">Sai com os filtros da tela. Fica registrado na Auditoria quem baixou, quando, os filtros e o motivo.</p>
+      <label class="check" style="margin-top:14px"><input type="checkbox" id="ux-email"><span>Incluir o e-mail<small>Pede o motivo e o código do celular</small></span></label>
+      <div id="ux-more" class="hidden"><label class="field"><span>Motivo</span><input id="ux-reason" class="input" maxlength="300" placeholder="Ex.: convite para o evento de sábado, pedido do Samuel"></label><label class="field"><span>Código do celular</span><input id="ux-code" class="input otp-input" inputmode="numeric" autocomplete="one-time-code" maxlength="11"></label></div></div>
+      <div class="modal-f"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="ux-go">${ic('download')} Baixar</button></div>`);
+    $('#ux-email', m).onchange = e => $('#ux-more', m).classList.toggle('hidden', !e.target.checked);
+    $('#ux-go', m).onclick = async () => {
+      const withEmail = $('#ux-email', m).checked;
+      const body = Object.assign({}, this.f, { include_email: withEmail, reason: withEmail ? $('#ux-reason', m).value.trim() : '', code: withEmail ? $('#ux-code', m).value.trim() : '' });
+      if (S.demo) { closeLayers(); return toast('Na demonstração a planilha não é gerada.', 'warn'); }
+      const r = await api(`${ADMIN}/users/export`, { method: 'POST', body });
+      if (!r.ok || !(r.data instanceof Blob)) return toast((r.data && r.data.error) || 'Não foi possível gerar a planilha.', 'err');
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(r.data), download: `geomatch_usuarios_${localYMD()}.csv` }); document.body.appendChild(a); a.click(); a.remove();
+      closeLayers(); toast('Planilha baixada. O download ficou na Auditoria.');
+    };
+  }
 };
 function downloadText(text, name, type = 'text/csv;charset=utf-8') { if (window.GM_SHOWCASE) return toast('Nesta prévia online o download fica bloqueado. No painel real o arquivo baixa na hora.', 'warn'); const b = new Blob(['﻿' + text], { type }); const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: name }); document.body.appendChild(a); a.click(); a.remove(); }
 
@@ -145,6 +173,7 @@ async function openUser(base) {
     <div class="sec-title">Plano</div>
     <div class="row"><select id="ud-plan" class="input sm" style="max-width:220px">${pl.map(p => `<option value="${p.id}" ${p.name === (u.plan || 'Free') ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select><button id="ud-plan-save" class="btn sm primary">Trocar plano</button><span class="small muted">Plano pago dado pelo admin vira "cortesia".</span></div>
     ${u.timeline ? `<div class="sec-title">Linha do tempo</div>${u.timeline.map(t => `<div class="feed-item" style="padding:8px 0"><span class="ic">•</span><span>${esc(t.text)}</span><time>${fdt(t.at)}</time></div>`).join('')}` : ''}
+    ${u.location ? `<div class="sec-title">Localização</div><div class="small">${esc(u.location.choice_label || '—')}${u.location.device_permission_label ? ` · no celular: <b>${esc(u.location.device_permission_label)}</b> (${esc(u.location.platform_label || '')}${u.location.app_version ? ' ' + esc(u.location.app_version) : ''}, ${ago(u.location.reported_at)})` : ' · o celular ainda não informou'}</div>` : ''}
     ${u.devices ? `<div class="sec-title">Dispositivos</div>${u.devices.map(x => `<div class="small muted">${esc(x.platform)} · app ${esc(x.app_version)} · ${esc(x.last_ip_city || '')}</div>`).join('')}` : ''}
     <div class="sec-title">Dados cadastrais</div>
     <div class="small muted">ID ${u.id} · ${esc(u.email)} · cadastro ${fdate(u.created_at)} · último acesso ${fdt(u.last_seen_at)} · ${esc(u.education_label || '')}</div>`;

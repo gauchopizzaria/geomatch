@@ -71,7 +71,9 @@ class LikesController < ApplicationController
     @like = Like.new(liker_id: current_user.id, liked_id: liked_user.id)
 
     if @like.save
-      
+      # Pessoa passada no Início: conta para o anúncio (AdSlot — 1 a cada 13)
+      AdSlot.record_swipe!(current_user) if params[:source].blank?
+
       # =====================================================
       # 2. INCREMENTA O CONTADOR (NOVO)
       # =====================================================

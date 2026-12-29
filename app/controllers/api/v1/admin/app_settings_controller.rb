@@ -17,7 +17,8 @@ module Api
       #   voice_messages_enabled  → mensagens de voz no chat
       #   maintenance_mode        → aviso de manutenção para quem não é admin
       #   kyc_ai_auto_approve_threshold → IA só aprova sozinha acima disso
-      #   min_ios/android_version → guardado para o app nativo (/configurations/native.json)
+      #   min_ios/android_version → aviso OBRIGATÓRIO de atualização (AppState, item 6 do painel)
+      #   latest_ios/android_version → aviso leve de atualização, que dá para fechar
       class AppSettingsController < BaseController
         NUMERIC = %w[map_radius_m free_messages_per_day max_photos stories_hours kyc_documents_retention_days].freeze
         BOOLEAN = %w[stories_enabled mimos_enabled wallet_enabled city_search_enabled voice_messages_enabled maintenance_mode].freeze
@@ -29,14 +30,22 @@ module Api
         def update
           incoming = params.require(:settings).permit!.to_h
           changes = {}
+          errors_version = []
           NUMERIC.each { |key| changes[key] = incoming[key].to_i if incoming.key?(key) }
           BOOLEAN.each { |key| changes[key] = ActiveModel::Type::Boolean.new.cast(incoming[key]) == true if incoming.key?(key) }
-          %w[min_ios_version min_android_version].each { |key| changes[key] = incoming[key].to_s.strip if incoming.key?(key) }
+          %w[min_ios_version min_android_version latest_ios_version latest_android_version].each do |key|
+            next unless incoming.key?(key)
+
+            value = incoming[key].to_s.strip
+            errors_version << key if value.present? && !value.match?(/\A\d+(\.\d+){0,3}\z/)
+            changes[key] = value
+          end
           if incoming.key?("kyc_ai_auto_approve_threshold")
             changes["kyc_ai_auto_approve_threshold"] = incoming["kyc_ai_auto_approve_threshold"].to_f.clamp(0.0, 1.0)
           end
 
           errors = []
+          errors << "Versão do app: use números com ponto, como 2.4.1." if errors_version.any?
           errors << "O raio do mapa precisa ficar entre 50 e 5.000 metros." if changes["map_radius_m"] && !changes["map_radius_m"].between?(50, 5000)
           errors << "Mensagens do Free precisam ser 0 ou mais." if changes["free_messages_per_day"]&.negative?
           errors << "Fotos no perfil: de 1 a 12." if changes["max_photos"] && !changes["max_photos"].between?(1, 12)
@@ -50,6 +59,7 @@ module Api
 
           AppConfig.update_app_settings!(changes)
           update_free_likes!(likes) if likes
+          update_free_messages!(changes["free_messages_per_day"]) if changes.key?("free_messages_per_day")
           audit!("settings_updated", 0, changes: changes.merge(likes ? { "free_likes_per_day" => likes } : {}))
           render json: { settings: settings_json }
         end
@@ -58,7 +68,22 @@ module Api
 
         # As chaves photo_filter_* ficam na tela Fotos (Api::V1::Admin::PhotosController)
         def settings_json
-          AppConfig.app_settings.except("free_likes_per_window").reject { |k, _| k.start_with?("photo_filter_") }.merge("free_likes_per_day" => free_likes)
+          settings = AppConfig.app_settings.except("free_likes_per_window").reject { |k, _| k.start_with?("photo_filter_", "ads_") }
+          settings.merge("free_likes_per_day" => free_likes, "free_messages_per_day" => free_messages)
+        end
+
+        # Mensagens do Free: um lugar só, o plano Free (Plan#messages_limit, item 14 do painel).
+        # Sem limite no plano (escolhido na tela "Free, Plus e Gold") aparece vazio.
+        def free_messages
+          plan = AdminMetrics.free_plan
+          plan ? plan.messages_limit : AppConfig.app(:free_messages_per_day).to_i
+        end
+
+        def update_free_messages!(value)
+          plan = AdminMetrics.free_plan
+          return unless plan
+
+          plan.update!(features: (plan.features || {}).merge("messages_per_24h" => value.to_i, "unlimited_messages" => false))
         end
 
         # Curtidas do Free: o limite que vale é o do plano (a cada 5 h)

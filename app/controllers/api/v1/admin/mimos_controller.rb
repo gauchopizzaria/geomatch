@@ -189,7 +189,7 @@ module Api
           stats = MimoTransaction.completed.where(created_at: 30.days.ago..).where.not(mimo_item_id: nil)
                                  .group(:mimo_item_id).pluck(:mimo_item_id, Arel.sql("COUNT(*)"), Arel.sql("SUM(price_cents)"))
                                  .to_h { |id, count, gmv| [ id, { sent_30d: count.to_i, gmv_30d_cents: gmv.to_i } ] }
-          items = MimoItem.unarchived.where.not(tiers: []).ordered.group_by(&:category)
+          items = catalog_scope.ordered.group_by(&:category)
 
           {
             categories: MimoItem.categories(include_inactive: true).map do |category|
@@ -197,6 +197,14 @@ module Api
             end,
             settings: settings_json
           }
+        end
+
+        # Com níveis (saldo) ou voucher de parceiro (item 16, preço único)
+        def catalog_scope
+          scope = MimoItem.unarchived
+          return scope.where.not(tiers: []) unless MimoItem.column_names.include?("reward_kind")
+
+          scope.where("mimo_items.tiers <> '[]'::jsonb OR mimo_items.reward_kind = 'voucher'")
         end
 
         def category_json(category)
@@ -209,7 +217,19 @@ module Api
             position: item.position, active: item.active, featured: item.featured,
             category_id: MimoItem.categories(include_inactive: true).find { |c| c[:key] == item.category }&.dig(:id),
             tiers: item.tier_list,
-            stats: stats || { sent_30d: 0, gmv_30d_cents: 0 } }
+            stats: stats || { sent_30d: 0, gmv_30d_cents: 0 } }.merge(voucher_json(item))
+        end
+
+        # Foto e voucher de parceiro (item 16)
+        def voucher_json(item)
+          out = { photo_url: item.photo_url, reward_kind: item.has_attribute?(:reward_kind) ? item.reward_kind : "balance" }
+          return out unless item.voucher?
+
+          out.merge(price_cents: item.price_cents, partner_id: item.partner_id, partner_name: item.partner&.name,
+                    partner_payout_cents: item.partner_payout_cents, voucher_valid_days: item.voucher_valid_days,
+                    redeem_instructions: item.redeem_instructions, max_quantity: item.max_quantity,
+                    expiry_action: item.expiry_action, codes_source: item.codes_source,
+                    stock_left: VoucherRules.stock_left(item), on_sale: item.voucher_on_sale?)
         end
 
         def settings_json
@@ -236,7 +256,28 @@ module Api
             attrs[:category] = category[:key]
           end
 
-          if data.key?(:tiers)
+          voucher = data[:reward_kind].to_s == "voucher" || (!data.key?(:reward_kind) && item.voucher?)
+          if data.key?(:reward_kind) || voucher
+            return render(json: { error: "Rode o SQL da migration 20261229170000 (vouchers) no banco." }, status: :service_unavailable) && true if voucher && !VoucherRules.available?
+
+            attrs[:reward_kind] = voucher ? "voucher" : "balance" if MimoItem.column_names.include?("reward_kind")
+          end
+
+          if voucher
+            # Voucher: um preço só, parceiro, quanto ele recebe, validade, como retirar,
+            # quantidade máxima, o que acontece se vencer e de onde vêm os códigos
+            %i[partner_id partner_payout_cents voucher_valid_days max_quantity].each do |key|
+              attrs[key] = data[key].presence&.to_i if data.key?(key)
+            end
+            attrs[:redeem_instructions] = data[:redeem_instructions].to_s.strip if data.key?(:redeem_instructions)
+            attrs[:expiry_action] = data[:expiry_action].to_s if data.key?(:expiry_action)
+            attrs[:codes_source] = data[:codes_source].to_s == "partner_list" ? "partner_list" : "geomatch" if data.key?(:codes_source)
+            if data.key?(:price_cents)
+              attrs[:price_cents] = data[:price_cents].to_i
+              attrs[:receiver_value_cents] = receiver_value(attrs[:price_cents]) # se vencer e virar saldo
+            end
+            attrs[:tiers] = []
+          elsif data.key?(:tiers)
             tiers = Array(data[:tiers]).map do |tier|
               tier = tier.respond_to?(:permit) ? tier.permit(:key, :label, :price_cents).to_h : tier.to_h
               { "key" => tier["key"].to_s, "label" => tier["label"].to_s.strip, "price_cents" => tier["price_cents"].to_i }
@@ -256,6 +297,17 @@ module Api
           elsif created
             return render(json: { error: "O mimo precisa dos 3 níveis: Simples, Especial e Premium." }, status: :unprocessable_entity) && true
           end
+
+          # Foto (multipart item[photo]) — pelo Cloudinary; sem foto, o emoji
+          photo = data[:photo]
+          if photo.respond_to?(:content_type)
+            unless photo.content_type.to_s.start_with?("image/") && photo.size <= 5.megabytes
+              return render(json: { error: "Foto: envie uma imagem de até 5 MB." }, status: :unprocessable_entity) && true
+            end
+
+            item.photo.attach(photo)
+          end
+          item.photo.purge_later if ActiveModel::Type::Boolean.new.cast(data[:remove_photo]) && item.photo.attached?
 
           before = item.attributes.slice("name", "active", "tiers", "category")
           if item.update(attrs)

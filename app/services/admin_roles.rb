@@ -19,13 +19,13 @@ module AdminRoles
 
   # Telas (áreas) da Central. As chaves batem com as rotas do admin_central (#overview, #map…)
   AREAS = %w[
-    overview map users cities growth engagement revenue mimos wallet plans
+    overview map users cities growth engagement revenue mimos wallet plans tiers coupons ads vouchers
     kyc reports stories safety photos market broadcast prompts settings logs system team
     visits siteedit
   ].freeze
 
   ROLE_AREAS = {
-    "finance" => %w[overview revenue mimos wallet plans],
+    "finance" => %w[overview revenue mimos wallet plans tiers coupons ads vouchers],
     "support" => %w[overview users kyc reports stories safety photos],
     "content" => %w[visits siteedit]
   }.freeze

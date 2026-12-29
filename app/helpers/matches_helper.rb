@@ -96,7 +96,8 @@ module MatchesHelper
     mimo = message.mimo_preview
 
     card = content_tag(:span, class: "msg-mimo") do
-      content_tag(:span, mimo[:icon] || "🎁", class: "msg-mimo-art", aria: { hidden: true }) +
+      content_tag(:span, (mimo[:photo] ? image_tag(mimo[:photo], alt: "", class: "msg-mimo-photo") : (mimo[:icon] || "🎁")),
+                  class: "msg-mimo-art", aria: { hidden: true }) +
         content_tag(:span, class: "msg-mimo-body") do
           content_tag(:span, mine ? "Você enviou um mimo" : "Mimo para você", class: "msg-mimo-kicker") +
             content_tag(:strong, mimo[:label], class: "msg-mimo-label") +

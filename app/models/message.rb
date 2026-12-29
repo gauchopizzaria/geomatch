@@ -143,6 +143,7 @@ class Message < ApplicationRecord
       role:    mimo_gift? ? "gift" : "thanks",
       label:   mimo.display_label,
       icon:    mimo.display_icon,
+      photo:   mimo.mimo_item&.photo_url, # foto do mimo (item 16); o emoji fica de reserva
       price:   Money.new(mimo.price_cents, "BRL").format,
       message: mimo_gift? ? mimo.message.presence : nil,
       url:     Rails.application.routes.url_helpers.mimo_celebration_page_path(mimo.id)

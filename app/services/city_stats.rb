@@ -18,7 +18,7 @@ class CityStats
     week   = 7.days.ago
     totals = {
       active:   users.where("last_seen_at > ?", week).group(:city, :state).count,
-      online:   users.where("last_seen_at > ?", 5.minutes.ago).group(:city, :state).count,
+      online:   users.where("last_seen_at > ?", User::ONLINE_WINDOW.ago).group(:city, :state).count,
       new:      users.where("created_at > ?", week).group(:city, :state).count,
       verified: users.where(verified: true).group(:city, :state).count,
       female:   users.where(gender: %w[Mulher mulher Feminino]).group(:city, :state).count,

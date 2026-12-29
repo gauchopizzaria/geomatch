@@ -1,0 +1,23 @@
+// Aviso de atualização do app (app_state.js, item 6 do painel do ADM 2)
+.gm-update {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10050;
+  padding: 0 12px calc(12px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.gm-update--required {
+  top: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .72); pointer-events: auto; padding: 24px;
+}
+.gm-update__card {
+  pointer-events: auto; max-width: 420px; margin: 0 auto; padding: 20px;
+  border-radius: 20px; background: #15110c; color: #f6efe3;
+  border: 1px solid rgba(212, 175, 55, .35); box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+  display: grid; gap: 10px; text-align: center;
+}
+.gm-update__title { margin: 0; font-size: 18px; font-weight: 800; color: #d4af37; }
+.gm-update__text { margin: 0; font-size: 14px; line-height: 1.45; opacity: .9; }
+.gm-update__primary {
+  display: block; padding: 13px 16px; border-radius: 999px; text-decoration: none;
+  background: #d4af37; color: #15110c; font-weight: 800;
+}
+.gm-update__later { background: none; border: 0; color: inherit; opacity: .75; font-size: 14px; padding: 6px; }

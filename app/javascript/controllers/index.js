@@ -168,3 +168,6 @@ application.register("photo-crop", PhotoCropController)
 
 import AnnouncementSheetController from "./announcement_sheet_controller"
 application.register("announcement-sheet", AnnouncementSheetController)
+
+import SponsoredController from "./sponsored_controller"
+application.register("sponsored", SponsoredController)

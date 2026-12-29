@@ -1,0 +1,33 @@
+<%# Ativar cupom pelo site (item 15 do painel). Estilos .ba-* em banned_account.scss %>
+<div class="ba-page">
+  <div class="ba-card">
+    <% if @usable && @plan %>
+      <h1 class="ba-title">GeoMatch <%= @plan.name %> por <%= pluralize(@coupon.duration_days, "dia", plural: "dias") %></h1>
+      <p class="ba-text">Com o cupom <b><%= @code %></b> você usa tudo do <%= @plan.name %>, sem pagar nada. No fim do prazo a conta volta sozinha ao plano que você tinha, sem cobrança.</p>
+      <% if @coupon.partner.present? && @coupon.has_attribute?(:partner) %>
+        <div class="ba-reason"><span>Oferecido por</span><b><%= @coupon.partner %></b></div>
+      <% end %>
+      <% if @coupon.expires_at %>
+        <div class="ba-reason"><span>Ative até</span><b><%= l(@coupon.expires_at, format: "%d/%m/%Y") %></b></div>
+      <% end %>
+    <% else %>
+      <h1 class="ba-title">Cupom indisponível</h1>
+      <p class="ba-text">O cupom <b><%= @code %></b> não existe, foi pausado, venceu ou as vagas acabaram.</p>
+    <% end %>
+  </div>
+
+  <div class="ba-actions">
+    <% if @usable && @plan %>
+      <% if @ios_app %>
+        <p class="ba-text">No app do iPhone o cupom não pode ser ativado. Abra <b>geomatchbr.com.br/cupom/<%= @code %></b> no Safari, entre na sua conta e toque em Ativar.</p>
+      <% elsif user_signed_in? %>
+        <%= button_to "Ativar o #{@plan.name}", activate_coupon_page_path(@code), method: :post, class: "ba-primary", form: { data: { turbo: false } } %>
+      <% else %>
+        <%= link_to "Criar conta e ativar", new_user_registration_path, class: "ba-primary" %>
+        <%= link_to "Já tenho conta: entrar", new_user_session_path, class: "ba-secondary" %>
+      <% end %>
+    <% else %>
+      <%= link_to "Ir para o GeoMatch", root_path, class: "ba-primary" %>
+    <% end %>
+  </div>
+</div>

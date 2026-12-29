@@ -23,7 +23,9 @@ module Api
               last_run_at: last_check&.created_at&.iso8601,
               status: last_check&.status,
               divergences: last_check ? WalletReconciliation.where(created_at: last_check.created_at.beginning_of_day..).where.not(discrepancy_cents: 0).count : 0,
-              pending_deposits: Payment.where(payment_type: "wallet_deposit", state: %w[created pending]).where(created_at: 2.days.ago..).count
+              pending_deposits: Payment.where(payment_type: "wallet_deposit", state: %w[created pending]).where(created_at: 2.days.ago..).count,
+              # Vouchers de parceiro (item 16): a retirar e o que falta pagar a cada parceiro
+              vouchers: VoucherRules.reconciliation
             },
             daily: daily(since, paid)
           }

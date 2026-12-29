@@ -55,6 +55,10 @@
   </div>
 
   <nav class="ms-chips" aria-label="Categorias" data-mimo-send-target="chips">
+    <% if @ad %>
+      <button type="button" class="ms-chip ms-chip--partner" data-mimo-send-target="chip" data-category="parceiros"
+              data-action="mimo-send#jump">★ Parceiros</button>
+    <% end %>
     <% @catalog.each_with_index do |category, index| %>
       <button type="button" class="ms-chip<%= " is-active" if index.zero? %>"
               data-mimo-send-target="chip" data-category="<%= category[:key] %>"
@@ -76,6 +80,10 @@
   <% end %>
   <% end %>
 
+  <% if @ad %>
+    <%= render "ads/mimos_card", ad: @ad, receiver: @receiver, can_share: @ad_can_share %>
+  <% end %>
+
   <% if @catalog.empty? %>
     <p class="ms-empty">Nenhum mimo disponível no momento.</p>
   <% end %>
@@ -94,19 +102,25 @@
 
       <div class="ms-grid">
         <% category[:items].each do |item| %>
-          <% tiers = item.tier_list.map { |t| t.merge(price: mimo_money(t[:price_cents]),
-                                                      receiver: mimo_money(MimoFeeCalculator.receiver_value_cents(t[:price_cents]))) } %>
+          <%# Voucher de parceiro (item 16): um preço só; quem recebe retira o produto na loja %>
+          <% tiers = (item.voucher? ? [ item.voucher_tier ] : item.tier_list).map { |t| t.merge(price: mimo_money(t[:price_cents]),
+                                                      receiver: item.voucher? ? "o produto na #{item.partner&.name}" : mimo_money(MimoFeeCalculator.receiver_value_cents(t[:price_cents]))) } %>
           <button type="button" class="ms-card<%= " is-selected" if item == first_item %>"
                   data-mimo-send-target="card"
                   data-action="mimo-send#choose"
                   data-item-id="<%= item.id %>"
                   data-name="<%= item.name %>"
                   data-icon="<%= item.icon %>"
+                  data-photo="<%= item.photo_url %>"
                   data-tiers="<%= tiers.to_json %>"
                   aria-haspopup="dialog">
-            <span class="ms-card-icon" aria-hidden="true"><%= item.icon %></span>
+            <span class="ms-card-icon" aria-hidden="true"><% if item.photo_url %><img class="ms-card-photo" src="<%= item.photo_url %>" alt=""><% else %><%= item.icon %><% end %></span>
             <strong class="ms-card-name"><%= item.name %></strong>
-            <span class="ms-card-price">a partir de <%= mimo_money(item.starting_price_cents) %></span>
+            <% if item.voucher? %>
+              <span class="ms-card-price"><%= mimo_money(item.price_cents) %> · retira na loja</span>
+            <% else %>
+              <span class="ms-card-price">a partir de <%= mimo_money(item.starting_price_cents) %></span>
+            <% end %>
           </button>
         <% end %>
       </div>

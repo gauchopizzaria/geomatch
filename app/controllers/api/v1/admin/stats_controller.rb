@@ -11,7 +11,7 @@ module Api
 
           @stats = {
             total_users:              User.count,
-            active_now:               User.where('last_seen_at > ?', 5.minutes.ago).count,
+            active_now:               User.online_now.count,
             new_today:                User.where('created_at > ?', now.beginning_of_day).count,
             dau:                      User.where('last_seen_at > ?', 24.hours.ago).count,
             mau:                      User.where('last_seen_at > ?', 30.days.ago).count,

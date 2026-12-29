@@ -87,12 +87,14 @@
       <%= f.hidden_field :street, data: { address_target: "street" } %>
     </div>
 
+    <% unless ios_native_app? # regra 3.1.1 da Apple: no iPhone o cupom é ativado pelo site %>
     <details class="cup"<%= " open" if params.dig(:user, :coupon_code).present? %>>
       <summary>Tenho um cupom</summary>
       <div class="ci"><%= f.text_field :coupon_code, value: params.dig(:user, :coupon_code), autocomplete: "off",
                                        placeholder: "Ex.: PRIMEIROACESSO", aria: { label: "Código do cupom" },
                                        style: "text-transform: uppercase" %></div>
     </details>
+    <% end %>
 
     <label class="ck">
       <input type="checkbox" name="user[marketing_opt_in]" value="1" <%= "checked" if params.dig(:user, :marketing_opt_in) == "1" %>>

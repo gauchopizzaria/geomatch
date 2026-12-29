@@ -17,12 +17,12 @@ module Api
         AREA_OF = {
           "stats" => :overview, "activity" => :overview,
           "live_map" => :map, "heatmap" => :map,
-          "users" => :users, "cities" => :cities,
+          "users" => :users, "devices" => :users, "cities" => :cities,
           "analytics" => :growth, "funnel" => :growth, "feature_adoption" => :growth, "insights" => :growth,
           "engagement" => :engagement,
           "revenue" => :revenue, "mimos" => :mimos,
           "wallet" => :wallet, "payouts" => :wallet, "withdrawals" => :wallet,
-          "plans" => :plans, "settings" => :plans,
+          "plans" => :plans, "settings" => :plans, "tiers" => :tiers, "coupons" => :coupons, "ads" => :ads, "vouchers" => :vouchers,
           "moderation" => :kyc, "reports" => :reports, "stories" => :stories, "safety" => :safety, "photos" => :photos,
           "market_report" => :market, "broadcasts" => :broadcast, "prompts" => :prompts,
           "app_settings" => :settings, "logs" => :logs, "performance" => :system, "team" => :team
@@ -161,7 +161,7 @@ module Api
         end
 
         def online?(user)
-          user.last_seen_at.present? && user.last_seen_at > 5.minutes.ago
+          user.online? # User::ONLINE_WINDOW
         end
 
         def days_param(default = 30, max: 365)

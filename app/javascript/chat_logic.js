@@ -766,7 +766,7 @@ document.addEventListener('turbo:load', () => {
       ? `<a class="msg-mimo-link" href="${escapeHtml(mimo.url)}">Ver mimo</a>`
       : '';
     return `<span class="msg-mimo">` +
-             `<span class="msg-mimo-art" aria-hidden="true">${escapeHtml(mimo.icon || '🎁')}</span>` +
+             `<span class="msg-mimo-art" aria-hidden="true">${typeof mimo.photo === 'string' && mimo.photo.startsWith('/') ? `<img class="msg-mimo-photo" src="${escapeHtml(mimo.photo)}" alt="">` : escapeHtml(mimo.icon || '🎁')}</span>` +
              `<span class="msg-mimo-body">` +
                `<span class="msg-mimo-kicker">${isSender ? 'Você enviou um mimo' : 'Mimo para você'}</span>` +
                `<strong class="msg-mimo-label">${escapeHtml(mimo.label)}</strong>` +

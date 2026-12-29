@@ -208,6 +208,7 @@ class User < ApplicationRecord
   }
 
   # Fora da descoberta: modo oculto e conta congelada
+  MAP_FRESH_WINDOW = 5.minutes # posição "de agora" no mapa
   scope :visible,       -> { where(invisible: [false, nil]).not_frozen }
   scope :not_frozen,    -> { account_freezing? ? where(frozen_at: nil) : all }
   # "Explorar cidades": tira quem ligou o olho daquela tela (só dela — o mapa usa :visible)
@@ -216,7 +217,11 @@ class User < ApplicationRecord
   # nos últimos 5 minutos. O heartbeat (presence.js) bate a cada 60s; o threshold
   # de 5 min tolera bloqueios breves de ecrã e quedas de rede temporárias.
   # Quem fechar o app sem fazer logout desaparece ao fim de 5 min de inatividade.
-  scope :online_on_map, -> { where('last_location_updated_at >= ?', 5.minutes.ago) }
+  scope :online_on_map, -> { where('last_location_updated_at >= ?', MAP_FRESH_WINDOW.ago) }
+  # Quem está no mapa AGORA — a regra do mapa do app, num lugar só (item 1 do painel): posição
+  # dos últimos 5 minutos, sem ocultos, congelados, banidos nem quem desligou a localização.
+  # Usada pela descoberta e pelo Mapa ao vivo da Central; se mudar, muda nos dois.
+  scope :on_map_now, -> { online_on_map.visible.sharing_location.where(banned_at: nil) }
   # "Localização em tempo real": só quem autorizou aparece no mapa (LGPD).
   # nil = ainda não respondeu à tela de autorização = não compartilha.
   scope :sharing_location, -> { where(share_location: true) }
@@ -235,103 +240,104 @@ class User < ApplicationRecord
   # REGRAS DOS PLANOS (ATUALIZADO)
   # =========================================================
 
-  # 1. Pode usar o MODO INVISÍVEL?
-  # Regra: Só Gold pode (ou se o JSON permitir explicitamente)
+  # =========================================================
+  # PLANO EM VIGOR (itens 14 e 15 do painel do ADM 2)
+  # =========================================================
+  # O cupom dá um plano por um prazo (coupon_plan_id/coupon_plan_until), separado do
+  # plano pago: quem já paga não perde os dias pagos e, no fim do prazo, volta sozinho
+  # ao plano que tinha. Vale o melhor dos dois. Todas as permissões abaixo leem daqui.
+  def coupon_plan
+    return nil unless has_attribute?(:coupon_plan_until) && coupon_plan_id.present? && coupon_plan_until&.future?
+
+    @coupon_plan = nil if @coupon_plan && @coupon_plan.id != coupon_plan_id
+    @coupon_plan ||= Plan.find_by(id: coupon_plan_id)
+  end
+
+  def effective_plan
+    granted = coupon_plan
+    return plan if granted.nil?
+    return granted if plan.nil?
+
+    plan.rank >= granted.rank ? plan : granted
+  end
+
+  def on_coupon_plan?
+    coupon_plan.present? && effective_plan == coupon_plan
+  end
+
+  # Regra do plano em vigor. Se o dono piorou um limite do plano pago (menos ois,
+  # menos mensagens, sem modo oculto), quem já tinha pago antes mantém o valor antigo
+  # até renovar (PlanRules guarda em features["grandfathered"]).
+  def plan_rule(rule)
+    current = effective_plan
+    return nil unless current
+
+    kept = grandfathered_rule(current, rule)
+    kept ? kept[:value] : current.public_send(rule)
+  end
+
+  def grandfathered_rule(current, rule)
+    kept = current.flags[:grandfathered]
+    return nil unless kept.is_a?(Hash) && kept["values"].is_a?(Hash) && kept["values"].key?(rule.to_s)
+    return nil unless current.id == plan_id && premium?
+
+    since = Time.zone.parse(kept["since"].to_s)
+    paid_at = last_paid_at_for(current)
+    since && paid_at && paid_at < since ? { value: kept["values"][rule.to_s] } : nil
+  rescue ArgumentError
+    nil
+  end
+
+  def last_paid_at_for(target)
+    @last_paid_at ||= {}
+    return @last_paid_at[target.id] if @last_paid_at.key?(target.id)
+
+    @last_paid_at[target.id] = payments.approved.where(plan_id: target.id).maximum(Arel.sql("COALESCE(paid_at, created_at)"))
+  end
+
+  # 1. Pode usar o MODO INVISÍVEL? (tela "Free, Plus e Gold": invisible_mode)
   def can_use_invisible_mode?
-    features = (plan.features || {}).with_indifferent_access
-    return true if features[:allow_invisible] == true
-    
-    plan.name == 'Gold'
+    plan_rule(:allows_invisible?) == true
   end
 
   # =========================================================
-  # LÓGICA DE LIMITES (CORRIGIDA E BLINDADA)
+  # LIMITES (ois a cada 5 horas, mensagens a cada 24 horas) — Plan#likes_limit/#messages_limit
   # =========================================================
 
-  # 1. Verifica se pode dar LIKE
+  # 1. Verifica se pode dar OI
   def can_like?
-    # O truque está aqui: .with_indifferent_access
-    features = (plan.features || {}).with_indifferent_access
+    limit = plan_rule(:likes_limit)
+    return true if limit.nil?
 
-    # 1. Se for ilimitado (Plus ou Gold)
-    return true if features[:likes_right_unlimited] == true
-
-    # 2. Se tiver limite numérico (Free: 47)
-    limit = features[:likes_right_limit]
-    
-    if limit.present?
-      # Regra de Reset: 5 horas
-      if last_like_reset_at.nil? || Time.current > (last_like_reset_at + 5.hours)
-        reset_likes_counter!
-      end
-      
-      # Verifica saldo atual
-      return likes_count < limit.to_i
-    end
-
-    # FAILSAFE: Se o usuário é FREE e não achou limite, BLOQUEIA por padrão 47
-    if plan.name == 'Free'
-      return likes_count < 47
-    end
-
-    true
+    reset_likes_counter! if last_like_reset_at.nil? || Time.current > (last_like_reset_at + Plan::LIKES_WINDOW)
+    likes_count < limit.to_i
   end
 
-  # 2. Incrementa o contador de LIKE
+  # 2. Incrementa o contador de OI
   def increment_likes!
-    features = (plan.features || {}).with_indifferent_access
-    
-    unless features[:likes_right_unlimited] == true
-      update(last_like_reset_at: Time.current) if likes_count == 0
-      increment!(:likes_count)
-    end
+    return if plan_rule(:likes_limit).nil?
+
+    update(last_like_reset_at: Time.current) if likes_count == 0
+    increment!(:likes_count)
   end
 
   # 3. Verifica se pode enviar MENSAGEM
   def can_send_message?
-    features = (plan.features || {}).with_indifferent_access
-    dm_config = (features[:direct_messages] || {}).with_indifferent_access
+    limit = plan_rule(:messages_limit)
+    return true if limit.nil?
 
-    # --- REGRA 1: Plus e Gold são ILIMITADOS ---
-    return true if ['Plus', 'Gold'].include?(plan.name)
-
-    # --- REGRA 2: Créditos avulsos desbloqueiam envio para qualquer plano ---
+    # Créditos avulsos desbloqueiam envio para qualquer plano
     return true if one_off_message_credits > 0
 
-    # --- REGRA 3: Free tem limite diário de 3 ---
-    if plan.name == 'Free'
-      limit = AppConfig.app(:free_messages_per_day).to_i # Central de administração (padrão 3)
-
-      if last_message_reset_at.nil? || Time.current > (last_message_reset_at + 24.hours)
-        reset_messages_counter!
-      end
-
-      return messages_count < limit
-    end
-
-    # Fallback: usa o JSON do banco
-    return false if dm_config[:enabled] == false
-    return true if features[:unlimited_messages] == true || dm_config[:daily_limit].nil?
-
-    limit = dm_config[:daily_limit]
-    if limit.present?
-      if last_message_reset_at.nil? || Time.current > (last_message_reset_at + 24.hours)
-        reset_messages_counter!
-      end
-      return messages_count < limit.to_i
-    end
-
-    true
+    reset_messages_counter! if last_message_reset_at.nil? || Time.current > (last_message_reset_at + Plan::MESSAGES_WINDOW)
+    messages_count < limit.to_i
   end
 
   # 4. Incrementa o contador de MENSAGEM (consome crédito avulso se houver)
   def increment_messages!
-    features = (plan.features || {}).with_indifferent_access
-    is_unlimited = ['Plus', 'Gold'].include?(plan.name) || features[:unlimited_messages] == true
+    return if plan_rule(:messages_limit).nil?
 
-    return if is_unlimited
-
-    # Prioridade: consome crédito avulso antes do limite diário do plano
+    # Prioridade: consome crédito avulso antes do limite do plano
     if one_off_message_credits > 0
       use_message_credit!
     else
@@ -752,7 +758,7 @@ class User < ApplicationRecord
   end
 
   def can_hide_age?
-    plan.present? && plan.allows_hide_age?
+    effective_plan.present? && effective_plan.allows_hide_age?
   end
 
   # Só vale enquanto o plano permitir: se o Gold vencer, a idade volta a aparecer
@@ -767,7 +773,7 @@ class User < ApplicationRecord
   end
 
   def can_hide_ads?
-    plan.present? && plan.allows_hide_ads?
+    effective_plan.present? && effective_plan.allows_hide_ads?
   end
 
   # Só vale enquanto o plano permitir: se o Gold vencer, os anúncios voltam
@@ -782,8 +788,11 @@ class User < ApplicationRecord
     age_hidden? ? nil : age
   end
 
-  # "Online agora": usou o app há pouco (o filtro "Online agora" da tela de início usa o mesmo)
-  ONLINE_WINDOW = 2.minutes
+  # "Online agora": usou o app há pouco. Um significado só para o app e a Central (item 1
+  # do painel): antes eram 2, 5 ou 10 minutos, conforme a tela. Os mesmos 5 minutos do
+  # mapa (online_on_map), que o heartbeat de 60 s mantém.
+  ONLINE_WINDOW = 5.minutes
+  scope :online_now, -> { where("users.last_seen_at > ?", ONLINE_WINDOW.ago) }
 
   def online?
     last_seen_at.present? && last_seen_at > ONLINE_WINDOW.ago
@@ -871,16 +880,16 @@ class User < ApplicationRecord
   # senão consulta o JSON de features do plano.
   def has_feature?(feature_name)
     return true if premium?
-    features = (plan.features || {}).with_indifferent_access
-    features[feature_name] == true
+
+    effective_plan&.feature?(feature_name) == true
   end
 
   # 1. Pode ver quem curtiu ELE? (Aba "Quem te curtiu")
   # Free: Não | Plus: Sim | Gold: Sim | Premium (cupom): Sim
   def can_see_who_liked_me?
     return true if premium?
-    features = (plan.features || {}).with_indifferent_access
-    features[:see_who_liked_me] == true
+
+    effective_plan&.feature?(:see_who_liked_me) == true
   end
 
   # ---------- Ois recebidos (Conexões › "Te deram oi") ----------
@@ -929,66 +938,39 @@ class User < ApplicationRecord
   # Responder as perguntas do perfil de outras pessoas (a resposta vira mensagem): só Gold.
   # Quem não é Gold vê o aviso "Responda perguntas com o Gold" (users/_prompt_gold_modal).
   def can_reply_prompts?
-    return false unless plan
-    features = (plan.features || {}).with_indifferent_access
-    plan.code.to_s == "gold" || plan.name.to_s == "Gold" || features[:reply_prompts] == true
+    effective_plan&.allows_reply_prompts? == true
   end
 
   # 2. Pode ver quem ELE curtiu? (Aba "Você curtiu")
   # Free: Não | Plus: Sim | Gold: Sim | Premium (cupom): Sim
   def can_see_who_i_liked?
     return true if premium?
-    features = (plan.features || {}).with_indifferent_access
-    features[:see_who_i_liked] == true
+
+    effective_plan&.feature?(:see_who_i_liked) == true
   end
 
   # Free: Não | Plus: Não | Gold: Sim | Premium (cupom): Sim
   def can_rewind?
     return true if premium?
-    features = (plan.features || {}).with_indifferent_access
-    features[:rewind_profile] == true
+
+    effective_plan&.feature?(:rewind_profile) == true
   end
 
   # Free: Não | Plus: Não | Gold: Sim | Premium (cupom): Sim
   def can_search_by_distance?
     return true if premium?
-    features = (plan.features || {}).with_indifferent_access
-    features[:search_by_distance] == true
+
+    effective_plan&.feature?(:search_by_distance) == true
   end
 
   # =========================================================
   # CUPONS
   # =========================================================
 
-  # Aplica um cupom ao usuário, concedendo dias de acesso premium.
+  # Ativa um cupom: dá o plano do cupom inteiro pelo prazo (CouponActivation, item 15)
   # Retorna { success: Boolean, message: String }.
   def apply_coupon(coupon_code)
-    coupon = Coupon.active.find_by(code: coupon_code.to_s.strip.upcase)
-
-    return { success: false, message: "Cupom inválido ou expirado." } unless coupon
-    return { success: false, message: "Você já usou este cupom." } if user_coupons.exists?(coupon: coupon)
-    return { success: false, message: "Limite de usos para este cupom atingido." } unless coupon.available?
-
-    case coupon.discount_type
-    when 'free_access'
-      # Concede acesso premium por `duration_days`, estendendo a partir do maior
-      # entre o premium atual (se ainda válido) e o momento presente.
-      current_premium_until = premium_until || Time.current
-      new_premium_until     = [current_premium_until, Time.current].max + coupon.duration_days.days
-
-      transaction do
-        update!(premium_until: new_premium_until)
-        coupon.increment_usage!
-        user_coupons.create!(coupon: coupon, applied_at: Time.current)
-      end
-
-      { success: true, message: "Cupom aplicado com sucesso! Você ganhou #{coupon.duration_days} dias de acesso premium." }
-    else
-      { success: false, message: "Tipo de cupom não suportado." }
-    end
-  rescue => e
-    Rails.logger.error "Erro ao aplicar cupom #{coupon_code} para User##{id}: #{e.message}"
-    { success: false, message: "Ocorreu um erro ao aplicar o cupom. Tente novamente." }
+    CouponActivation.call(self, coupon_code)
   end
 
   # Conta apagada ou banida: a assinatura no cartão (Mercado Pago) não pode continuar

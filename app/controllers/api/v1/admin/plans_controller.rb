@@ -74,7 +74,7 @@ module Api
         # Atualiza um plano existente
         def update
           attrs = plan_params.except(:features)
-          attrs[:features] = merged_features(@plan.features) if params.dig(:plan, :features) || params.dig(:plan, :has_incognito) != nil
+          attrs[:features] = merged_features(@plan.features) if params.dig(:plan, :features)
           old_price = @plan.price_cents
           if @plan.update(attrs)
             audit!('plan_updated', @plan, name: @plan.name, price_from: old_price, price_to: @plan.price_cents)
@@ -118,6 +118,8 @@ module Api
             value = case central
                     when "hide_age" then plan.allows_hide_age?
                     when "hide_ads" then plan.allows_hide_ads?
+                    when "unlimited_messages" then plan.messages_limit.nil?
+                    when "unlimited_map" then plan.likes_limit.nil?
                     else flags[app] == true
                     end
             [ central, value ]
@@ -133,11 +135,12 @@ module Api
           incoming.each do |key, value|
             app_key = FEATURE_KEYS[key.to_s] || key.to_s
             next if %w[has_incognito has_boost].include?(app_key)
+            # Ois, mensagens e modo oculto mudam só pela tela "Free, Plus e Gold" (PlanRules, item 14):
+            # aqui eles salvavam sem mudar nada no app
+            next if %w[unlimited_messages likes_right_unlimited allow_invisible invisible_mode].include?(app_key)
 
             flags[app_key] = ActiveModel::Type::Boolean.new.cast(value) == true
           end
-          incognito = params.dig(:plan, :has_incognito)
-          flags["allow_invisible"] = ActiveModel::Type::Boolean.new.cast(incognito) == true unless incognito.nil?
           flags
         end
 
@@ -157,9 +160,7 @@ module Api
             :price_currency,
             :duration_days,
             :duration_months,
-            :max_likes_per_day,
             :has_boost,
-            :has_incognito,
             :active,
             :is_recommended,
             features: {}
@@ -179,9 +180,12 @@ module Api
             price_formatted: format_price(plan.price_cents, plan.price_currency),
             duration_days: plan.duration_days,
             duration_months: plan.duration_months,
-            max_likes_per_day: plan['max_likes_per_day'] || 50,
+            # Os mesmos números da tela "Free, Plus e Gold" (Plan#likes_limit/#messages_limit)
+            max_likes_per_day: plan.likes_limit || 0,
+            likes_limit: plan.likes_limit,
+            messages_limit: plan.messages_limit,
             has_boost: !!plan['has_boost'],
-            has_incognito: !!plan['has_incognito'],
+            has_incognito: plan.allows_invisible?,
             active: plan.active == true,
             is_recommended: plan.is_recommended == true,
             features: central_features(plan),

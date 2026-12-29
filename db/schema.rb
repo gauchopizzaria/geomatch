@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -98,6 +98,39 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
     t.index ["user_id"], name: "index_admin_mfa_credentials_on_user_id", unique: true
   end
 
+  create_table "ads", force: :cascade do |t|
+    t.boolean "active", default: true, null: false
+    t.boolean "adult", default: false, null: false
+    t.datetime "archived_at"
+    t.string "brand", null: false
+    t.string "city"
+    t.datetime "created_at", null: false
+    t.bigint "created_by_id"
+    t.datetime "ends_at"
+    t.string "footer_notice"
+    t.string "highlight"
+    t.integer "impressions_count", default: 0, null: false
+    t.string "instagram"
+    t.integer "instagram_clicks", default: 0, null: false
+    t.integer "max_age"
+    t.string "media_kind"
+    t.integer "min_age"
+    t.string "phrase"
+    t.string "placement", default: "home", null: false
+    t.jsonb "plan_codes", default: ["free", "plus", "gold"], null: false
+    t.integer "share_clicks", default: 0, null: false
+    t.integer "site_clicks", default: 0, null: false
+    t.string "site_label"
+    t.string "site_url"
+    t.datetime "starts_at"
+    t.string "title", null: false
+    t.datetime "updated_at", null: false
+    t.integer "video_seconds"
+    t.string "whatsapp"
+    t.integer "whatsapp_clicks", default: 0, null: false
+    t.index ["placement", "active"], name: "index_ads_on_placement_and_active"
+  end
+
   create_table "announcement_views", force: :cascade do |t|
     t.bigint "announcement_id", null: false
     t.datetime "created_at", null: false
@@ -177,17 +210,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
 
   create_table "coupons", force: :cascade do |t|
     t.boolean "active", default: true
+    t.string "batch_key"
     t.string "code", null: false
     t.datetime "created_at", null: false
+    t.bigint "created_by_id"
     t.text "description"
     t.string "discount_type", null: false
     t.integer "duration_days"
     t.datetime "expires_at"
+    t.string "kind", default: "event", null: false
+    t.boolean "new_accounts_only", default: false, null: false
+    t.string "partner"
     t.jsonb "plan_codes", default: [], null: false
+    t.datetime "starts_at"
+    t.string "target_email"
     t.datetime "updated_at", null: false
     t.integer "usage_limit"
     t.integer "used_count", default: 0
     t.index ["active"], name: "index_coupons_on_active"
+    t.index ["batch_key"], name: "index_coupons_on_batch_key"
     t.index ["code"], name: "index_coupons_on_code", unique: true
   end
 
@@ -265,18 +306,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
     t.boolean "active", default: true, null: false
     t.datetime "archived_at"
     t.string "category"
+    t.string "codes_source", default: "geomatch", null: false
     t.datetime "created_at", null: false
     t.text "description"
+    t.string "expiry_action", default: "balance", null: false
     t.boolean "featured", default: false, null: false
     t.string "icon"
+    t.integer "max_quantity"
     t.string "name", null: false
+    t.bigint "partner_id"
+    t.integer "partner_payout_cents"
     t.integer "position", default: 0, null: false
     t.integer "price_cents", default: 0, null: false
     t.string "price_currency", default: "BRL", null: false
     t.integer "receiver_value_cents", default: 0, null: false
     t.string "receiver_value_currency", default: "BRL", null: false
+    t.text "redeem_instructions"
+    t.string "reward_kind", default: "balance", null: false
     t.jsonb "tiers", default: [], null: false
     t.datetime "updated_at", null: false
+    t.integer "voucher_valid_days"
     t.index ["active"], name: "index_mimo_items_on_active"
     t.index ["category"], name: "index_mimo_items_on_category"
     t.index ["name"], name: "index_mimo_items_on_name", unique: true
@@ -328,6 +377,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
     t.index ["notifiable_type", "notifiable_id"], name: "index_notifications_on_notifiable"
     t.index ["recipient_id", "read_at"], name: "index_notifications_on_recipient_id_and_read_at"
     t.index ["recipient_id"], name: "index_notifications_on_recipient_id"
+  end
+
+  create_table "partner_codes", force: :cascade do |t|
+    t.string "code", null: false
+    t.datetime "created_at", null: false
+    t.bigint "mimo_item_id", null: false
+    t.bigint "partner_id", null: false
+    t.datetime "updated_at", null: false
+    t.uuid "voucher_id"
+    t.index ["mimo_item_id", "code"], name: "index_partner_codes_on_mimo_item_id_and_code", unique: true
+    t.index ["mimo_item_id"], name: "index_partner_codes_free", where: "(voucher_id IS NULL)"
+  end
+
+  create_table "partners", force: :cascade do |t|
+    t.string "access_code_digest"
+    t.string "city"
+    t.string "contact"
+    t.datetime "created_at", null: false
+    t.string "kind"
+    t.string "name", null: false
+    t.string "status", default: "active", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "payments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -684,6 +755,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
     t.datetime "applied_at", null: false
     t.bigint "coupon_id", null: false
     t.datetime "created_at", null: false
+    t.datetime "ends_at"
+    t.boolean "new_account", default: false, null: false
+    t.string "plan_code"
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.index ["coupon_id"], name: "index_user_coupons_on_coupon_id"
@@ -708,19 +782,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
   end
 
   create_table "users", force: :cascade do |t|
+    t.integer "ad_swipes_count", default: 0, null: false
+    t.datetime "ad_swipes_window_at"
     t.string "address"
     t.boolean "admin", default: false, null: false
     t.string "admin_role"
+    t.integer "ads_shown_count", default: 0, null: false
     t.jsonb "ai_moderation_details"
     t.float "ai_moderation_score"
     t.string "ai_moderation_status"
     t.string "apns_token"
+    t.string "app_platform"
+    t.datetime "app_state_at"
+    t.string "app_version"
     t.datetime "banned_at"
     t.text "bio"
     t.date "birthdate"
     t.string "city"
     t.string "country", default: "Brasil"
+    t.bigint "coupon_plan_id"
+    t.datetime "coupon_plan_until"
     t.datetime "created_at", null: false
+    t.string "device_location_permission"
     t.string "drinking"
     t.integer "education_level"
     t.string "email", default: "", null: false
@@ -783,6 +866,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
     t.index ["provider", "uid"], name: "index_users_on_provider_and_uid", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
     t.index ["username"], name: "index_users_on_username"
+  end
+
+  create_table "vouchers", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "code", null: false
+    t.datetime "created_at", null: false
+    t.datetime "expires_at"
+    t.datetime "expiry_warned_at"
+    t.bigint "mimo_item_id", null: false
+    t.uuid "mimo_transaction_id", null: false
+    t.bigint "partner_id", null: false
+    t.datetime "partner_paid_at"
+    t.bigint "partner_paid_by_id"
+    t.integer "partner_payout_cents", default: 0, null: false
+    t.string "partner_payout_ref"
+    t.bigint "receiver_id"
+    t.datetime "redeemed_at"
+    t.string "resolution"
+    t.datetime "resolved_at"
+    t.bigint "sender_id"
+    t.string "status", default: "issued", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_vouchers_on_code", unique: true
+    t.index ["mimo_transaction_id"], name: "index_vouchers_on_mimo_transaction_id", unique: true
+    t.index ["partner_id", "status"], name: "index_vouchers_on_partner_id_and_status"
   end
 
   create_table "wallet_reconciliations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

@@ -1,0 +1,16 @@
+<%# Voucher de parceiro (item 16 do painel do ADM 2): o QR Code que a loja lê na página
+    /loja, o código escrito, onde e como retirar e até quando. Estilos .mg-voucher em mimo.scss. %>
+<% item = voucher.mimo_item %>
+<section class="mg-voucher" aria-label="Seu voucher">
+  <% if voucher.issued? && !voucher.expired? %>
+    <div class="mg-voucher-qr" aria-hidden="true">
+      <%= raw RQRCode::QRCode.new(voucher.code, level: :m).as_svg(module_size: 4, standalone: true, use_path: true, viewbox: true) %>
+    </div>
+    <p class="mg-voucher-code">Código <strong><%= voucher.display_code %></strong></p>
+    <p class="mg-voucher-where">Retire na <strong><%= voucher.partner.name %></strong><%= " · #{voucher.partner.city}" if voucher.partner.city.present? %></p>
+    <% if item.redeem_instructions.present? %><p class="mg-voucher-how"><%= item.redeem_instructions %></p><% end %>
+    <p class="mg-voucher-until">Vale até <%= l(voucher.expires_at.to_date, format: "%d/%m/%Y") %>. Mostre este QR Code na loja.</p>
+  <% else %>
+    <p class="mg-voucher-status"><%= voucher.expired? ? "Venceu em #{l(voucher.expires_at.to_date, format: '%d/%m/%Y')}" : voucher.status_label %></p>
+  <% end %>
+</section>

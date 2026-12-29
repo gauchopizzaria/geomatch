@@ -33,9 +33,10 @@ class Admin::CouponsController < Admin::BaseController
     end
   end
 
+  # Pausar no lugar de excluir (item 15 do painel): excluir apagava também quem usou
   def destroy
-    @coupon.destroy
-    redirect_to admin_coupons_path, notice: 'Cupom excluído com sucesso.'
+    @coupon.update!(active: false)
+    redirect_to admin_coupons_path, notice: 'Cupom pausado. Quem já ativou continua com o plano até o fim do prazo.'
   end
 
   private

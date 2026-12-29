@@ -39,6 +39,9 @@ class AppConfig < ApplicationRecord
     "maintenance_mode"              => false,
     "min_ios_version"               => "",
     "min_android_version"           => "",
+    # Aviso leve de atualização (dá para fechar): versão mais nova nas lojas (AppState)
+    "latest_ios_version"            => "",
+    "latest_android_version"        => "",
     "kyc_ai_auto_approve_threshold" => 0.9,
     # Prazo máximo (dias) para apagar documento e selfie da verificação (KycDocuments).
     # É o número mostrado na autorização da tela de verificação.
@@ -48,7 +51,12 @@ class AppConfig < ApplicationRecord
     "photo_filter_enabled"          => false,
     "photo_filter_review_min"       => 50,  # nota de nudez a partir da qual vai para a fila
     "photo_filter_block_min"        => 90,  # a partir daqui é barrada
-    "photo_filter_rescan_batch"     => 300  # fotos antigas conferidas por madrugada
+    "photo_filter_rescan_batch"     => 300, # fotos antigas conferidas por madrugada
+    # Anúncios no Início (AdSlot, item 17 do painel): 1 a cada N pessoas passadas, até M
+    # a cada 5 h, e quantos segundos até liberar o "Pular". Mudam na tela Anúncios.
+    "ads_every_people"              => 13,
+    "ads_max_per_window"            => 3,
+    "ads_skip_seconds"              => 5
   }.freeze
 
   def self.available?

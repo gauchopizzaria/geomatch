@@ -334,11 +334,16 @@
       </div>
     </section>
 
-    <%# --- 7. CUPOM --- %>
+    <%# --- 7. CUPOM --- (escondido no app do iPhone: regra 3.1.1 da Apple; ativa pelo site, /cupom/CODIGO) %>
+    <% unless ios_native_app? %>
     <section class="me-card me-coupon">
       <h3>Tem um cupom?</h3>
       <p>
-        <%= @user.premium? ? "Um novo cupom soma mais dias ao seu acesso." : "Insira um código promocional para desbloquear recursos premium." %>
+        <% if @user.on_coupon_plan? %>
+          Cupom ativo: GeoMatch <%= @user.coupon_plan.name %> até <%= l(@user.coupon_plan_until, format: "%d/%m/%Y") %>.
+        <% else %>
+          Insira o código para ganhar o Plus ou o Gold pelo prazo do cupom.
+        <% end %>
       </p>
       <%= form_with url: apply_coupon_path, method: :post, class: "me-coupon-form" do |form| %>
         <%= form.text_field :coupon_code, placeholder: "Código do cupom", autocomplete: "off",
@@ -346,6 +351,7 @@
         <%= form.submit "Aplicar", class: "me-coupon-btn" %>
       <% end %>
     </section>
+    <% end %>
 
     <%# --- 8. CONFIGURAÇÕES --- %>
     <section class="me-card me-list me-settings">

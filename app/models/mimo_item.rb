@@ -26,6 +26,15 @@ class MimoItem < ApplicationRecord
   monetize :receiver_value_cents, as: "receiver_value"
 
   has_many :mimo_transactions, dependent: :restrict_with_error
+  # Foto do mimo (item 16 do painel do ADM 2), pelo Cloudinary. Sem foto, vale o emoji.
+  has_one_attached :photo
+  # Voucher de parceiro (item 16): em vez de saldo, quem recebe ganha um código para
+  # retirar o produto na loja. Os mimos de antes continuam como saldo (reward_kind "balance").
+  belongs_to :partner, optional: true
+
+  REWARD_KINDS = { "balance" => "Saldo na carteira", "voucher" => "Voucher do parceiro" }.freeze
+  EXPIRY_ACTIONS = { "balance" => "Vira saldo para quem recebeu", "refund" => "Volta para quem enviou" }.freeze
+  VOUCHER_TIER = "voucher".freeze
 
   validates :name, presence: true, uniqueness: true
   validates :price_cents, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
@@ -37,6 +46,7 @@ class MimoItem < ApplicationRecord
   # a plataforma nunca repassa mais do que cobrou do remetente.
   validate :receiver_value_cannot_exceed_price
   validate :tiers_must_be_complete
+  validate :voucher_fields_complete
 
   scope :active,   -> { where(active: true) }
   scope :ordered,  -> { order(:position, :id) }
@@ -74,7 +84,7 @@ class MimoItem < ApplicationRecord
   def self.catalog
     visible = categories
     items = active.unarchived.where(category: visible.map { |category| category[:key] })
-                  .ordered.to_a.select(&:tiered?).group_by(&:category)
+                  .ordered.to_a.select { |item| item.voucher? ? item.voucher_on_sale? : item.tiered? }.group_by(&:category)
     visible.filter_map do |category|
       list = items[category[:key]]
       category.merge(items: list) if list.present?
@@ -83,6 +93,28 @@ class MimoItem < ApplicationRecord
 
   def tiered?
     tiers.is_a?(Array) && tiers.size == TIER_KEYS.size
+  end
+
+  def voucher?
+    has_attribute?(:reward_kind) && reward_kind == "voucher"
+  end
+
+  # No catálogo só se os vouchers estiverem ligados, o parceiro ativo e houver estoque
+  def voucher_on_sale?
+    voucher? && VoucherRules.enabled? && partner&.active? && VoucherRules.stock_left(self) != 0
+  end
+
+  # Voucher tem um preço só: um "nível" único para a folha de envio
+  def voucher_tier
+    { key: VOUCHER_TIER, name: "Voucher", label: name, price_cents: price_cents.to_i }
+  end
+
+  def photo_url
+    return nil unless photo.attached?
+
+    Rails.application.routes.url_helpers.rails_blob_path(photo, only_path: true)
+  rescue StandardError
+    nil
   end
 
   # { key:, name: "Especial", label: "rosa vermelha", price_cents: 490 }
@@ -118,8 +150,23 @@ class MimoItem < ApplicationRecord
 
   # Mimo sem níveis (o catálogo antigo) continua válido; com níveis, precisa dos três,
   # cada um com nome e preço positivo
+  def voucher_fields_complete
+    return unless voucher?
+
+    errors.add(:base, "Voucher: escolha o parceiro.") if partner_id.blank?
+    errors.add(:base, "Voucher: informe um preço maior que zero.") unless price_cents.to_i.positive?
+    if partner_payout_cents.nil? || partner_payout_cents.negative? || partner_payout_cents > price_cents.to_i
+      errors.add(:base, "Voucher: quanto o parceiro recebe precisa ficar entre zero e o preço.")
+    end
+    errors.add(:base, "Voucher: validade de 1 a 365 dias.") unless voucher_valid_days.to_i.between?(1, 365)
+    errors.add(:base, "Voucher: escreva como retirar.") if redeem_instructions.to_s.strip.empty?
+    errors.add(:base, "Voucher: escolha o que acontece se vencer.") unless EXPIRY_ACTIONS.key?(expiry_action)
+    errors.add(:base, "Voucher: quantidade máxima precisa ser positiva.") if max_quantity.present? && max_quantity <= 0
+  end
+
+  # Voucher tem um preço só (item 16), sem os três níveis
   def tiers_must_be_complete
-    return if tiers.blank?
+    return if tiers.blank? || voucher?
 
     keys = Array(tiers).map { |entry| entry.is_a?(Hash) ? entry["key"] : nil }
     unless keys.sort == TIER_KEYS.sort

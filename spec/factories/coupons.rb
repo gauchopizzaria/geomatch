@@ -1,13 +1,13 @@
 FactoryBot.define do
   factory :coupon do
-    code { "MyString" }
-    description { "MyText" }
-    discount_type { "MyString" }
-    duration_days { 1 }
-    plan_codes { "" }
-    usage_limit { 1 }
-    used_count { 1 }
-    expires_at { "2026-07-03 15:59:17" }
-    active { false }
+    sequence(:code) { |n| "CUPOM#{n}" }
+    description { "Cupom de teste" }
+    discount_type { "free_access" }
+    duration_days { 7 }
+    plan_codes { [ "gold" ] }
+    usage_limit { nil }
+    used_count { 0 }
+    expires_at { nil }
+    active { true }
   end
 end

@@ -58,7 +58,12 @@ RSpec.describe "Painel admin: privacidade", type: :request do
   end
 
   describe "GET /api/v1/admin/live_map" do
-    let!(:person) { create(:user, plan: free_plan, latitude: -14.787612, longitude: -39.278145) }
+    # No mapa agora (User.on_map_now): localização ligada e posição dos últimos 5 minutos
+    let!(:person) do
+      create(:user, plan: free_plan, latitude: -14.787612, longitude: -39.278145, share_location: true).tap do |u|
+        u.update_columns(last_location_updated_at: 1.minute.ago)
+      end
+    end
 
     it "por padrão devolve a posição aproximada" do
       get "/api/v1/admin/live_map", headers: headers

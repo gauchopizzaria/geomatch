@@ -26,6 +26,11 @@ production:
     class: BolsaoReconciliationJob
     queue: default
     schedule: every day at 3am
+  # Vouchers de parceiro (item 16 do painel): aviso 7 dias antes e vencidos sem uso
+  voucher_expiry:
+    class: VoucherExpiryJob
+    queue: default
+    schedule: every day at 9am
   # Stories e arquivos com mais de STORY_RETENTION_DAYS (padrão 30 dias): PurgeOldStoriesJob
   purge_old_stories:
     class: PurgeOldStoriesJob

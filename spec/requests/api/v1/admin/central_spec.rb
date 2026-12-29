@@ -99,7 +99,10 @@ RSpec.describe "Admin · Central (API)", type: :request do
       expect(response).to have_http_status(:ok)
 
       flags = free_plan.reload.features
-      expect(flags).to include("likes_right_limit" => 47, "see_who_liked_me" => true, "search_by_distance" => true, "likes_right_unlimited" => false, "allow_invisible" => false)
+      expect(flags).to include("likes_right_limit" => 47, "see_who_liked_me" => true, "search_by_distance" => true)
+      # ois, mensagens e modo oculto agora mudam só pela tela "Free, Plus e Gold" (item 14)
+      expect(flags).not_to have_key("likes_right_unlimited")
+      expect(flags).not_to have_key("allow_invisible")
       expect(body.dig("plan", "features")).to include("see_who_liked" => true, "explore_cities" => true)
       expect(AdminLog.last.action).to eq("plan_updated")
     end

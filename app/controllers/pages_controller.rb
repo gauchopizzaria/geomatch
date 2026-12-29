@@ -67,6 +67,11 @@ class PagesController < ApplicationController
     @catalog      = MimoItem.catalog
     @balance      = current_user.wallet&.available_balance_cents.to_i
     @back_path    = mimo_back_path
+    # Anúncio fixo no topo (AdSlot, item 17 do painel). "Mandar p/ Fulano" só com conexão.
+    @ad           = AdSlot.mimos_ad_for(current_user)
+    @ad_can_share = @ad && @receiver && @ad.highlight_button &&
+                    Match.where("(user_id = :a AND matched_user_id = :b) OR (user_id = :b AND matched_user_id = :a)",
+                                a: current_user.id, b: @receiver.id).exists?
   end
 
   # "Mimo do seu jeito": quem envia digita o que quer dar e o valor (R$ 5 a R$ 500).
@@ -101,6 +106,8 @@ class PagesController < ApplicationController
     end
 
     @sender       = @mimo_transaction.sender
+    # Voucher de parceiro (item 16): QR Code e como retirar, no lugar do saldo
+    @voucher      = VoucherRules.voucher_for(@mimo_transaction)
     @conversation = Match.for_user(current_user.id)
                          .where("user_id = :id OR matched_user_id = :id", id: @sender.id).first
   rescue ActiveRecord::RecordNotFound

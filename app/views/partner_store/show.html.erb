@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><%= render "partner_store/head" %></head>
+<body>
+<main>
+  <p class="muted">GeoMatch · Loja parceira</p>
+  <h1><%= @partner.name %></h1>
+  <p class="muted">Leia o QR Code do voucher (ou digite o código), confira o produto e confirme a entrega. Cada voucher vale uma vez.</p>
+
+  <section class="card">
+    <label for="code">Código do voucher</label>
+    <input id="code" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH-JKLM">
+    <button type="button" id="check">Conferir</button>
+    <button type="button" class="ghost" id="scan" hidden>Ler QR Code com a câmera</button>
+    <video id="cam" playsinline muted hidden></video>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <div class="product"><span id="pic"></span><div><strong id="product"></strong><p class="muted" id="who"></p></div></div>
+    <p id="msg"></p>
+    <button type="button" class="gold" id="confirm" hidden>Confirmar entrega</button>
+  </section>
+
+  <% if @recent.any? %>
+    <section class="card">
+      <strong>Últimas entregas</strong>
+      <ul><% @recent.each do |v| %><li><%= v.mimo_item.name %> · <%= l(v.redeemed_at, format: "%d/%m %H:%M") %></li><% end %></ul>
+    </section>
+  <% end %>
+
+  <%= button_to "Sair", partner_store_logout_path, method: :post, class: "ghost", form: { style: "margin-top:18px" } %>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const token = document.querySelector('meta[name="csrf-token"]').content;
+  let current = null;
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const show = (data, note, good) => {
+    $("result").hidden = false;
+    $("product").textContent = data.product || "Voucher";
+    $("who").textContent = [data.receiver && `Para ${data.receiver}`, data.expires_at && `vale até ${data.expires_at}`].filter(Boolean).join(" · ");
+    $("pic").innerHTML = data.photo_url ? `<img src="${esc(data.photo_url)}" alt="">` : `<span class="emoji">${esc(data.icon || "🎁")}</span>`;
+    $("msg").className = good ? "ok" : (data.can_redeem ? "" : "alert");
+    $("msg").textContent = note || (data.can_redeem ? "Pode entregar. Toque em Confirmar entrega." : (data.redeemed_at ? `Já retirado em ${data.redeemed_at}.` : data.status_label));
+    $("confirm").hidden = !data.can_redeem;
+  };
+  const call = async (url, method, code) => {
+    const res = await fetch(url + (method === "GET" ? `?code=${encodeURIComponent(code)}` : ""), {
+      method, headers: { Accept: "application/json", "Content-Type": "application/json", "X-CSRF-Token": token },
+      body: method === "GET" ? undefined : JSON.stringify({ code })
+    });
+    if (res.status === 401) { location.reload(); return null; }
+    return { ok: res.ok, data: await res.json().catch(() => ({})) };
+  };
+  const check = async (raw) => {
+    const code = (raw ?? $("code").value).trim();
+    if (!code) return;
+    current = code;
+    const r = await call("<%= partner_store_lookup_path %>", "GET", code);
+    if (!r) return;
+    if (!r.ok) { $("result").hidden = false; $("product").textContent = ""; $("who").textContent = ""; $("pic").innerHTML = ""; $("msg").className = "alert"; $("msg").textContent = r.data.error; $("confirm").hidden = true; return; }
+    show(r.data);
+  };
+  $("check").onclick = () => check();
+  $("code").addEventListener("keydown", e => { if (e.key === "Enter") check(); });
+  $("confirm").onclick = async () => {
+    $("confirm").disabled = true;
+    const r = await call("<%= partner_store_redeem_path %>", "POST", current);
+    $("confirm").disabled = false;
+    if (!r) return;
+    if (r.ok) show(Object.assign(r.data, { can_redeem: false }), "Entrega confirmada.", true);
+    else show(r.data, r.data.error, false);
+  };
+  // Leitura pela câmera onde o navegador tem BarcodeDetector (Android/Chrome); senão, digita
+  if ("BarcodeDetector" in window && navigator.mediaDevices) {
+    $("scan").hidden = false;
+    $("scan").onclick = async () => {
+      try {
+        const detector = new BarcodeDetector({ formats: ["qr_code"] });
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        const video = $("cam"); video.srcObject = stream; video.hidden = false; await video.play();
+        const tick = async () => {
+          const found = await detector.detect(video).catch(() => []);
+          if (found.length) { stream.getTracks().forEach(t => t.stop()); video.hidden = true; $("code").value = found[0].rawValue; return check(found[0].rawValue); }
+          requestAnimationFrame(tick);
+        };
+        tick();
+      } catch (_) { $("scan").hidden = true; }
+    };
+  }
+})();
+</script>
+</body>
+</html>

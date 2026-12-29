@@ -8,6 +8,9 @@ module Api
       #   – PostgreSQL (Render): queries com LATERAL JOIN, EXTRACT+EPOCH, AT TIME ZONE, ILIKE
       #   – SQLite (dev local):  queries equivalentes com strftime, JULIANDAY e LIKE
       class EngagementController < BaseController
+        # Só os ois (Like.positive): is_like nil = registro antigo, que era sempre oi
+        POSITIVE_SQL = "(is_like IS NULL OR is_like = true)".freeze
+
 
         # Captura QUALQUER erro — inclusive erros de renderização Jbuilder
         # que escapam do rescue local dentro do action.
@@ -96,7 +99,9 @@ module Api
         def global_kpis
           total_users   = User.where(banned_at: nil).count
           active_users  = User.where(banned_at: nil).where('last_seen_at > ?', @from).count
-          total_likes   = Like.where('created_at > ?', @from).count
+          # Item 4 do painel: oi conta como oi e pulo como pulo (Like.positive / Like.rejections)
+          total_likes   = Like.positive.where('created_at > ?', @from).count
+          total_skips   = Like.rejections.where('created_at > ?', @from).count
           total_matches = Match.where('created_at > ?', @from).count
           total_msgs    = Message.where('created_at > ?', @from).count
           match_rate    = total_likes > 0 ? ((total_matches * 2.0 / total_likes) * 100).round(1) : 0.0
@@ -106,6 +111,7 @@ module Api
             active_users:   active_users,
             match_rate:     match_rate,
             total_likes:    total_likes,
+            total_skips:    total_skips,
             total_matches:  total_matches,
             total_messages: total_msgs,
             period_days:    @days
@@ -132,7 +138,7 @@ module Api
             LEFT JOIN (
               SELECT liker_id, COUNT(*) AS like_count
               FROM likes
-              WHERE created_at > '#{from_sql}'
+              WHERE created_at > '#{from_sql}' AND #{POSITIVE_SQL}
               GROUP BY liker_id
             ) lks ON lks.liker_id = u.id
             WHERE u.banned_at IS NULL
@@ -162,8 +168,9 @@ module Api
           rows = exec_sql(<<~SQL)
             SELECT
               COALESCE(NULLIF(u.gender, ''), 'Não informado') AS gender,
-              COUNT(DISTINCT lg.id) AS likes_given,
-              COUNT(DISTINCT lr.id) AS likes_received,
+              COUNT(DISTINCT lg.id) FILTER (WHERE lg.is_like IS NULL OR lg.is_like = true) AS likes_given,
+              COUNT(DISTINCT lg.id) FILTER (WHERE lg.is_like = false) AS skips_given,
+              COUNT(DISTINCT lr.id) FILTER (WHERE lr.is_like IS NULL OR lr.is_like = true) AS likes_received,
               COUNT(DISTINCT m.id)  AS matches_created
             FROM users u
             LEFT JOIN likes lg ON lg.liker_id = u.id AND lg.created_at > '#{from_sql}'
@@ -183,6 +190,7 @@ module Api
               gender:         r['gender'],
               likes_given:    given,
               likes_received: r['likes_received'].to_i,
+              skips_given:    r['skips_given'].to_i,
               matches:        matched,
               match_rate:     given > 0 ? ((matched.to_f / given) * 100).round(1) : 0.0
             }
@@ -330,7 +338,7 @@ module Api
             FROM users u
             LEFT JOIN plans p ON p.id = u.plan_id
             LEFT JOIN (SELECT sender_id, COUNT(*) AS cnt FROM messages WHERE created_at > '#{from_sql}' GROUP BY sender_id) msg_c  ON msg_c.sender_id  = u.id
-            LEFT JOIN (SELECT liker_id,  COUNT(*) AS cnt FROM likes    WHERE created_at > '#{from_sql}' GROUP BY liker_id)  like_c ON like_c.liker_id = u.id
+            LEFT JOIN (SELECT liker_id,  COUNT(*) AS cnt FROM likes    WHERE created_at > '#{from_sql}' AND #{POSITIVE_SQL} GROUP BY liker_id)  like_c ON like_c.liker_id = u.id
             WHERE u.banned_at IS NULL AND #{location_conditions}
             ORDER BY score DESC
             LIMIT 10
@@ -345,7 +353,7 @@ module Api
               COUNT(l.id) AS score
             FROM users u
             LEFT JOIN plans p ON p.id = u.plan_id
-            JOIN likes l ON l.liked_id = u.id AND l.created_at > '#{from_sql}'
+            JOIN likes l ON l.liked_id = u.id AND l.created_at > '#{from_sql}' AND (l.is_like IS NULL OR l.is_like = true)
             WHERE u.banned_at IS NULL AND #{location_conditions}
             GROUP BY u.id, u.username, gender, plan_name
             ORDER BY score DESC
@@ -361,7 +369,7 @@ module Api
               COUNT(l.id) AS score
             FROM users u
             LEFT JOIN plans p ON p.id = u.plan_id
-            JOIN likes l ON l.liker_id = u.id AND l.created_at > '#{from_sql}'
+            JOIN likes l ON l.liker_id = u.id AND l.created_at > '#{from_sql}' AND (l.is_like IS NULL OR l.is_like = true)
             WHERE u.banned_at IS NULL AND #{location_conditions}
             GROUP BY u.id, u.username, gender, plan_name
             ORDER BY score DESC

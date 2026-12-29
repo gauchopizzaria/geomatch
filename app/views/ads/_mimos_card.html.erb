@@ -1,0 +1,51 @@
+<%# Anúncio fixo no topo dos Mimos, antes dos Mimos rápidos (item 17 do painel — AdSlot).
+    "Mandar p/ Fulano" manda o anúncio na conversa com a pessoa (só se vocês já estão
+    conectados). Se a imagem não carregar, a seção some. Estilos .ad-* em ads.scss. %>
+<% buttons = ad.buttons %>
+<% main, *rest = buttons %>
+<% first_name = receiver&.display_name.to_s.split.first %>
+<section class="ms-section ad-mimos" id="ms-cat-parceiros" data-mimo-send-target="section" data-category="parceiros"
+         aria-labelledby="ms-cat-title-parceiros"
+         data-controller="sponsored"
+         data-sponsored-seen-url-value="<%= ad_seen_path(ad) %>"
+         data-sponsored-click-url-value="<%= ad_click_path(ad) %>"
+         data-sponsored-share-url-value="<%= ad_share_path(ad) %>"
+         data-sponsored-receiver-id-value="<%= receiver&.id %>"
+         data-sponsored-skip-seconds-value="0"
+         data-sponsored-has-media-value="<%= ad.media.attached? %>">
+  <header class="ms-section-head">
+    <h2 id="ms-cat-title-parceiros">Parceiro GeoMatch</h2>
+    <span class="ad-mimos-label">Anúncio</span>
+  </header>
+  <article class="ad-card ad-card--mimos" aria-label="Anúncio de <%= ad.brand %>">
+    <%= render "ads/media", ad: ad %>
+    <div class="ad-body">
+      <% if ad.highlight.present? %><p class="ad-eyebrow"><%= ad.highlight %></p><% end %>
+      <h3 class="ad-title"><%= ad.title %></h3>
+      <% if ad.phrase.present? %><p class="ad-phrase"><%= ad.phrase %></p><% end %>
+      <% if main %>
+        <a href="<%= main[:url] %>" target="_blank" rel="noopener noreferrer nofollow" data-turbo="false"
+           class="ad-btn is-main" data-button="<%= main[:key] %>" data-action="sponsored#click">
+          <%= main[:label] %> <%= render "ads/button_icon", key: main[:key] %>
+        </a>
+      <% end %>
+      <% if can_share || rest.any? %>
+        <div class="ad-row">
+          <% if can_share %>
+            <button type="button" class="ad-btn" data-action="sponsored#share">
+              <%= render "ads/button_icon", key: "share" %> Mandar p/ <%= first_name %>
+            </button>
+          <% end %>
+          <% rest.each do |button| %>
+            <a href="<%= button[:url] %>" target="_blank" rel="noopener noreferrer nofollow" data-turbo="false"
+               class="ad-btn" data-button="<%= button[:key] %>" data-action="sponsored#click">
+              <%= render "ads/button_icon", key: button[:key] %> <%= button[:label] %>
+            </a>
+          <% end %>
+        </div>
+      <% end %>
+      <% if main && main[:key] == "site" %><p class="ad-note">A compra é feita no site da marca.</p><% end %>
+      <% if ad.footer_notice.present? %><p class="ad-notice"><%= ad.footer_notice %></p><% end %>
+    </div>
+  </article>
+</section>

@@ -36,8 +36,14 @@ class MimoWalletPaymentService
 
     ActiveRecord::Base.transaction do
       debit_sender!
-      credit_receiver!
-      create_completed_transaction!
+      if voucher?
+        # Voucher de parceiro (item 16): o código no lugar do saldo de quem recebe
+        create_completed_transaction!
+        VoucherRules.issue!(mimo_transaction)
+      else
+        credit_receiver!
+        create_completed_transaction!
+      end
     end
 
     # Depois do commit: notificação no app + push ("Fulano te enviou um Mimo"), que
@@ -65,6 +71,10 @@ class MimoWalletPaymentService
     # apply_mp_fee: false — não há cobrança de cartão/Pix nesta transferência
     # (os 12% do serviço ficam inteiros com a plataforma, ver MimoFeeCalculator).
     @fee_breakdown ||= MimoFeeCalculator.call(selection.price_cents, apply_mp_fee: false)
+  end
+
+  def voucher?
+    selection.mimo_item&.voucher?
   end
 
   def validate!

@@ -27,9 +27,16 @@ class MimoRefundService
   def call
     raise InvalidStateError, "só é possível estornar um Mimo com status completed" unless mimo_transaction.may_refund?
 
+    # Voucher (item 16): retirado na loja não estorna sozinho; para retirar, é cancelado
+    begin
+      voucher = VoucherRules.check_refundable!(mimo_transaction)
+    rescue VoucherRules::Error => e
+      raise InvalidStateError, e.message
+    end
+
     refund_at_mercado_pago!
     ActiveRecord::Base.transaction do
-      reverse_wallet_credit!
+      voucher ? VoucherRules.cancel_for_refund!(mimo_transaction) : reverse_wallet_credit!
       credit_sender_wallet!
       mimo_transaction.refund!
     end

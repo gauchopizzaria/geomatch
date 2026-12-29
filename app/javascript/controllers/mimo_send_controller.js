@@ -105,6 +105,15 @@ export default class extends Controller {
     this.tier = this.tiersData.some((t) => t.key === DEFAULT_TIER) ? DEFAULT_TIER : this.tiersData[0]?.key
 
     this.sheetIconTarget.textContent = card.dataset.icon || "🎁"
+    // Mimo com foto (item 16): a foto no lugar do emoji, com o emoji de reserva
+    if (card.dataset.photo) {
+      const img = document.createElement("img")
+      img.src = card.dataset.photo
+      img.alt = ""
+      img.className = "ms-card-photo"
+      img.onerror = () => { this.sheetIconTarget.textContent = card.dataset.icon || "🎁" }
+      this.sheetIconTarget.replaceChildren(img)
+    }
     this.sheetNameTarget.textContent = card.dataset.name
     this.tiersTarget.innerHTML = this.tiersData.map((tier) => `
       <button type="button" class="ms-tier" role="radio" data-tier="${escapeHtml(tier.key)}"

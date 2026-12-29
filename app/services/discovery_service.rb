@@ -19,10 +19,8 @@ class DiscoveryService
     # Quem fechar o app sem logout desaparece após 5 min de inatividade.
     # Bloqueios breves de ecrã sobrevivem porque o presence.js re-bate ao desbloquear.
     query = User.near(origin, radius_km)
-                .online_on_map
+                .on_map_now # a regra do mapa, a mesma do Mapa ao vivo da Central
                 .where.not(id: @user.id)
-                .visible # modo oculto e conta congelada ficam de fora
-                .sharing_location
                 .with_attached_avatar
                 .with_attached_album_photos
 

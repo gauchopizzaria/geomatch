@@ -67,6 +67,15 @@ class MimoPaymentService
     if mimo_transaction.guest_invite?
       mimo_transaction.complete!
       send_guest_invite(mimo_transaction)
+    elsif mimo_transaction.mimo_item&.voucher?
+      # Voucher de parceiro (item 16): gera o código; a carteira de quem recebe não muda
+      ActiveRecord::Base.transaction do
+        VoucherRules.issue!(mimo_transaction)
+        mimo_transaction.complete!
+      end
+      MimoNotificationService.call(mimo_transaction: mimo_transaction)
+      MimoChatService.post_gift(mimo_transaction)
+      return mimo_transaction
     else
       ActiveRecord::Base.transaction do
         wallet = mimo_transaction.receiver.wallet || mimo_transaction.receiver.create_wallet!
@@ -138,6 +147,7 @@ class MimoPaymentService
 
     raise InvalidRecipientError, "remetente e destinatário não podem ser o mesmo usuário" if receiver && sender.id == receiver.id
     raise ItemUnavailableError, "este Mimo não está disponível no momento" if selection.mimo_item && !selection.mimo_item.active?
+    raise InvalidRecipientError, "voucher só vai para quem já tem GeoMatch" if selection.mimo_item&.voucher? && receiver_phone.present?
   end
 
   def selection

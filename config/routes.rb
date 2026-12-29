@@ -159,6 +159,11 @@ Rails.application.routes.draw do
   get  "/conta/congelada",         to: "users#account_frozen",        as: :account_frozen
   # Conta banida: motivo, saldo e as 48 horas para sacar (item 10 do painel)
   get  "/conta/suspensa",          to: "banned_accounts#show",        as: :banned_account
+  # Itens 2 e 6 do painel: aparelho, versão e permissão de localização (app_state.js)
+  post "/app/estado", to: "app_states#create", as: :app_state
+  # Item 15 do painel: ativar cupom pelo site (o código sobrevive ao cadastro)
+  get  "/cupom/:code",        to: "coupon_pages#show",     as: :coupon_page
+  post "/cupom/:code/ativar", to: "coupon_pages#activate", as: :activate_coupon_page
   # Filtro de fotos (item 11 do painel): fotos em análise/barradas e pedido de revisão
   get  "/fotos/analise",              to: "photo_reviews#index",  as: :photo_reviews
   post "/fotos/analise/:id/revisao",  to: "photo_reviews#appeal", as: :appeal_photo_review
@@ -238,6 +243,18 @@ Rails.application.routes.draw do
   get "/mimos/recebido/:id", to: "pages#mimo_celebration", as: :mimo_celebration_page
   # "Agradecer a Fulano": a mensagem vai para a conversa de vocês
   post "/mimos/recebido/:id/agradecer", to: "mimo_thanks#create", as: :mimo_thanks
+
+  # Anúncios (item 17 do painel do ADM 2): contadores e "Mandar p/ Fulano" nos Mimos
+  post "/anuncios/:id/visto",  to: "ads#seen",  as: :ad_seen
+  post "/anuncios/:id/toque",  to: "ads#click", as: :ad_click
+  post "/anuncios/:id/mandar", to: "ads#share", as: :ad_share
+
+  # Página da loja parceira (vouchers, item 16 do painel do ADM 2) — acesso próprio da loja
+  get  "/loja",           to: "partner_store#show",   as: :partner_store
+  post "/loja/entrar",    to: "partner_store#login",  as: :partner_store_login
+  post "/loja/sair",      to: "partner_store#logout", as: :partner_store_logout
+  get  "/loja/voucher",   to: "partner_store#lookup", as: :partner_store_lookup
+  post "/loja/confirmar", to: "partner_store#redeem", as: :partner_store_redeem
   get "/mimos/depositar",    to: "pages#mimo_deposit",     as: :mimo_deposit_page
   get "/carteira",           to: "pages#mimo_wallet",      as: :mimo_wallet_page
   get "/carteira/sacar",     to: "pages#mimo_withdraw",    as: :mimo_withdraw_page
@@ -314,6 +331,7 @@ Rails.application.routes.draw do
     # API REST v1 — Autenticação JWT
     # =============================================================
     namespace :v1 do
+      post 'app_state', to: 'app_states#create'
       post   :login,    to: 'auth#login'
       # Entrada da Central: senha + código do celular, acesso de 12 horas (item 8 do painel)
       post   'admin/session',     to: 'admin_sessions#create', as: :admin_session
@@ -330,6 +348,20 @@ Rails.application.routes.draw do
         patch 'photos/settings',    to: 'photos#settings'
         post  'photos/:id/approve', to: 'photos#approve', as: :photo_approve
         post  'photos/:id/block',   to: 'photos#block',   as: :photo_block
+        get :devices,     to: 'devices#index' # itens 2 e 6: permissão de localização e versões do app
+        # Itens 14 e 15: os três planos lado a lado e "Cupons e parcerias"
+        resources :tiers, only: [:index, :update]
+        get 'coupons/batch/:key', to: 'coupons#batch', as: :coupon_batch
+        resources :coupons, only: [:index, :create, :update]
+        patch 'ads/settings', to: 'ads#settings'
+        get   'vouchers',                       to: 'vouchers#index'
+        patch 'vouchers/settings',              to: 'vouchers#settings'
+        post  'vouchers/partners',              to: 'vouchers#create_partner'
+        patch 'vouchers/partners/:id',          to: 'vouchers#update_partner'
+        post  'vouchers/partners/:id/access',   to: 'vouchers#access'
+        post  'vouchers/partners/:id/codes',    to: 'vouchers#codes'
+        post  'vouchers/partners/:id/pay',      to: 'vouchers#pay'
+        resources :ads, only: [:index, :create, :update, :destroy]
         get :stats,       to: 'stats#show'
         get :live_map,    to: 'live_map#index'
         get :analytics,   to: 'analytics#show'
@@ -341,6 +373,9 @@ Rails.application.routes.draw do
         # "Inteligência Política" removida: opinião política é dado pessoal sensível (LGPD, art. 11)
 
         resources :users, only: [:index, :show] do
+          collection do
+            post :export # item 13: planilha só para o dono, com registro na Auditoria
+          end
           member do
             patch :ban
             patch :update_subscription

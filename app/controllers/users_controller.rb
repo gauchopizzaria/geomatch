@@ -375,6 +375,9 @@ class UsersController < ApplicationController
 
     @next_user, @distance = AdvancedDiscoveryService.new(current_user)
                                       .find_next_eligible_user(ignored_ids, @lead_filters.to_discovery)
+    # Anúncio no lugar desta pessoa (AdSlot: 1 a cada 13 passadas, até 3 a cada 5 h).
+    # Sem pessoa para mostrar depois, não entra anúncio.
+    @ad = AdSlot.home_ad_for(current_user) if @next_user
   end
 
   # ==========================================
@@ -417,9 +420,9 @@ class UsersController < ApplicationController
                                   .find_nearby_users(range_km, gender_filter, origin: [ latitude, longitude ])
                                   .reject { |u| blocked_ids.include?(u[:id]) }
 
-    # Online = ativo nos últimos 10 minutos
+    # Online = User::ONLINE_WINDOW (o mesmo significado no app todo)
     final_json = users_data.map do |u|
-      u.merge(online: u[:last_seen_at].present? && u[:last_seen_at] > 10.minutes.ago)
+      u.merge(online: u[:last_seen_at].present? && u[:last_seen_at] > User::ONLINE_WINDOW.ago)
     end
 
     render json: final_json
@@ -585,6 +588,8 @@ class UsersController < ApplicationController
     else
       current_user.likes.create(liked_id: params[:user_id], is_like: false)
     end
+    # Pessoa passada no Início: conta para o anúncio (AdSlot — 1 a cada 13)
+    AdSlot.record_swipe!(current_user) unless %w[map profile].include?(params[:source])
 
     # Mapa e perfil (/users/:id) chamam via fetch e cuidam da navegação no JS
     if %w[map profile].include?(params[:source])
@@ -605,7 +610,7 @@ class UsersController < ApplicationController
         end
         streams << turbo_stream.update("swipe-area",
           partial: "users/swipe_area",
-          locals: { next_user: @next_user, distance: @distance })
+          locals: { next_user: @next_user, distance: @distance, ad: (AdSlot.home_ad_for(current_user) if @next_user) })
 
         render turbo_stream: streams
       end

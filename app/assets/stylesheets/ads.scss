@@ -1,0 +1,195 @@
+// Anúncios (item 17 do painel do ADM 2) — app/views/ads, sponsored_controller.js.
+// Início: o card do anúncio ocupa o lugar do card da pessoa (mesmo tamanho do .lead-card)
+// e a fileira de baixo vira Voltar · Pular (com contagem) · botão dourado do destaque.
+// Mimos: card fixo no topo do catálogo, antes dos Mimos rápidos.
+
+.ad-next { display: contents; }
+.ad-next[hidden] { display: none; }
+
+.ad-home {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ad-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #5b1414;
+  color: #fff;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.3;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+}
+
+.ad-card--home {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.ad-media {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+
+  img, video { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  // Escurece embaixo para o texto ler bem sobre qualquer foto
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.55) 68%, rgba(0, 0, 0, 0.82) 100%);
+  }
+}
+
+.ad-tag,
+.ad-adult {
+  position: absolute;
+  top: 14px;
+  z-index: 1;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ad-tag { left: 14px; background: rgba(0, 0, 0, 0.55); color: #f4d79a; }
+.ad-adult { right: 14px; background: #fff; color: #1c1c1e; letter-spacing: 0; }
+
+.ad-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 18px 16px 16px;
+}
+
+.ad-title { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.1; color: #fff; }
+
+.ad-highlight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -3px 0 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #f4d79a;
+
+  svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; flex-shrink: 0; }
+}
+
+.ad-eyebrow { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #f4d79a; }
+
+.ad-phrase { margin: 0; font-size: 14px; color: rgba(255, 255, 255, 0.92); }
+
+.ad-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font: 700 14px/1.2 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+  &.is-main { border-color: #fff; background: #fff; color: #8c1212; }
+  &:active { transform: scale(0.98); }
+  &:disabled { opacity: 0.6; }
+}
+
+.ad-row {
+  display: flex;
+  gap: 8px;
+
+  .ad-btn { flex: 1; min-width: 0; padding: 0 10px; }
+}
+
+.ad-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.ad-notice { margin: 0; font-size: 11px; color: rgba(255, 255, 255, 0.78); }
+.ad-note { margin: 0; text-align: center; font-size: 12px; color: rgba(255, 255, 255, 0.85); }
+
+.ad-hide {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: #f4d79a;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+// Fileira de baixo no Início
+.ad-actions { justify-content: center; gap: 28px; }
+
+.ad-skip:disabled { cursor: default; opacity: 0.75; }
+.ad-skip .lead-btn-label { min-width: 74px; text-align: center; }
+
+.ad-gold {
+  text-decoration: none;
+  width: auto;
+  min-width: 66px;
+
+  .lead-btn-ic {
+    border: 0;
+    background: linear-gradient(180deg, #E8D3A0 0%, #C9A054 100%);
+    box-shadow: 0 8px 22px rgba(201, 160, 84, 0.3);
+    color: #1C1C1E;
+  }
+
+  .lead-btn-label { max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+}
+
+// Mimos
+.ad-mimos .ms-section-head { align-items: center; }
+.ad-mimos-label { font-size: 12px; color: var(--mm-muted, #8a8580); }
+
+.ad-card--mimos {
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+
+  .ad-title { font-size: 22px; }
+  .ad-body { padding: 16px 14px 14px; }
+}
+
+.ms-chip--partner { background: #b3261e; border-color: #b3261e; color: #fff; }
+
+.ad-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  z-index: 3000;
+  transform: translateX(-50%);
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: #1c1c1e;
+  color: #fff;
+  font: 600 14px/1.3 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}

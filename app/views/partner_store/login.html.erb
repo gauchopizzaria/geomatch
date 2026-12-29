@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><%= render "partner_store/head" %></head>
+<body>
+<main>
+  <p class="muted">GeoMatch · Loja parceira</p>
+  <h1>Entrar na página da loja</h1>
+  <p class="muted">Use o código de acesso que a GeoMatch mandou para a sua loja.</p>
+  <% if flash[:alert] %><p class="alert" role="alert"><%= flash[:alert] %></p><% end %>
+  <%= form_with url: partner_store_login_path, method: :post, class: "card" do |f| %>
+    <label for="access_code">Código de acesso</label>
+    <%= f.text_field :access_code, id: "access_code", autocomplete: "off", autocapitalize: "characters", required: true %>
+    <button type="submit">Entrar</button>
+  <% end %>
+</main>
+</body>
+</html>

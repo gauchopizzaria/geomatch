@@ -8,6 +8,7 @@ json.kpis do
   json.active_users   kpis[:active_users].to_i
   json.match_rate     kpis[:match_rate].to_f
   json.total_likes    kpis[:total_likes].to_i
+  json.total_skips    kpis[:total_skips].to_i
   json.total_matches  kpis[:total_matches].to_i
   json.total_messages kpis[:total_messages].to_i
 end
@@ -26,6 +27,7 @@ json.swipe_stats (@swipe_stats || []) do |s|
   json.gender         s[:gender]
   json.likes_given    s[:likes_given].to_i
   json.likes_received s[:likes_received].to_i
+  json.skips_given    s[:skips_given].to_i
   json.matches        s[:matches].to_i
   json.match_rate     s[:match_rate].to_f
 end

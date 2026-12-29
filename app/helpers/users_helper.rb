@@ -249,12 +249,15 @@ module UsersHelper
 
   # Nome do plano no perfil — cupom premium em cima do Free aparece como "Premium".
   def profile_plan_name(user)
+    return user.coupon_plan.name if user.on_coupon_plan? # cupom (item 15): o plano que ele deu
     return "Premium" if user.premium? && user.plan&.code == "free"
 
     user.plan&.name || "Free"
   end
 
   def profile_plan_status(user)
+    return "Cupom até #{user.coupon_plan_until.strftime('%d/%m/%Y')}" if user.on_coupon_plan?
+
     renewal = user.subscriptions.authorized.order(created_at: :desc).first&.next_payment_date
     if renewal && user.premium_until.present? && user.premium_until.future?
       "Renova em #{renewal.strftime('%d/%m/%Y')} no cartão de crédito"

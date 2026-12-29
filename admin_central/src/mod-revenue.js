@@ -91,13 +91,16 @@ MODULES.mimos = {
     };
     box.onchange = async e => { const s = e.target.closest('input[data-toggle]'); if (!s) return; const it = this.findItem(+s.dataset.toggle); const r = await send(`${ADMIN}/mimos/items/${it.id}`, 'PATCH', { item: { active: s.checked } }, s.checked ? `${it.name} voltou para o app` : `${it.name} saiu do app`); if (r) { it.active = s.checked; s.closest('.mimo').classList.toggle('off', !s.checked); } else s.checked = !s.checked; };
   },
-  card(i) { const st = i.stats || {}; return `<article class="mimo${i.active === false ? ' off' : ''}" data-id="${i.id}" tabindex="0"><div class="mimo-top"><span class="mimo-ico">${esc(i.icon || '🎁')}</span><div style="flex:1"><b>${esc(i.name)}${i.featured ? ' <span class="pill gold" style="font-size:10px;padding:0 6px;vertical-align:1px">Em alta</span>' : ''}</b><small>${fmt(st.sent_30d || 0)} enviados · ${brlK(st.gmv_30d_cents || 0)} em 30 dias</small></div>${sw('t' + i.id, i.active !== false, `data-toggle="${i.id}" aria-label="Mostrar ${esc(i.name)} no app"`)}</div><div class="tiers">${i.tiers.map(t => `<div class="tier"><small title="${esc(t.label)}">${esc(t.label || TIER_NAMES[t.key])}</small><b>${brl(t.price_cents)}</b></div>`).join('')}</div></article>`; },
+  card(i) { const st = i.stats || {}; return `<article class="mimo${i.active === false ? ' off' : ''}" data-id="${i.id}" tabindex="0"><div class="mimo-top"><span class="mimo-ico">${i.photo_url ? `<img src="${esc(i.photo_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">` : esc(i.icon || '🎁')}</span><div style="flex:1"><b>${esc(i.name)}${i.featured ? ' <span class="pill gold" style="font-size:10px;padding:0 6px;vertical-align:1px">Em alta</span>' : ''}</b><small>${fmt(st.sent_30d || 0)} enviados · ${brlK(st.gmv_30d_cents || 0)} em 30 dias</small></div>${sw('t' + i.id, i.active !== false, `data-toggle="${i.id}" aria-label="Mostrar ${esc(i.name)} no app"`)}</div>${i.reward_kind === 'voucher' ? `<div class="tiers"><div class="tier"><small>Voucher · ${esc(i.partner_name || 'parceiro')}${i.on_sale ? '' : ' · fora do app'}</small><b>${brl(i.price_cents)}</b></div></div>` : `<div class="tiers">${i.tiers.map(t => `<div class="tier"><small title="${esc(t.label)}">${esc(t.label || TIER_NAMES[t.key])}</small><b>${brl(t.price_cents)}</b></div>`).join('')}</div>`}</article>`; },
   findItem(id) { for (const c of this.data.categories) { const i = c.items.find(x => x.id === id); if (i) return Object.assign(i, { category_id: c.id }); } return null; },
   async moveCat(id, dir) { const cs = this.data.categories; const i = cs.findIndex(c => c.id === id); const j = i + dir; if (j < 0 || j >= cs.length) return; [cs[i], cs[j]] = [cs[j], cs[i]]; cs.forEach((c, k) => c.position = k + 1); this.paintList(); await send(`${ADMIN}/mimos/reorder`, 'PATCH', { categories: cs.map(c => c.id) }, 'Ordem das categorias salva'); },
 
-  edit(item, catId) {
+  async edit(item, catId) {
     const isNew = !item; const cats = this.data.categories;
-    const it = item ? JSON.parse(JSON.stringify(item)) : { name: '', icon: '🎁', description: '', active: true, featured: false, category_id: catId || (this.cat !== 'all' ? +this.cat : cats[0] && cats[0].id), tiers: ['simples', 'especial', 'premium'].map(k => ({ key: k, name: TIER_NAMES[k], label: '', price_cents: 0 })) };
+    // Item 16: parceiros para o voucher (sem a tabela no banco, só "saldo")
+    const vd = await get(`${ADMIN}/vouchers`); const partners = (vd && vd.partners) || [];
+    const it = item ? JSON.parse(JSON.stringify(item)) : { name: '', icon: '🎁', description: '', active: true, featured: false, category_id: catId || (this.cat !== 'all' ? +this.cat : cats[0] && cats[0].id), tiers: ['simples', 'especial', 'premium'].map(k => ({ key: k, name: TIER_NAMES[k], label: '', price_cents: 0 })), reward_kind: 'balance' };
+    if (!(it.tiers || []).length) it.tiers = ['simples', 'especial', 'premium'].map(k => ({ key: k, name: TIER_NAMES[k], label: '', price_cents: 0 }));
     const fee = this.fees();
     const d = drawer(isNew ? 'Novo mimo' : 'Editar mimo', `<div class="grid g-1-2" style="grid-template-columns:minmax(0,1.2fr) 300px;gap:24px;align-items:start" id="mx-ed">
       <form id="mx-form" class="stack" style="gap:0">
@@ -106,9 +109,28 @@ MODULES.mimos = {
           <label class="field"><span>Ícone (emoji)</span><input class="input" name="icon" value="${esc(it.icon)}" maxlength="4" style="font-size:20px"></label>
           <label class="field full"><span>Categoria</span><select class="input" name="category_id">${cats.map(c => `<option value="${c.id}" ${c.id == it.category_id ? 'selected' : ''}>${esc(c.icon)} ${esc(c.name)}</option>`).join('')}</select></label>
           <label class="field full"><span>Descrição curta (opcional)</span><input class="input" name="description" value="${esc(it.description || '')}" maxlength="80" placeholder="Aparece em “Como funcionam os Mimos?”"></label>
+          <label class="field full"><span>Foto (opcional)</span><input class="input" type="file" accept="image/*" id="mx-photo"><div class="hint">${it.photo_url ? 'Já tem foto. Envie outra para trocar.' : 'Aparece no catálogo, na confirmação e na conversa. Sem foto, vale o emoji.'}</div></label>
+          ${it.photo_url ? `<label class="check field full"><span>Tirar a foto<small>Volta a mostrar o emoji</small></span>${sw('mx-photo-off', false)}</label>` : ''}
+          <label class="field full"><span>O que a pessoa recebe</span><select class="input" name="reward_kind" id="mx-kind"><option value="balance" ${it.reward_kind !== 'voucher' ? 'selected' : ''}>Saldo na carteira</option>${vd ? `<option value="voucher" ${it.reward_kind === 'voucher' ? 'selected' : ''}>Voucher do parceiro (retira na loja)</option>` : ''}</select></label>
         </div>
+        <div id="mx-voucher" ${it.reward_kind === 'voucher' ? '' : 'hidden'}>
+          <div class="sec-title">Voucher do parceiro</div>
+          <div class="form-grid">
+            <label class="field full"><span>Parceiro</span><select class="input" name="partner_id">${partners.length ? partners.map(pa => `<option value="${pa.id}" ${pa.id === it.partner_id ? 'selected' : ''}>${esc(pa.name)}${pa.status !== 'active' ? ' (pausado)' : ''}</option>`).join('') : '<option value="">Cadastre um parceiro em Parceiros e vouchers</option>'}</select></label>
+            <label class="field"><span>Preço (R$)</span><input class="input num" name="v_price" value="${moneyIn(it.price_cents || 0)}" inputmode="decimal"></label>
+            <label class="field"><span>Parceiro recebe (R$)</span><input class="input num" name="v_payout" value="${moneyIn(it.partner_payout_cents || 0)}" inputmode="decimal"></label>
+            <label class="field"><span>Validade (dias)</span><input class="input num" type="number" min="1" max="365" name="v_days" value="${it.voucher_valid_days || 30}"></label>
+            <label class="field"><span>Quantidade máxima</span><input class="input num" type="number" min="1" name="v_max" value="${it.max_quantity || ''}" placeholder="sem limite"></label>
+            <label class="field full"><span>Como retirar</span><input class="input" name="v_how" maxlength="300" value="${esc(it.redeem_instructions || '')}" placeholder="Ex.: Mostre o QR Code no caixa, de seg. a sáb., 9h às 18h."></label>
+            <label class="field"><span>Se vencer sem uso</span><select class="input" name="v_expiry"><option value="balance" ${it.expiry_action !== 'refund' ? 'selected' : ''}>Vira saldo para quem recebeu</option><option value="refund" ${it.expiry_action === 'refund' ? 'selected' : ''}>Volta para quem enviou</option></select></label>
+            <label class="field"><span>Códigos</span><select class="input" name="v_codes"><option value="geomatch" ${it.codes_source !== 'partner_list' ? 'selected' : ''}>QR Code da GeoMatch</option><option value="partner_list" ${it.codes_source === 'partner_list' ? 'selected' : ''}>Lista de códigos da loja</option></select></label>
+          </div>
+          <div class="hint mt">Depois do pagamento, quem recebe ganha um QR Code (não entra saldo na carteira). A loja lê na página /loja e confirma a entrega. Avisamos 7 dias antes de vencer.</div>
+        </div>
+        <div id="mx-tiers" ${it.reward_kind === 'voucher' ? 'hidden' : ''}>
         <div class="sec-title">Níveis e preços</div>
         <div class="stack" style="gap:10px">${it.tiers.map((t, k) => `<div class="panel" style="padding:12px 14px;box-shadow:none"><div class="row between" style="margin-bottom:8px"><b>${TIER_NAMES[t.key] || t.name}</b><span class="small muted" data-recv="${k}"></span></div><div class="form-grid"><label class="field" style="margin:0"><span>O que é</span><input class="input sm" name="label${k}" value="${esc(t.label || '')}" placeholder="${k === 0 ? 'ex.: coco gelado' : k === 1 ? 'ex.: coco grande' : 'ex.: garrafa 1L'}" maxlength="40"></label><label class="field" style="margin:0"><span>Preço (R$)</span><input class="input sm num" name="price${k}" value="${moneyIn(t.price_cents)}" inputmode="decimal"></label></div></div>`).join('')}</div>
+        </div>
         <div class="sec-title">Exibição</div>
         <div class="stack" style="gap:8px">
           <label class="check"><span>Visível no app<small>Desligado, o mimo some da tela de envio mas o histórico fica.</small></span>${sw('mx-active', it.active !== false)}</label>
@@ -119,9 +141,17 @@ MODULES.mimos = {
       <div style="position:sticky;top:0"><div class="small muted" style="text-align:center;margin-bottom:8px">Prévia no app</div><div id="mx-phone"></div></div>
     </div>`, `${isNew ? '' : `<button class="btn danger" id="mx-del" style="margin-right:auto">${ic('trash')} Excluir</button>`}<button class="btn" data-close>Cancelar</button><button class="btn primary" id="mx-save">${isNew ? 'Criar mimo' : 'Salvar alterações'}</button>`);
     const f = $('#mx-form');
-    const read = () => { const fd = new FormData(f); return { name: fd.get('name').trim(), icon: fd.get('icon').trim() || '🎁', category_id: +fd.get('category_id'), description: fd.get('description').trim(), active: $('#mx-active').checked, featured: $('#mx-featured').checked, tiers: it.tiers.map((t, k) => ({ key: t.key, name: TIER_NAMES[t.key] || t.name, label: fd.get('label' + k).trim(), price_cents: parseMoney(fd.get('price' + k)) })) }; };
+    const read = () => { const fd = new FormData(f); const base = { name: fd.get('name').trim(), icon: fd.get('icon').trim() || '🎁', category_id: +fd.get('category_id'), description: fd.get('description').trim(), active: $('#mx-active').checked, featured: $('#mx-featured').checked };
+      if (fd.get('reward_kind') === 'voucher') return Object.assign(base, { reward_kind: 'voucher', partner_id: +fd.get('partner_id') || null, price_cents: parseMoney(fd.get('v_price')), partner_payout_cents: parseMoney(fd.get('v_payout')), voucher_valid_days: +fd.get('v_days') || null, max_quantity: +fd.get('v_max') || null, redeem_instructions: fd.get('v_how').trim(), expiry_action: fd.get('v_expiry'), codes_source: fd.get('v_codes'), tiers: [] });
+      return Object.assign(base, vd ? { reward_kind: 'balance' } : {}, { tiers: it.tiers.map((t, k) => ({ key: t.key, name: TIER_NAMES[t.key] || t.name, label: fd.get('label' + k).trim(), price_cents: parseMoney(fd.get('price' + k)) })) }); };
     const paint = () => {
       const x = read(); const c = cats.find(z => z.id === x.category_id) || {};
+      const isV = x.reward_kind === 'voucher'; $('#mx-voucher').hidden = !isV; $('#mx-tiers').hidden = isV;
+      if (isV) {
+        const w = []; if (!x.name) w.push('Dê um nome ao mimo.'); if (!x.partner_id) w.push('Escolha o parceiro.'); if (!(x.price_cents > 0)) w.push('Informe o preço.'); if (!(x.partner_payout_cents >= 0) || x.partner_payout_cents > x.price_cents) w.push('O parceiro recebe entre zero e o preço.'); if (!x.redeem_instructions) w.push('Escreva como retirar.');
+        $('#mx-warn').innerHTML = w.length ? `<div class="callout warn">${ic('alert')}<div>${w.map(esc).join('<br>')}</div></div>` : `<div class="small muted">A GeoMatch fica com ${brl(Math.max(0, (x.price_cents || 0) - (x.partner_payout_cents || 0)))} por voucher (antes das taxas do Pix/cartão).</div>`;
+        $('#mx-save').disabled = w.length > 0; $('#mx-phone').innerHTML = ''; return;
+      }
       x.tiers.forEach((t, k) => { $(`[data-recv="${k}"]`).textContent = t.price_cents ? `quem recebe fica com ${brl(Math.round(t.price_cents * (1 - fee)))}` : ''; });
       const w = []; const p = x.tiers.map(t => t.price_cents);
       if (!x.name) w.push('Dê um nome ao mimo.'); if (p.some(v => v <= 0)) w.push('Todos os níveis precisam de preço.'); if (!(p[0] < p[1] && p[1] < p[2])) w.push('Os preços devem subir: Simples < Especial < Premium.'); if (x.tiers.some(t => !t.label)) w.push('Descreva o que é cada nível.');
@@ -133,7 +163,11 @@ MODULES.mimos = {
     };
     f.addEventListener('input', paint); f.addEventListener('change', paint); paint();
     $('#mx-save').onclick = async () => {
-      const x = read(); const r = isNew ? await send(`${ADMIN}/mimos/items`, 'POST', { item: x }, 'Mimo criado') : await send(`${ADMIN}/mimos/items/${it.id}`, 'PATCH', { item: x }, 'Mimo atualizado');
+      const x = read(); const off = $('#mx-photo-off'); if (off && off.checked) x.remove_photo = true;
+      const r = isNew ? await send(`${ADMIN}/mimos/items`, 'POST', { item: x }, 'Mimo criado') : await send(`${ADMIN}/mimos/items/${it.id}`, 'PATCH', { item: x }, 'Mimo atualizado');
+      // Foto (item 16): vai depois, num envio próprio com o arquivo
+      const file = $('#mx-photo') && $('#mx-photo').files[0];
+      if (r && file) { const id = (r.item && r.item.id) || it.id; const fd = new FormData(); fd.append('item[photo]', file); const up = await api(`${ADMIN}/mimos/items/${id}`, { method: 'PATCH', form: fd }); if (!up.ok) toast((up.data && up.data.error) || 'O mimo foi salvo, mas a foto não subiu.', 'warn'); }
       if (r) { closeLayers(); await this.loadCatalog(); this.show(); }
     };
     const del = $('#mx-del'); if (del) del.onclick = async () => {
@@ -147,7 +181,7 @@ MODULES.mimos = {
     $('#ct-save').onclick = async () => { const body = { category: { icon: $('#ct-icon').value.trim() || '🎁', name: $('#ct-name').value.trim(), active: $('#ct-active').checked } }; if (!body.category.name) return toast('Dê um nome à categoria.', 'warn'); const r = isNew ? await send(`${ADMIN}/mimos/categories`, 'POST', body, 'Categoria criada') : await send(`${ADMIN}/mimos/categories/${c.id}`, 'PATCH', body, 'Categoria atualizada'); if (r) { closeLayers(); await this.loadCatalog(); this.show(); } };
   },
   bulk() {
-    const cats = this.data.categories; const sample = () => { const cid = $('#bk-cat').value; const p = +$('#bk-pct').value || 0; const r90 = $('#bk-90').checked; const its = cats.filter(c => !cid || c.id == cid).flatMap(c => c.items).slice(0, 4); return its.map(i => { const t = i.tiers[1]; let nv = Math.round(t.price_cents * (1 + p / 100)); if (r90) nv = Math.max(90, Math.round(nv / 100) * 100 - 10); return `<div class="row between small" style="padding:6px 0;border-top:1px solid var(--line-2)"><span>${esc(i.icon)} ${esc(i.name)} · Especial</span><span class="num">${brl(t.price_cents)} → <b>${brl(nv)}</b></span></div>`; }).join(''); };
+    const cats = this.data.categories; const sample = () => { const cid = $('#bk-cat').value; const p = +$('#bk-pct').value || 0; const r90 = $('#bk-90').checked; const its = cats.filter(c => !cid || c.id == cid).flatMap(c => c.items).filter(i => (i.tiers || []).length === 3).slice(0, 4); return its.map(i => { const t = i.tiers[1]; let nv = Math.round(t.price_cents * (1 + p / 100)); if (r90) nv = Math.max(90, Math.round(nv / 100) * 100 - 10); return `<div class="row between small" style="padding:6px 0;border-top:1px solid var(--line-2)"><span>${esc(i.icon)} ${esc(i.name)} · Especial</span><span class="num">${brl(t.price_cents)} → <b>${brl(nv)}</b></span></div>`; }).join(''); };
     modal(`<div class="modal-b"><h3>Reajustar preços</h3><p class="muted" style="margin:0 0 14px">Aplica a porcentagem a todos os níveis dos mimos escolhidos. Use para inflação, promoção ou teste de preço.</p><div class="form-grid"><label class="field"><span>Categoria</span><select id="bk-cat" class="input"><option value="">Todas</option>${cats.map(c => `<option value="${c.id}">${esc(c.icon)} ${esc(c.name)}</option>`).join('')}</select></label><label class="field"><span>Variação (%)</span><input id="bk-pct" class="input num" type="number" value="5" step="1" min="-50" max="100"></label></div><label class="check">Arredondar para final ,90 ${sw('bk-90', true)}</label><div class="sec-title">Prévia</div><div id="bk-prev"></div></div><div class="modal-f"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="bk-go">Aplicar reajuste</button></div>`);
     const upd = () => $('#bk-prev').innerHTML = sample(); ['bk-cat', 'bk-pct', 'bk-90'].forEach(i => $('#' + i).addEventListener('input', upd)); upd();
     $('#bk-go').onclick = async () => { const p = +$('#bk-pct').value, cid = $('#bk-cat').value || null, r90 = $('#bk-90').checked; if (!p) return toast('Informe uma variação diferente de zero.', 'warn'); const ok = await confirmBox({ title: `Reajustar ${p > 0 ? '+' : ''}${p}%?`, text: 'Os novos preços aparecem no app imediatamente.', okLabel: 'Reajustar' }); if (!ok) return; const r = await send(`${ADMIN}/mimos/bulk_price`, 'POST', { category_id: cid, percent: p, round_90: r90 }, 'Preços reajustados'); if (r) { await this.loadCatalog(); this.show(); } };
@@ -316,6 +350,8 @@ MODULES.wallet = {
 
 /* ── Planos ── */
 const PLAN_FEATURES = [['unlimited_map', 'Interação ilimitada no mapa'], ['see_who_liked', 'Ver quem curtiu você'], ['see_my_likes', 'Ver quem você curtiu'], ['unlimited_messages', 'Mensagens ilimitadas'], ['has_incognito', 'Modo oculto'], ['hide_age', 'Esconder minha idade'], ['explore_cities', 'Explorar outras cidades'], ['rewind', 'Voltar perfil não curtido'], ['has_boost', 'Boost']];
+/* Item 14: estes três mudam só na tela "Free, Plus e Gold" (aqui salvavam sem mudar o app) */
+const TIER_ONLY = ['unlimited_map', 'unlimited_messages', 'has_incognito'];
 const planHas = (p, k) => k === 'has_incognito' || k === 'has_boost' ? !!p[k] : !!(p.features && p.features[k]);
 MODULES.plans = {
   async render(v) {
@@ -326,7 +362,8 @@ MODULES.plans = {
       ${panel('Comparativo', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Recurso</th>${plans.map(p => `<th class="num" style="text-align:center">${esc(p.name)} ${p.is_recommended ? pill('Recomendado', 'gold') : ''}${p.active ? '' : ' ' + pill('Inativo', 'red')}</th>`).join('')}</tr></thead><tbody>
         <tr><td><b>Preço</b></td>${plans.map(p => `<td class="num" style="text-align:center"><b>${p.price_cents ? brl(p.price_cents) : 'Grátis'}</b>${p.price_cents ? `<span class="muted small">/${Math.max(1, Math.round((p.duration_days || 30) / 30))} mês</span>` : ''}</td>`).join('')}</tr>
         <tr><td>Assinantes</td>${plans.map(p => `<td class="num" style="text-align:center">${p.price_cents ? fmt(p.active_subscriptions) : '—'}</td>`).join('')}</tr>
-        <tr><td>Curtidas por dia</td>${plans.map(p => `<td class="num" style="text-align:center">${p.max_likes_per_day ? fmt(p.max_likes_per_day) : 'Ilimitado'}</td>`).join('')}</tr>
+        <tr><td>Ois a cada 5 h</td>${plans.map(p => `<td class="num" style="text-align:center">${p.likes_limit != null ? fmt(p.likes_limit) : 'Sem limite'}</td>`).join('')}</tr>
+        <tr><td>Mensagens a cada 24 h</td>${plans.map(p => `<td class="num" style="text-align:center">${p.messages_limit != null ? fmt(p.messages_limit) : 'Sem limite'}</td>`).join('')}</tr>
         ${PLAN_FEATURES.map(([k, l]) => `<tr><td>${l}</td>${plans.map(p => `<td style="text-align:center">${planHas(p, k) ? `<span style="color:var(--green)">${ic('check')}</span>` : '<span class="faint">—</span>'}</td>`).join('')}</tr>`).join('')}
         <tr><td></td>${plans.map(p => `<td style="text-align:center"><button class="btn sm" data-edit="${p.id}">${ic('edit')} Editar</button></td>`).join('')}</tr>
       </tbody></table></div>`, { cls: 'mt', flush: true })}
@@ -342,19 +379,296 @@ MODULES.plans = {
       <label class="field full"><span>Descrição (aparece no app)</span><input class="input" name="description" value="${esc(p.description || '')}" maxlength="90"></label>
       <label class="field"><span>Preço (R$)</span><input class="input num" name="price" value="${moneyIn(p.price_cents || 0)}" inputmode="decimal"></label>
       <label class="field"><span>Duração (dias)</span><input class="input num" name="duration_days" type="number" min="0" value="${p.duration_days ?? 30}"></label>
-      <label class="field"><span>Curtidas por dia</span><input class="input num" name="max_likes_per_day" type="number" min="0" value="${p.max_likes_per_day ?? 0}"><div class="hint">0 = ilimitado</div></label>
     </div>
-    <div class="sec-title">O que o plano libera</div><div class="stack" style="gap:8px">${PLAN_FEATURES.map(([k, l]) => `<label class="check">${l}${sw('pf-' + k, planHas(p, k))}</label>`).join('')}</div>
+    <div class="callout mt">${ic('info')}<div>Ois, mensagens e modo oculto mudam na tela <a href="#tiers"><b>Free, Plus e Gold</b></a>, que vale no app na hora.</div></div>
+    <div class="sec-title">O que o plano libera</div><div class="stack" style="gap:8px">${PLAN_FEATURES.filter(([k]) => !TIER_ONLY.includes(k)).map(([k, l]) => `<label class="check">${l}${sw('pf-' + k, planHas(p, k))}</label>`).join('')}</div>
     <div class="sec-title">Exibição</div><div class="stack" style="gap:8px"><label class="check"><span>Plano ativo<small>Inativo some da tela de planos; assinantes atuais continuam.</small></span>${sw('pf-active', p.active)}</label><label class="check"><span>Selo "Recomendado"</span>${sw('pf-rec', p.is_recommended)}</label></div></form>`,
       `<button class="btn" data-close>Cancelar</button><button class="btn primary" id="pl-save">${isNew ? 'Criar plano' : 'Salvar'}</button>`);
     $('#pl-save').onclick = async () => {
-      const fd = new FormData($('#pl-form')); const feats = {}; PLAN_FEATURES.forEach(([k]) => { feats[k] = $('#pf-' + k).checked; });
+      const fd = new FormData($('#pl-form')); const feats = {}; PLAN_FEATURES.filter(([k]) => !TIER_ONLY.includes(k)).forEach(([k]) => { feats[k] = $('#pf-' + k).checked; });
       const dd = +fd.get('duration_days') || 30;
-      const body = { plan: { code: fd.get('code').trim(), name: fd.get('name').trim(), description: fd.get('description').trim(), price_cents: parseMoney(fd.get('price')), price_currency: 'BRL', duration_days: dd, duration_months: Math.max(1, Math.round(dd / 30)), max_likes_per_day: +fd.get('max_likes_per_day') || 0, has_boost: feats.has_boost, has_incognito: feats.has_incognito, active: $('#pf-active').checked, is_recommended: $('#pf-rec').checked, features: feats } };
+      const body = { plan: { code: fd.get('code').trim(), name: fd.get('name').trim(), description: fd.get('description').trim(), price_cents: parseMoney(fd.get('price')), price_currency: 'BRL', duration_days: dd, duration_months: Math.max(1, Math.round(dd / 30)), has_boost: feats.has_boost, active: $('#pf-active').checked, is_recommended: $('#pf-rec').checked, features: feats } };
       if (!body.plan.name || !body.plan.code) return toast('Preencha nome e código.', 'warn');
       if (!isNew && body.plan.price_cents !== p.price_cents) { const ok = await confirmBox({ title: 'Mudar o preço?', text: `De ${brl(p.price_cents)} para ${brl(body.plan.price_cents)}. Vale para novas assinaturas.`, okLabel: 'Mudar preço' }); if (!ok) return; }
       const r = isNew ? await send(`${ADMIN}/plans`, 'POST', body, 'Plano criado') : await send(`${ADMIN}/plans/${p.id}`, 'PATCH', body, 'Plano salvo');
       if (r) { closeLayers(); this.render($('#view')); }
     };
+  }
+};
+
+
+/* ── Item 14: Free, Plus e Gold lado a lado (um lugar só: PlanRules) ── */
+const TIER_LOOK = { free: ['linear-gradient(160deg,#5a5a5e,#29292b)', '#e9e9ea'], plus: ['linear-gradient(160deg,#8448e0,#5b2bb4 55%,#2b1460)', '#ddd0ff'], gold: ['linear-gradient(160deg,#5a4930,#2e2619 55%,#1b1712)', '#d9b56d'] };
+MODULES.tiers = {
+  async render(v) {
+    v.innerHTML = `${lede('Free, Plus e Gold', 'Tudo que muda aqui vale no app na hora. Se um limite piorar para quem já paga, ele recebe um aviso e a mudança só vale na renovação dele.')}<div id="tr-body">${skel(6)}</div>`;
+    await this.load();
+  },
+  async load() {
+    const d = await get(`${ADMIN}/tiers`); const b = $('#tr-body'); if (!d) { b.innerHTML = empty('Indisponível.'); return; }
+    this.d = d; const feats = d.features || {};
+    const lim = (id, val, label, hint) => `<div class="field"><span>${label}</span><div class="row" style="gap:10px;align-items:center"><label class="row small" style="gap:6px">${sw(id + '-u', val == null, `data-unl="${id}"`)} Sem limite</label><input class="input num sm" id="${id}" type="number" min="0" style="width:90px" value="${val == null ? '' : val}" ${val == null ? 'disabled' : ''}></div><div class="hint">${hint}</div></div>`;
+    b.innerHTML = `<div class="grid g3">${(d.tiers || []).map(t => { const [bg, ink] = TIER_LOOK[t.code] || TIER_LOOK.free; return `<section class="panel" id="tier-${t.code}" style="overflow:hidden;padding:0">
+      <div style="background:${bg};color:${ink};padding:18px 18px 14px"><div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.85">GeoMatch</div><div style="font-size:24px;font-weight:800">${esc(t.name)}</div><div class="small" style="opacity:.85">${t.code === 'free' ? `${fmt(t.subscribers)} contas` : `${fmt(t.subscribers)} assinantes · ${fmt(t.coupon_users)} com cupom`}</div></div>
+      <div style="padding:16px" class="stack">
+        ${t.code === 'free' ? '' : `<label class="field"><span>Preço por mês (R$)</span><input class="input num" id="${t.code}-price" value="${moneyIn(t.price_cents || 0)}" inputmode="decimal"><div class="hint">Vale para quem assinar ou renovar.</div></label>`}
+        ${lim(t.code + '-likes', t.likes_limit, `Ois a cada ${d.windows.likes_hours} h`, 'O mesmo contador do app (o Free começa em 47).')}
+        ${lim(t.code + '-msgs', t.messages_limit, `Mensagens a cada ${d.windows.messages_hours} h`, 'Crédito avulso continua liberando mensagem.')}
+        <div class="sec-title">Recursos</div>
+        ${Object.entries(feats).map(([k, l]) => `<label class="check"><span>${esc(l)}${k === 'reply_prompts' && t.code === 'gold' ? '<small>Sempre ligado no Gold</small>' : ''}</span>${sw(`${t.code}-f-${k}`, !!t.features[k], k === 'reply_prompts' && t.code === 'gold' ? 'disabled' : '')}</label>`).join('')}
+        ${t.kept_until_renewal ? `<div class="callout">${ic('info')}<div>Quem pagou antes de ${fdate(t.kept_until_renewal.since)} mantém o valor antigo até renovar.</div></div>` : ''}
+        <button class="btn primary" data-save="${t.id}" data-code="${t.code}">Salvar o ${esc(t.name)}</button>
+      </div></section>`; }).join('')}</div>`;
+    b.onchange = e => { const u = e.target.closest('[data-unl]'); if (u) { const inp = $('#' + u.dataset.unl); inp.disabled = u.checked; if (!u.checked && inp.value === '') inp.value = 0; } };
+    b.onclick = async e => {
+      const btn = e.target.closest('[data-save]'); if (!btn) return; const code = btn.dataset.code; const t = d.tiers.find(x => x.code === code);
+      const val = id => $(`#${id}-u`).checked ? null : Math.max(0, +$('#' + id).value || 0);
+      const tier = { likes_limit: val(code + '-likes'), messages_limit: val(code + '-msgs'), features: {} };
+      Object.keys(feats).forEach(k => { tier.features[k] = $(`#${code}-f-${k}`).checked; });
+      if (code !== 'free') tier.price_cents = parseMoney($(`#${code}-price`).value);
+      if (tier.likes_limit === 0) return toast('Ois: escolha sem limite ou pelo menos 1.', 'warn');
+      if (tier.price_cents != null && tier.price_cents !== t.price_cents && !await confirmBox({ title: `Mudar o preço do ${t.name}?`, text: `De ${brl(t.price_cents)} para ${brl(tier.price_cents)}. Quem já paga mantém o preço até renovar.`, okLabel: 'Mudar preço' })) return;
+      const r = await send(`${ADMIN}/tiers/${t.id}`, 'PATCH', { tier: Object.assign({}, tier, { likes_limit: tier.likes_limit == null ? 'unlimited' : tier.likes_limit, messages_limit: tier.messages_limit == null ? 'unlimited' : tier.messages_limit }) }, `${t.name} salvo`);
+      if (r) { if (r.kept_until_renewal && r.kept_until_renewal.length) toast('Quem já paga mantém o valor antigo até renovar e recebeu um aviso.'); this.load(); }
+    };
+  }
+};
+
+/* ── Item 15: Cupons e parcerias (ativação pelo site, /cupom/CODIGO) ── */
+MODULES.coupons = {
+  async render(v) {
+    v.innerHTML = `${lede('Cupons e parcerias', 'Evento, parceria, presente, divulgador ou códigos únicos. Quem ativa recebe tudo do plano escolhido pelo prazo do cupom e, no fim, volta sozinho ao plano que tinha.', `<button class="btn primary" id="cp-new">${ic('plus')} Novo cupom</button>`)}<div id="cp-body">${skel(6)}</div>`;
+    $('#cp-new').onclick = () => this.edit(); await this.load();
+  },
+  async load() {
+    const d = await get(`${ADMIN}/coupons`); const b = $('#cp-body'); if (!d) { b.innerHTML = empty('Indisponível.'); return; }
+    if (!d.details) { b.innerHTML = empty('Falta rodar o SQL da migration 20261229150000.'); return; }
+    this.d = d; const list = d.coupons || [];
+    b.innerHTML = panel('', table([
+      { label: 'Cupom', render: c => `<b>${esc(c.code)}</b><div class="small muted">${esc(c.kind_label)}${c.partner ? ' · ' + esc(c.partner) : ''}${c.target_email ? ' · só ' + esc(c.target_email) : ''}${c.new_accounts_only ? ' · só conta nova' : ''}</div>` },
+      { label: 'Dá', render: c => `${pill(c.plan_code === 'gold' ? 'Gold' : 'Plus', c.plan_code === 'gold' ? 'gold' : '')} <span class="small">${fmt(c.duration_days)} dias</span>` },
+      { label: 'Vagas', num: true, render: c => `${fmt(c.used_count)}${c.usage_limit ? ' / ' + fmt(c.usage_limit) : ''}` },
+      { label: 'Resultado', render: c => `<span class="small">${fmt(c.results.activated)} ativaram · ${fmt(c.results.new_accounts)} contas novas · ${fmt(c.results.subscribed_after)} assinaram depois</span>` },
+      { label: 'Prazo', render: c => `<span class="small">${c.starts_at ? 'de ' + fdate(c.starts_at) + ' ' : ''}${c.expires_at ? 'até ' + fdate(c.expires_at) : 'sem data final'}</span>` },
+      { label: 'Situação', render: c => c.active ? (c.available ? pill('Ativo', 'green') : pill('Esgotado ou vencido', 'amber')) : pill('Pausado') },
+      { label: '', render: c => `<div class="row" style="gap:6px;justify-content:flex-end">${c.link ? `<button class="btn sm" data-qr="${c.id}">QR e cartaz</button>` : `<button class="btn sm" data-csv="${c.batch_key}">${ic('download')} Códigos</button>`}<button class="btn sm ${c.active ? '' : 'primary'}" data-pause="${c.id}">${c.active ? 'Pausar' : 'Retomar'}</button></div>` }
+    ], list, { emptyText: 'Nenhum cupom ainda.', stack: true }), { flush: true })
+      + `<div class="callout mt">${ic('info')}<div><b>iPhone:</b> pela regra 3.1.1 da Apple, o app não ativa cupom. O campo some no app do iPhone e a pessoa ativa pelo site. Confirme com a Apple antes de enviar a versão.</div></div>`;
+    b.onclick = async e => {
+      const q = e.target.closest('[data-qr]'), p = e.target.closest('[data-pause]'), c = e.target.closest('[data-csv]');
+      if (q) return this.qr(list.find(x => String(x.id) === q.dataset.qr));
+      if (c) { const r = await api(`${ADMIN}/coupons/batch/${encodeURIComponent(c.dataset.csv)}`); if (r.ok && r.data instanceof Blob) { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(r.data), download: `geomatch_cupons_${c.dataset.csv}.csv` }); document.body.appendChild(a); a.click(); a.remove(); } else toast('Não foi possível baixar.', 'err'); return; }
+      if (p) { const x = list.find(y => String(y.id) === p.dataset.pause); if (x.active && !await confirmBox({ title: `Pausar ${x.code}?`, text: 'Ninguém mais ativa. Quem já ativou continua com o plano até o fim do prazo.', okLabel: 'Pausar' })) return; if (await send(`${ADMIN}/coupons/${encodeURIComponent(x.id)}`, 'PATCH', { coupon: { active: !x.active } }, x.active ? 'Cupom pausado' : 'Cupom retomado')) this.load(); }
+    };
+  },
+  qr(c) {
+    const m = modal(`<div class="modal-b"><h3>${esc(c.code)}</h3><div class="otp-qr" style="margin:14px auto;max-width:220px">${c.qr_svg || ''}</div><div class="field"><span>Link</span><input class="input" readonly value="${esc(c.link)}" id="cp-link"></div></div><div class="modal-f"><button class="btn" id="cp-copy">${ic('copy')} Copiar link</button><button class="btn primary" id="cp-poster">${ic('download')} Cartaz para imprimir</button></div>`);
+    $('#cp-copy', m).onclick = () => { navigator.clipboard && navigator.clipboard.writeText(c.link); toast('Link copiado'); };
+    $('#cp-poster', m).onclick = () => { const w = window.open('', '_blank'); if (!w) return toast('Libere as janelas para abrir o cartaz.', 'warn'); w.document.write(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Cartaz ${esc(c.code)}</title><style>body{font-family:system-ui,sans-serif;text-align:center;padding:40px;color:#15110c}h1{font-size:42px;margin:0 0 8px}p{font-size:20px;margin:6px 0}.qr{width:320px;margin:24px auto}.code{font-size:34px;font-weight:800;letter-spacing:.08em;border:3px dashed #c9a052;display:inline-block;padding:10px 24px;border-radius:14px}small{color:#666}</style><h1>GeoMatch ${c.plan_code === 'gold' ? 'Gold' : 'Plus'} grátis</h1><p>${fmt(c.duration_days)} dias${c.partner ? ' · oferecido por ' + esc(c.partner) : ''}</p><div class="qr">${c.qr_svg || ''}</div><p>Aponte a câmera ou entre em</p><p><b>${esc(c.link.replace(/^https?:\/\//, ''))}</b></p><p class="code">${esc(c.code)}</p>${c.expires_at ? `<p><small>Ative até ${fdate(c.expires_at)}.</small></p>` : ''}<script>setTimeout(()=>print(),300)<\/script></html>`); w.document.close(); };
+  },
+  edit() {
+    const kinds = (this.d && this.d.kinds) || { event: 'Evento' };
+    drawer('Novo cupom', `<form id="cp-form"><div class="form-grid">
+      <label class="field"><span>Tipo</span><select class="input" name="kind">${Object.entries(kinds).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
+      <label class="field"><span>Plano</span><select class="input" name="plan_code"><option value="gold">Gold</option><option value="plus">Plus</option></select></label>
+      <label class="field"><span>Código</span><input class="input" name="code" placeholder="Ex.: FESTA7 (vazio = gera)" style="text-transform:uppercase" maxlength="40"><div class="hint">No lote, vira o começo de cada código.</div></label>
+      <label class="field"><span>Dias de plano</span><input class="input num" name="duration_days" type="number" min="1" max="366" value="7"></label>
+      <label class="field"><span>Vagas</span><input class="input num" name="usage_limit" type="number" min="0" value="300"><div class="hint">0 = sem limite</div></label>
+      <label class="field"><span>Códigos únicos (lote)</span><input class="input num" name="batch_count" type="number" min="0" max="2000" value="0"><div class="hint">0 = um código só. Cada código do lote vale uma vez.</div></label>
+      <label class="field"><span>Começa em</span><input class="input" name="starts_at" type="datetime-local"></label>
+      <label class="field"><span>Ativar até</span><input class="input" name="expires_at" type="datetime-local"></label>
+      <label class="field"><span>Parceiro</span><input class="input" name="partner" maxlength="80" placeholder="Ex.: Bar do Porto"></label>
+      <label class="field"><span>Só para esta pessoa (e-mail)</span><input class="input" name="target_email" type="email"></label>
+      <label class="field full"><span>Anotação interna</span><input class="input" name="description" maxlength="200"></label>
+    </div><label class="check mt"><span>Só conta nova<small>Criada nos últimos 3 dias</small></span>${sw('cp-new-only', false)}</label></form>`,
+      `<button class="btn" data-close>Cancelar</button><button class="btn primary" id="cp-save">Criar</button>`);
+    $('#cp-save').onclick = async () => {
+      const fd = new FormData($('#cp-form')); const iso = x => x ? new Date(x).toISOString() : null;
+      const coupon = { kind: fd.get('kind'), plan_code: fd.get('plan_code'), code: fd.get('code').trim().toUpperCase(), duration_days: +fd.get('duration_days'), usage_limit: +fd.get('usage_limit') || null, batch_count: +fd.get('batch_count') || 0, starts_at: iso(fd.get('starts_at')), expires_at: iso(fd.get('expires_at')), partner: fd.get('partner').trim(), target_email: fd.get('target_email').trim(), description: fd.get('description').trim(), new_accounts_only: $('#cp-new-only').checked };
+      if (!coupon.duration_days) return toast('Informe os dias de plano.', 'warn');
+      const r = await send(`${ADMIN}/coupons`, 'POST', { coupon }, coupon.batch_count > 1 ? `Lote de ${coupon.batch_count} códigos criado` : 'Cupom criado');
+      if (r) { closeLayers(); this.load(); }
+    };
+  }
+};
+
+/* ───────── Anúncios (item 17 do painel do ADM 2) ─────────
+   Imagem ou vídeo curto, textos, botões, onde aparece, para quem e quando. Início: 1 a cada
+   N pessoas passadas, até M a cada 5 h; Mimos: 1 fixo no topo. Só números vão para a marca. */
+const AD_STATUS = { live: ['No ar', 'green'], scheduled: ['Agendado', 'blue'], paused: ['Pausado', ''], ended: ['Terminou', 'amber'], removed: ['Tirado do ar', 'red'] };
+const AD_CLICK_L = { site: 'site', instagram: 'Instagram', whatsapp: 'WhatsApp', share: 'mandou na conversa' };
+const adLocal = x => x ? new Date(new Date(x).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
+MODULES.ads = {
+  async render(v) {
+    v.innerHTML = `${lede('Anúncios', 'Envie uma imagem ou um vídeo curto e escolha onde aparece, para quais planos, em qual cidade e em quais datas. O anúncio entra e sai sozinho nas datas marcadas.', `<button class="btn primary" id="ad-new">${ic('plus')} Novo anúncio</button>`)}<div id="ad-body">${skel(6)}</div>`;
+    $('#ad-new').onclick = () => this.edit(); await this.load();
+  },
+  async load() {
+    const d = await get(`${ADMIN}/ads`); const b = $('#ad-body'); if (!d) { b.innerHTML = empty('Indisponível. Se o banco ainda não tem a tabela, rode o SQL da migration 20261229160000.'); return; }
+    this.d = d; const list = d.ads || []; const st = d.settings || {};
+    const who = a => [(a.plan_codes || []).map(p => p[0].toUpperCase() + p.slice(1)).join(', '), a.city || 'todas as cidades', a.min_age || a.max_age ? `${a.min_age || 18}–${a.max_age || '99'} anos` : null].filter(Boolean).join(' · ');
+    const taps = a => Object.entries(a.clicks || {}).filter(([, n]) => n).map(([k, n]) => `${fmt(n)} ${AD_CLICK_L[k]}`).join(' · ') || 'nenhum toque';
+    b.innerHTML = panel('Como entram no Início', `<form id="ad-rules" class="form-grid">
+        <label class="field"><span>1 anúncio a cada</span><input class="input num" name="ads_every_people" type="number" min="1" max="100" value="${st.ads_every_people ?? 13}"><div class="hint">pessoas passadas (“Dar um oi” + “Pular”)</div></label>
+        <label class="field"><span>No máximo, a cada 5 horas</span><input class="input num" name="ads_max_per_window" type="number" min="0" max="20" value="${st.ads_max_per_window ?? 3}"><div class="hint">anúncios por pessoa (0 = nenhum no Início)</div></label>
+        <label class="field"><span>“Pular” libera depois de</span><input class="input num" name="ads_skip_seconds" type="number" min="0" max="30" value="${st.ads_skip_seconds ?? 5}"><div class="hint">segundos, com a contagem na tela</div></label>
+      </form><div class="small muted mt">O contador volta ao zero a cada 5 horas, também no Plus e no Gold. O anúncio não gasta oi. Nos Mimos, 1 anúncio fica fixo no topo e não entra nessa conta. Gold que ocultou os anúncios no app não vê nenhum.</div>`,
+      { act: `<button class="btn sm primary" id="ad-rules-save">Salvar</button>` })
+      + panel('', table([
+        { label: 'Anúncio', render: a => `<div class="row" style="gap:10px;align-items:center">${a.media_url ? (a.media_kind === 'video' ? `<video src="${esc(a.media_url)}" muted playsinline style="width:44px;height:56px;object-fit:cover;border-radius:8px"></video>` : `<img src="${esc(a.media_url)}" alt="" style="width:44px;height:56px;object-fit:cover;border-radius:8px">`) : ''}<div><b>${esc(a.title)}</b><div class="small muted">${esc(a.brand)}${a.adult ? ' · +18' : ''}</div></div></div>` },
+        { label: 'Lugar', render: a => esc(a.placement_label) },
+        { label: 'Para quem', render: a => `<span class="small">${esc(who(a))}</span>` },
+        { label: 'Datas', render: a => `<span class="small">${a.starts_at ? 'de ' + fdate(a.starts_at) + ' ' : ''}${a.ends_at ? 'até ' + fdate(a.ends_at) : 'sem data final'}</span>` },
+        { label: 'Apareceu', num: true, render: a => fmt(a.impressions || 0) },
+        { label: 'Toques', render: a => `<span class="small">${esc(taps(a))}</span>` },
+        { label: 'Situação', render: a => pill(...(AD_STATUS[a.status] || [a.status, ''])) },
+        { label: '', render: a => `<div class="row" style="gap:6px;justify-content:flex-end"><button class="btn sm" data-rep="${a.id}">Relatório</button><button class="btn sm" data-ed="${a.id}">Editar</button><button class="btn sm ${a.active ? '' : 'primary'}" data-pause="${a.id}">${a.active ? 'Pausar' : 'Retomar'}</button><button class="btn sm danger" data-del="${a.id}">Tirar do ar</button></div>` }
+      ], list, { emptyText: 'Nenhum anúncio ainda. Sem anúncio no ar, o app mostra só as pessoas.', stack: true }), { flush: true })
+      + `<div class="callout mt">${ic('alert')}<div><b>Antes de pôr o primeiro anúncio no ar:</b> avise os assinantes do Plus (hoje pagam e não veem anúncio), coloque os anúncios na Política de Privacidade e informe no cadastro da Google Play e da App Store que o app tem anúncios. Bebida, aposta ou remédio têm regra própria: confira com um advogado antes de aceitar.</div></div>`;
+    $('#ad-rules-save').onclick = async () => {
+      const fd = new FormData($('#ad-rules')); const settings = Object.fromEntries(['ads_every_people', 'ads_max_per_window', 'ads_skip_seconds'].map(k => [k, +fd.get(k)]));
+      if (await send(`${ADMIN}/ads/settings`, 'PATCH', { settings }, 'Regras salvas')) this.load();
+    };
+    b.onclick = async e => {
+      const by = k => { const el = e.target.closest(`[data-${k}]`); return el && list.find(x => String(x.id) === el.dataset[k]); };
+      let a;
+      if ((a = by('ed'))) return this.edit(a);
+      if ((a = by('rep'))) return this.report(a);
+      if ((a = by('pause'))) { if (await send(`${ADMIN}/ads/${a.id}`, 'PATCH', { ad: { active: !a.active } }, a.active ? 'Anúncio pausado' : 'Anúncio retomado')) this.load(); return; }
+      if ((a = by('del'))) { if (!await confirmBox({ title: `Tirar “${a.title}” do ar?`, text: 'Ele some do app na hora. Os números ficam guardados na Auditoria.', okLabel: 'Tirar do ar', danger: true })) return; if (await send(`${ADMIN}/ads/${a.id}`, 'DELETE', null, 'Anúncio tirado do ar')) this.load(); }
+    };
+  },
+  report(a) {
+    const w = window.open('', '_blank'); if (!w) return toast('Libere as janelas para abrir o relatório.', 'warn');
+    const rows = Object.entries(a.clicks || {}).map(([k, n]) => `<tr><td>Toques em ${esc(AD_CLICK_L[k])}</td><td>${fmt(n)}</td></tr>`).join('');
+    w.document.write(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Relatório ${esc(a.brand)}</title><style>body{font-family:system-ui,sans-serif;padding:40px;color:#15110c;max-width:640px}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:20px}td{padding:10px;border-bottom:1px solid #ddd}td:last-child{text-align:right;font-weight:700}small{color:#666}</style><h1>${esc(a.brand)} na GeoMatch</h1><p>${esc(a.title)} · ${esc(a.placement_label)}</p><p><small>${a.starts_at ? 'De ' + fdate(a.starts_at) : 'Desde ' + fdate(a.created_at)}${a.ends_at ? ' até ' + fdate(a.ends_at) : ''}</small></p><table><tr><td>Vezes que o anúncio apareceu</td><td>${fmt(a.impressions || 0)}</td></tr>${rows}</table><p><small>Só números somados. A GeoMatch não passa dados de quem viu ou tocou.</small></p><script>setTimeout(()=>print(),300)<\/script></html>`); w.document.close();
+  },
+  edit(a = null) {
+    const d = this.d || {}; const places = d.placements || { home: 'Início', mimos: 'Mimos' }; const plans = d.plans || ['free', 'plus', 'gold']; const maxSec = d.max_video_seconds || 15;
+    const val = k => esc(a && a[k] != null ? a[k] : '');
+    let secs = a ? a.video_seconds : null;
+    drawer(a ? 'Editar anúncio' : 'Novo anúncio', `<form id="ad-form"><div class="form-grid">
+      <label class="field full"><span>Imagem ou vídeo (até ${maxSec} s)</span><input class="input" type="file" name="media" accept="image/*,video/mp4,video/quicktime,video/webm" id="ad-file"><div class="hint" id="ad-file-hint">${a && a.media_url ? 'Já tem mídia. Envie outra só para trocar.' : 'O vídeo começa sem som no app.'}</div></label>
+      <label class="field"><span>Marca</span><input class="input" name="brand" maxlength="60" value="${val('brand')}" placeholder="Ex.: Bar do Porto"></label>
+      <label class="field"><span>Título</span><input class="input" name="title" maxlength="80" value="${val('title')}" placeholder="Ex.: Chopp em dobro"></label>
+      <label class="field full"><span>Frase</span><input class="input" name="phrase" maxlength="160" value="${val('phrase')}" placeholder="Ex.: Se conectaram? Chama pra um chopp."></label>
+      <label class="field full"><span>Destaque</span><input class="input" name="highlight" maxlength="60" value="${val('highlight')}" placeholder="Ex.: Parceiro GeoMatch · Edição Verão"></label>
+      <label class="field"><span>Site (https://)</span><input class="input" name="site_url" value="${val('site_url')}" placeholder="https://"></label>
+      <label class="field"><span>Texto do botão do site</span><input class="input" name="site_label" maxlength="60" value="${val('site_label')}" placeholder="Ver oferta"></label>
+      <label class="field"><span>Instagram</span><input class="input" name="instagram" value="${a && a.instagram ? '@' + esc(a.instagram) : ''}" placeholder="@perfil"></label>
+      <label class="field"><span>WhatsApp (com DDD)</span><input class="input" name="whatsapp" value="${a && a.whatsapp ? esc(a.whatsapp.replace(/^55/, '')) : ''}" placeholder="(73) 99999-0000"></label>
+      <div class="field full"><div class="hint">Só os botões preenchidos aparecem. O primeiro da ordem site → Instagram → WhatsApp fica em destaque e é o link do botão dourado do Início. Os links abrem fora do app.</div></div>
+      <label class="field full"><span>Aviso no rodapé</span><input class="input" name="footer_notice" maxlength="200" value="${val('footer_notice')}" placeholder="Ex.: Beba com moderação. Venda proibida para menores de 18 anos."></label>
+      <label class="field"><span>Onde aparece</span><select class="input" name="placement">${Object.entries(places).map(([k, l]) => `<option value="${k}" ${a && a.placement === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+      <label class="field"><span>Cidade</span><input class="input" name="city" value="${val('city')}" placeholder="Vazio = todas"></label>
+      <label class="field"><span>Idade mínima</span><input class="input num" name="min_age" type="number" min="18" max="99" value="${val('min_age')}"></label>
+      <label class="field"><span>Idade máxima</span><input class="input num" name="max_age" type="number" min="18" max="99" value="${val('max_age')}"></label>
+      <label class="field"><span>Começa em</span><input class="input" name="starts_at" type="datetime-local" value="${adLocal(a && a.starts_at)}"></label>
+      <label class="field"><span>Termina em</span><input class="input" name="ends_at" type="datetime-local" value="${adLocal(a && a.ends_at)}"></label>
+    </div>
+    <div class="field mt"><span>Planos que veem</span><div class="row" style="gap:14px;flex-wrap:wrap">${plans.map(p => `<label class="row" style="gap:6px"><input type="checkbox" name="plan_codes" value="${p}" ${!a || (a.plan_codes || []).includes(p) ? 'checked' : ''}> ${p[0].toUpperCase() + p.slice(1)}</label>`).join('')}</div><div class="hint">Gold que ocultou os anúncios no app não vê, mesmo marcado aqui.</div></div>
+    <label class="check mt"><span>Selo +18<small>Aparece no canto do anúncio</small></span>${sw('ad-adult', a ? !!a.adult : false)}</label></form>`,
+      `<button class="btn" data-close>Cancelar</button><button class="btn primary" id="ad-save">${a ? 'Salvar' : 'Criar'}</button>`);
+    $('#ad-file').onchange = e => {
+      const f = e.target.files[0]; secs = null; if (!f) return;
+      if (!f.type.startsWith('video/')) { $('#ad-file-hint').textContent = `Imagem: ${f.name}`; return; }
+      const v = document.createElement('video'); v.preload = 'metadata';
+      v.onloadedmetadata = () => { secs = Math.ceil(v.duration || 0); URL.revokeObjectURL(v.src); $('#ad-file-hint').textContent = secs > maxSec ? `Este vídeo tem ${secs} s. Use um de até ${maxSec} s.` : `Vídeo de ${secs} s. Começa sem som no app.`; };
+      v.src = URL.createObjectURL(f);
+    };
+    $('#ad-save').onclick = async () => {
+      const src = new FormData($('#ad-form')); const file = $('#ad-file').files[0];
+      if (!a && !file) return toast('Envie a imagem ou o vídeo.', 'warn');
+      if (file && file.type.startsWith('video/') && (secs == null || secs > maxSec)) return toast(secs == null ? 'Espere o vídeo carregar e tente de novo.' : `Vídeo de até ${maxSec} segundos.`, 'warn');
+      const plansOn = src.getAll('plan_codes'); if (!plansOn.length) return toast('Escolha pelo menos um plano.', 'warn');
+      const iso = x => x ? new Date(x).toISOString() : '';
+      const fd = new FormData();
+      ['brand', 'title', 'phrase', 'highlight', 'site_url', 'site_label', 'instagram', 'whatsapp', 'footer_notice', 'placement', 'city', 'min_age', 'max_age'].forEach(k => fd.append(`ad[${k}]`, (src.get(k) || '').trim()));
+      fd.append('ad[starts_at]', iso(src.get('starts_at'))); fd.append('ad[ends_at]', iso(src.get('ends_at')));
+      fd.append('ad[adult]', $('#ad-adult').checked ? 'true' : 'false');
+      plansOn.forEach(p => fd.append('ad[plan_codes][]', p));
+      if (file) { fd.append('ad[media]', file); if (file.type.startsWith('video/')) fd.append('ad[video_seconds]', String(secs)); }
+      const r = await api(a ? `${ADMIN}/ads/${a.id}` : `${ADMIN}/ads`, { method: a ? 'PATCH' : 'POST', form: fd });
+      if (r.ok) { toast((a ? 'Anúncio salvo' : 'Anúncio criado') + (S.demo ? ' (demonstração: nada foi gravado no servidor)' : '')); closeLayers(); this.load(); }
+      else toast((r.data && r.data.error) || 'Não foi possível salvar.', 'err');
+    };
+  }
+};
+
+/* ───────── Parceiros e vouchers (item 16 do painel do ADM 2) ─────────
+   Parceiros, o que foi retirado e quanto falta pagar. Nasce desligado: os Termos (9.1 e
+   9.2) precisam mudar antes. Só o dono liga; só dono e financeiro marcam como pago. */
+const VC_TONE = { issued: 'blue', redeemed: 'green', converted: 'amber', returned: 'amber', canceled: '' };
+MODULES.vouchers = {
+  async render(v) {
+    v.innerHTML = `${lede('Parceiros e vouchers', 'A loja parceira vende o produto dela pelo Mimo: quem recebe ganha um QR Code, retira na loja e a loja confirma a entrega na página /loja. Aqui ficam os parceiros, o que foi retirado e quanto falta pagar.', `<button class="btn primary" id="vc-new">${ic('plus')} Novo parceiro</button>`)}<div id="vc-body">${skel(6)}</div>`;
+    $('#vc-new').onclick = () => this.partner(); await this.load();
+  },
+  async load() {
+    const r = await api(`${ADMIN}/vouchers`); const b = $('#vc-body');
+    if (!r.ok) { b.innerHTML = empty((r.data && r.data.error) || 'Indisponível.'); return; }
+    const d = this.d = r.data; const t = d.totals || {}; const parts = d.partners || [];
+    b.innerHTML = `<div class="callout ${d.enabled ? '' : 'warn'}">${ic(d.enabled ? 'check' : 'alert')}<div>${d.enabled ? '<b>Vouchers ligados.</b> Mimos de voucher com parceiro ativo e estoque aparecem no app.' : '<b>Vouchers desligados.</b> Antes de ligar, os Termos precisam mudar: o item 9.1 diz que a pessoa não compra o produto ilustrado e o 9.2 que quem recebe fica com 88%. Um advogado deve revisar os Termos, o contrato com o parceiro e a regra de desistência em 7 dias; um contador deve dizer quem emite a nota fiscal.'}</div><button class="btn sm ${d.enabled ? '' : 'primary'}" id="vc-toggle" style="margin-left:auto;flex-shrink:0">${d.enabled ? 'Desligar' : 'Ligar vouchers'}</button></div>`
+      + `<div class="grid g3 mt">${kpi({ label: 'Falta pagar aos parceiros', value: brl(t.owed_cents || 0), foot: 'retirados e ainda não pagos' })}${kpi({ label: 'Para retirar', value: brl(t.open_cents || 0), foot: 'valor dos parceiros nos vouchers emitidos' })}${kpi({ label: 'Parceiros', value: fmt(parts.length), foot: `${fmt(parts.filter(p => p.status === 'active').length)} ativos` })}</div>`
+      + panel('Parceiros', table([
+        { label: 'Parceiro', render: p => `<b>${esc(p.name)}</b><div class="small muted">${[p.kind, p.city, p.contact].filter(Boolean).map(esc).join(' · ') || '—'}</div>` },
+        { label: 'Vouchers', render: p => `<span class="small">${fmt(p.counts.issued || 0)} para retirar · ${fmt(p.counts.redeemed || 0)} retirados</span>` },
+        { label: 'Falta pagar', num: true, render: p => p.owed_cents ? `<b>${brl(p.owed_cents)}</b>` : '—' },
+        { label: 'Situação', render: p => pill(p.status === 'active' ? 'Ativo' : 'Pausado', p.status === 'active' ? 'green' : '') },
+        { label: '', render: p => `<div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:wrap"><button class="btn sm" data-ped="${p.id}">Editar</button>${d.can_pay ? `<button class="btn sm" data-acc="${p.id}">${p.has_access ? 'Novo acesso da loja' : 'Acesso da loja'}</button>` : ''}<button class="btn sm" data-codes="${p.id}">Lista de códigos</button>${d.can_pay && p.owed_cents ? `<button class="btn sm primary" data-pay="${p.id}">Marcar como pago</button>` : ''}</div>` }
+      ], parts, { emptyText: 'Nenhum parceiro ainda. Comece com um só, por um mês.', stack: true }), { flush: true })
+      + panel('Vouchers', table([
+        { label: 'Produto', render: x => `<b>${esc(x.product || '—')}</b><div class="small muted">${esc(x.partner || '')} · final ${esc(x.code_tail)}</div>` },
+        { label: 'Para', render: x => esc(x.receiver || '—') },
+        { label: 'Situação', render: x => pill(x.status_label, VC_TONE[x.status] || '') + (x.partner_paid_at ? ' ' + pill('Pago à loja', 'green') : '') },
+        { label: 'Parceiro recebe', num: true, render: x => brl(x.payout_cents) },
+        { label: 'Datas', render: x => `<span class="small">emitido ${fdate(x.created_at)}${x.redeemed_at ? ' · retirado ' + fdate(x.redeemed_at) : x.expires_at ? ' · vence ' + fdate(x.expires_at) : ''}</span>` }
+      ], d.vouchers || [], { emptyText: 'Nenhum voucher emitido ainda.', stack: true }), { flush: true })
+      + `<div class="small muted mt">O mimo de voucher é criado em Mimos → Novo mimo → “O que a pessoa recebe”. Vencido sem uso, vira saldo para quem recebeu ou volta para quem enviou, como escolhido no mimo. No estorno, o voucher a retirar é cancelado; já retirado, não estorna sozinho.</div>`;
+    $('#vc-toggle').onclick = () => this.toggle(d.enabled);
+    b.onclick = e => {
+      const by = k => { const el = e.target.closest(`[data-${k}]`); return el && parts.find(p => String(p.id) === el.dataset[k]); };
+      let p;
+      if ((p = by('ped'))) return this.partner(p);
+      if ((p = by('acc'))) return this.access(p);
+      if ((p = by('codes'))) return this.codes(p);
+      if ((p = by('pay'))) return this.pay(p);
+    };
+  },
+  async toggle(on) {
+    if (on) { if (await send(`${ADMIN}/vouchers/settings`, 'PATCH', { enabled: false }, 'Vouchers desligados')) this.load(); return; }
+    const m = modal(`<div class="modal-b"><h3>Ligar os vouchers?</h3><p class="muted">Os mimos de voucher passam a aparecer no app. Só ligue depois de publicar os Termos novos (itens 9.1 e 9.2) revisados por um advogado.</p><label class="check"><span>Os Termos já foram mudados<small>Fica registrado na Auditoria</small></span>${sw('vc-terms', false)}</label></div><div class="modal-f"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="vc-on">Ligar</button></div>`);
+    $('#vc-on', m).onclick = async () => { if (!$('#vc-terms').checked) return toast('Confirme que os Termos já foram mudados.', 'warn'); if (await send(`${ADMIN}/vouchers/settings`, 'PATCH', { enabled: true, terms_updated: true }, 'Vouchers ligados')) { closeLayers(); this.load(); } };
+  },
+  partner(p = null) {
+    const kinds = (this.d && this.d.kinds) || [];
+    drawer(p ? 'Editar parceiro' : 'Novo parceiro', `<form id="vc-form"><div class="form-grid">
+      <label class="field full"><span>Nome</span><input class="input" name="name" maxlength="80" value="${esc(p ? p.name : '')}" required></label>
+      <label class="field"><span>Tipo</span><select class="input" name="kind">${kinds.map(k => `<option value="${k}" ${p && p.kind === k ? 'selected' : ''}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select></label>
+      <label class="field"><span>Cidade</span><input class="input" name="city" value="${esc(p ? p.city || '' : '')}"></label>
+      <label class="field full"><span>Contato</span><input class="input" name="contact" value="${esc(p ? p.contact || '' : '')}" placeholder="Nome e telefone de quem cuida"></label>
+      <label class="field"><span>Situação</span><select class="input" name="status"><option value="active" ${!p || p.status === 'active' ? 'selected' : ''}>Ativo</option><option value="paused" ${p && p.status === 'paused' ? 'selected' : ''}>Pausado (os mimos saem do app)</option></select></label>
+    </div></form>`, `<button class="btn" data-close>Cancelar</button><button class="btn primary" id="vc-save">${p ? 'Salvar' : 'Cadastrar'}</button>`);
+    $('#vc-save').onclick = async () => {
+      const partner = Object.fromEntries(new FormData($('#vc-form'))); if (!partner.name.trim()) return toast('Dê um nome ao parceiro.', 'warn');
+      if (await send(p ? `${ADMIN}/vouchers/partners/${p.id}` : `${ADMIN}/vouchers/partners`, p ? 'PATCH' : 'POST', { partner }, p ? 'Parceiro salvo' : 'Parceiro cadastrado')) { closeLayers(); this.load(); }
+    };
+  },
+  async access(p) {
+    if (p.has_access && !await confirmBox({ title: 'Gerar um acesso novo?', text: 'O código antigo da loja deixa de valer na hora.', okLabel: 'Gerar' })) return;
+    const r = await send(`${ADMIN}/vouchers/partners/${p.id}/access`, 'POST', {}, 'Acesso gerado'); if (!r) return;
+    modal(`<div class="modal-b"><h3>Acesso da ${esc(p.name)}</h3><p class="muted">Mande para a loja por um canal seguro. Ele aparece só agora.</p><div class="field"><span>Página</span><input class="input" readonly value="${esc(r.url || '')}"></div><div class="field"><span>Código de acesso</span><input class="input" readonly value="${esc(r.access_code || '')}" style="font-size:20px;letter-spacing:.08em"></div></div><div class="modal-f"><button class="btn primary" data-close>Pronto</button></div>`);
+    this.load();
+  },
+  codes(p) {
+    const items = ((this.d && this.d.items) || []).filter(i => i.partner_id === p.id && i.codes_source === 'partner_list');
+    if (!items.length) return toast('Crie em Mimos um mimo de voucher deste parceiro com “Lista de códigos da loja”.', 'warn');
+    const m = modal(`<div class="modal-b"><h3>Lista de códigos · ${esc(p.name)}</h3><label class="field"><span>Mimo</span><select class="input" id="pc-item">${items.map(i => `<option value="${i.id}">${esc(i.name)} (${fmt(i.stock_left || 0)} livres)</option>`).join('')}</select></label><label class="field"><span>Códigos (um por linha)</span><textarea class="input" id="pc-list" rows="8"></textarea></label><div class="small muted">Cada código vai para um voucher só. Quando a lista acaba, o mimo sai do app sozinho. Com códigos da loja, a GeoMatch só sabe que foi usado se a loja confirmar na página /loja.</div></div><div class="modal-f"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="pc-go">Adicionar</button></div>`);
+    $('#pc-go', m).onclick = async () => { const r = await send(`${ADMIN}/vouchers/partners/${p.id}/codes`, 'POST', { mimo_item_id: +$('#pc-item').value, codes: $('#pc-list').value }, 'Códigos adicionados'); if (r) { closeLayers(); toast(`${fmt(r.added || 0)} novos · ${fmt(r.duplicates || 0)} repetidos`); this.load(); } };
+  },
+  async pay(p) {
+    const ref = await confirmBox({ title: `Marcar ${brl(p.owed_cents)} como pago à ${p.name}?`, text: 'Todos os vouchers retirados e ainda não pagos deste parceiro. Faça o Pix antes e anote a referência.', okLabel: 'Marcar como pago', input: { label: 'Referência do pagamento (ex.: id do Pix)', placeholder: 'E2E…' } });
+    if (ref === null) return;
+    if (await send(`${ADMIN}/vouchers/partners/${p.id}/pay`, 'POST', { reference: ref }, 'Parceiro marcado como pago')) this.load();
   }
 };

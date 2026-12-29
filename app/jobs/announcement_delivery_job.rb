@@ -26,7 +26,7 @@ class AnnouncementDeliveryJob < ApplicationJob
     if announcement.show_in_app
       if announcement.targeted?
         # Segmento ou promoção: só quem está no público e com o app aberto agora
-        announcement.audience_scope.where("users.last_seen_at > ?", 10.minutes.ago).find_each do |user|
+        announcement.audience_scope.where("users.last_seen_at > ?", User::ONLINE_WINDOW.ago).find_each do |user|
           NotificationChannel.broadcast_to(user, **announcement.sheet_payload)
         end
       else

@@ -8,6 +8,7 @@ class ApplicationController < ActionController::Base
   before_action :redirect_frozen_account!, if: :user_signed_in?
   before_action :require_current_legal_consent!, if: :user_signed_in?
   before_action :require_onboarding!, if: :user_signed_in?
+  before_action :resume_pending_coupon!, if: :user_signed_in?
   before_action :set_default_seo_tags
   before_action :maintenance_gate!
 
@@ -114,6 +115,20 @@ class ApplicationController < ActionController::Base
 
     store_location_for(:user, request.fullpath)
     redirect_to legal_consent_path
+  end
+
+  # Cupom aberto antes de entrar/criar a conta (/cupom/CODIGO, item 15 do painel):
+  # terminado o cadastro, a pessoa volta para a página do cupom para tocar em Ativar.
+  def resume_pending_coupon!
+    code = session[:pending_coupon]
+    return if code.blank? || !request.get? || !request.format.html? || devise_controller?
+    return if controller_name == "coupon_pages"
+    return unless current_user.onboarding_completed?
+
+    session.delete(:pending_coupon)
+    redirect_to coupon_page_path(code)
+  rescue StandardError => e
+    Rails.logger.warn "[resume_pending_coupon!] #{e.class}: #{e.message}"
   end
 
   def require_onboarding!

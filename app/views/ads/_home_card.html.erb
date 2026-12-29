@@ -1,0 +1,57 @@
+<%# Anúncio no Início, no lugar de uma pessoa (item 17 do painel do ADM 2 — AdSlot).
+    Não gasta oi. "Pular" libera depois de AdSlot.skip_seconds, com a contagem na tela (sem X).
+    O botão dourado redondo abre o mesmo link do botão em destaque; sem botão, ele some.
+    Estilos .ad-* em ads.scss. %>
+<% buttons = ad.buttons %>
+<% main = buttons.first %>
+<div class="ad-home" data-controller="sponsored"
+     data-sponsored-seen-url-value="<%= ad_seen_path(ad) %>"
+     data-sponsored-click-url-value="<%= ad_click_path(ad) %>"
+     data-sponsored-skip-seconds-value="<%= AdSlot.skip_seconds %>"
+     data-sponsored-has-media-value="<%= ad.media.attached? %>">
+  <article class="ad-card ad-card--home" aria-label="Anúncio de <%= ad.brand %>">
+    <%= render "ads/media", ad: ad %>
+    <div class="ad-body">
+      <h2 class="ad-title"><%= ad.title %></h2>
+      <% if ad.highlight.present? %>
+        <p class="ad-highlight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><%= ad.highlight %></p>
+      <% end %>
+      <% if ad.phrase.present? %><p class="ad-phrase"><%= ad.phrase %></p><% end %>
+      <% buttons.each_with_index do |button, index| %>
+        <a href="<%= button[:url] %>" target="_blank" rel="noopener noreferrer nofollow" data-turbo="false"
+           class="ad-btn<%= " is-main" if index.zero? %>" data-button="<%= button[:key] %>" data-action="sponsored#click">
+          <% if index.zero? %><%= button[:label] %> <%= render "ads/button_icon", key: button[:key] %><% else %><%= render "ads/button_icon", key: button[:key] %> <%= button[:label] %><% end %>
+        </a>
+      <% end %>
+      <% if ad.footer_notice.present? || current_user.can_hide_ads? %>
+        <div class="ad-foot">
+          <% if ad.footer_notice.present? %><p class="ad-notice"><%= ad.footer_notice %></p><% end %>
+          <% if current_user.can_hide_ads? %><%= link_to "Ocultar anúncios (Gold)", my_profile_path, class: "ad-hide" %><% end %>
+        </div>
+      <% end %>
+    </div>
+  </article>
+
+  <div class="lead-actions ad-actions">
+    <%= button_to rewind_lead_path, method: :post,
+          class: "lead-btn lead-btn--rewind", form_class: "btn-form", aria: { label: "Voltar ao perfil anterior" } do %>
+      <span class="lead-btn-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span>
+      <span class="lead-btn-label">Voltar</span>
+    <% end %>
+
+    <button type="button" class="lead-btn lead-btn--reject ad-skip" disabled aria-live="polite"
+            data-sponsored-target="skip" data-action="sponsored#skip">
+      <span class="lead-btn-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg></span>
+      <span class="lead-btn-label" data-sponsored-target="skipLabel">Pular</span>
+    </button>
+
+    <% if main %>
+      <a href="<%= main[:url] %>" target="_blank" rel="noopener noreferrer nofollow" data-turbo="false"
+         class="lead-btn ad-gold" data-button="<%= main[:key] %>" data-action="sponsored#click"
+         aria-label="<%= main[:label] %> — <%= ad.brand %>">
+        <span class="lead-btn-ic"><%= render "ads/button_icon", key: main[:key] %></span>
+        <span class="lead-btn-label"><%= main[:label] %></span>
+      </a>
+    <% end %>
+  </div>
+</div>

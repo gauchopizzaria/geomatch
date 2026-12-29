@@ -36,7 +36,7 @@
 
   <%# --- 3. ÁREA PRINCIPAL (Cards) — alvo do Turbo Stream de rewind --- %>
   <div class="geomatch-main-area" id="swipe-area">
-    <%= render "users/swipe_area", next_user: @next_user, distance: @distance %>
+    <%= render "users/swipe_area", next_user: @next_user, distance: @distance, ad: @ad %>
   </div>
 
   <%# --- 5. FILTROS (folha de baixo) — LeadFilters na sessão; filters_controller.js atualiza

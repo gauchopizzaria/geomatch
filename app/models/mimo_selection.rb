@@ -30,6 +30,13 @@ class MimoSelection
   def self.from_item(mimo_item, tier_key = nil)
     raise InvalidError, "este Mimo não está disponível no momento" unless mimo_item&.active?
 
+    # Voucher de parceiro (item 16): um preço só, e só com os vouchers ligados e estoque
+    if mimo_item.voucher?
+      raise InvalidError, "este Mimo não está disponível no momento" unless mimo_item.voucher_on_sale?
+
+      return new(mimo_item: mimo_item, tier: MimoItem::VOUCHER_TIER, label: mimo_item.name, price_cents: mimo_item.price_cents)
+    end
+
     if tier_key.present? || mimo_item.tiered?
       key  = tier_key.presence || MimoItem::TIER_KEYS.first
       data = mimo_item.tier(key)

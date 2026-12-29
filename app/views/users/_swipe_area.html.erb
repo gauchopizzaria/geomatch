@@ -1,4 +1,11 @@
+<% ad = local_assigns[:ad] %>
+<% if next_user && ad %>
+  <%# Anúncio no lugar desta pessoa (AdSlot). "Pular" libera depois de alguns segundos;
+      se a imagem/vídeo não carregar, some na hora e a pessoa aparece (sponsored_controller). %>
+  <%= render "ads/home_card", ad: ad %>
+<% end %>
 <% if next_user %>
+<div class="ad-next" <%= "hidden" if ad %> data-ad-next>
 
   <%# --- CARD DO USUÁRIO (layout do mockup; fotos no carrossel compartilhado) --- %>
   <div class="lead-card" data-lead-swipe-target="card" data-user-id="<%= next_user.id %>">
@@ -94,6 +101,7 @@
       <%= render "users/full_profile", user: next_user, in_sheet: true %>
     </div>
   </div>
+</div>
 
 <% else %>
   <%# --- ACABARAM OS PERFIS (mockup): radar, os filtros ajustados em chips, "Ajustar filtros"

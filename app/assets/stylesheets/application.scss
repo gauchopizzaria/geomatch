@@ -31,6 +31,7 @@
 @use "auth";
 @use "account_frozen";
 @use "banned_account";
+@use "app_update";
 @use "map_3d";
 @use "gallery";
 @use "favorites";
@@ -43,6 +44,7 @@
 @use "block_confirm_modal";
 @use "crop_screen";
 @use "mimo";
+@use "ads";
 @use "site_footer";
 
 // Leaflet CSS é carregado via CDN no layout (application.html.erb).
