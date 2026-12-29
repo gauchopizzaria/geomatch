@@ -1192,9 +1192,10 @@ html, body {
   padding-bottom: calc(90px + env(safe-area-inset-bottom));
 }
 
-// No app nativo iOS a Tab Bar nativa já gerencia o espaço inferior
+// No app nativo iOS a Tab Bar nativa já gerencia o espaço inferior. Os chips de categoria
+// dos Mimos também são um <nav>, mas fazem parte da tela: continuam aparecendo.
 body.turbo-native .sidebar,
-body.turbo-native nav {
+body.turbo-native nav:not(.ms-chips) {
   display: none !important;
 }
 
