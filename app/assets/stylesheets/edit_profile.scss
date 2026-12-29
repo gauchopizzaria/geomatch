@@ -1527,3 +1527,12 @@ html.dark:not(.light-mode) {
   }
 }
 
+
+// Filtro de fotos (item 11 do painel): aviso de fotos em análise/barradas
+.pe-photo-review-link {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin: 4px 16px 12px; padding: 12px 14px; border-radius: 14px;
+  background: rgba(212, 175, 55, .12); border: 1px solid rgba(212, 175, 55, .35);
+  color: inherit; text-decoration: none; font-size: 14px;
+  b { color: #d4af37; font-weight: 700; }
+}

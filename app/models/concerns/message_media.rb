@@ -153,6 +153,10 @@ module MessageMedia
     blob = ActiveStorage::Blob.create_and_upload!(
       io: io, filename: filename, content_type: content_type, identify: false, metadata: metadata
     )
+    if name == :photo # filtro de fotos (PhotoGate, item 11 do painel)
+      admission = PhotoGate.admit(user: sender, kind: "chat", file: file, blob: blob)
+      return media_error(admission.message) unless admission.pass? # o arquivo fica com a análise
+    end
     (@uploaded_media ||= []) << blob
     public_send(name).attach(blob)
     true

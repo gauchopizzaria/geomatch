@@ -36,7 +36,7 @@ module Api
           }, status: :ok
         rescue => e
           Rails.logger.error "[PlansController#index] #{e.message}\n#{e.backtrace.first(5).join("\n")}"
-          render json: { error: e.message, backtrace: e.backtrace.first(5) }, status: :internal_server_error
+          render json: { error: 'Não foi possível carregar os planos agora.' }, status: :internal_server_error
         end
 
         # GET /api/v1/admin/plans/:id
@@ -67,7 +67,7 @@ module Api
           end
         rescue StandardError => e
           Rails.logger.error "[PlansController#create] #{e.message}\n#{e.backtrace.first(3).join("\n")}"
-          render json: { error: e.message }, status: :internal_server_error
+          render json: { error: 'Não foi possível criar o plano agora.' }, status: :internal_server_error
         end
 
         # PATCH/PUT /api/v1/admin/plans/:id
@@ -78,6 +78,7 @@ module Api
           old_price = @plan.price_cents
           if @plan.update(attrs)
             audit!('plan_updated', @plan, name: @plan.name, price_from: old_price, price_to: @plan.price_cents)
+            alert_price_change!("Plano #{@plan.name}", money_label(old_price), money_label(@plan.price_cents))
             render json: {
               message: 'Plano atualizado com sucesso.',
               plan: serialize_plan(@plan)

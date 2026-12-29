@@ -1,0 +1,23 @@
+<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1C1C1E;">
+  <h1 style="font-size: 22px; margin: 0 0 18px;">Sua conta foi suspensa</h1>
+  <p>Olá, <strong><%= @user.display_name %></strong>.</p>
+  <p>Sua conta no GeoMatch foi suspensa. O mapa, as conversas e o resto do app ficam bloqueados.</p>
+
+  <div style="background: #F8F6F2; border-left: 4px solid #B8291F; padding: 14px 16px; margin: 22px 0; border-radius: 4px;">
+    <p style="margin: 0; font-weight: bold;">Motivo</p>
+    <p style="margin: 6px 0 0;"><%= @reason %></p>
+  </div>
+
+  <% if @balance.positive? %>
+    <div style="background: #F6EBD6; padding: 16px; margin: 22px 0; border-radius: 10px;">
+      <p style="margin: 0; font-weight: bold;">Saldo na carteira: <%= Money.new(@balance, "BRL").format %></p>
+      <% if @can_withdraw %>
+        <p style="margin: 8px 0 0;">Você pode entrar no app só para sacar esse valor até <strong><%= l(@deadline, format: "%d/%m/%Y às %Hh%M") %></strong>. Entre com seu e-mail e senha: a tela de saque abre direto.</p>
+      <% else %>
+        <p style="margin: 8px 0 0;">O prazo para sacar terminou. O valor continua guardado: responda este e-mail para receber.</p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <p>Se achar que houve engano, responda este e-mail.</p>
+</div>

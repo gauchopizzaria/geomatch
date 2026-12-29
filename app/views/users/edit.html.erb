@@ -41,6 +41,15 @@
       <button type="submit" class="pe-save">Salvar</button>
     </header>
 
+    <%# Filtro de fotos (item 11 do painel): fotos em análise ou barradas → /fotos/analise %>
+    <% held_photos = PhotoReview.available? ? PhotoReview.where(user: @user, source: "upload", status: %w[pending waiting blocked]).where(created_at: PhotoReview::APPEAL_DAYS.days.ago..).count : 0 %>
+    <% if held_photos.positive? %>
+      <%= link_to photo_reviews_path, class: "pe-photo-review-link", data: { turbo: false } do %>
+        <span><%= held_photos == 1 ? "1 foto em análise ou barrada" : "#{held_photos} fotos em análise ou barradas" %></span>
+        <b>Ver</b>
+      <% end %>
+    <% end %>
+
     <%# --- 2. ABAS (div, não nav: no app iOS o CSS global esconde todo <nav>). São links de
         verdade; com JS a troca acontece sem sair da página e nada do que foi editado se perde. %>
     <div class="pe-tabs">

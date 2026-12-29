@@ -53,6 +53,7 @@ module Api
             premium_until: user.premium_until&.iso8601,
             education_level: user.education_level,
             admin: user.admin?, verified: user.verified? == true, banned: user.banned?, banned_at: user.banned_at&.iso8601,
+            ban: (ban_json(user) if user.banned?),
             is_online: online?(user), created_at: user.created_at&.iso8601, last_seen_at: user.last_seen_at&.iso8601,
             matches_count:   match_ids.size,
             messages_count:  Message.where(sender_id: user.id).count,
@@ -108,12 +109,13 @@ module Api
             plan_is_admin_grant: true,
             message:             'Plano atualizado como cortesia (admin_grant).'
           }
-        rescue ActiveRecord::RecordNotFound => e
-          api_not_found(e.message)
+        rescue ActiveRecord::RecordNotFound
+          api_not_found('Usuário ou plano não encontrado.')
         rescue ActiveRecord::RecordInvalid => e
           render json: { error: e.message }, status: :unprocessable_entity
         rescue AASM::InvalidTransition => e
-          render json: { error: "Transição de estado inválida: #{e.message}" }, status: :unprocessable_entity
+          Rails.logger.warn "[Admin::Users] transição inválida: #{e.message}"
+          render json: { error: 'Não foi possível mudar o plano agora: o pagamento está num estado que não permite.' }, status: :unprocessable_entity
         end
 
         # PATCH /api/v1/admin/users/:id/ban
@@ -130,9 +132,15 @@ module Api
             audit!('unban_user', @user, email: @user.email)
             render json: { id: @user.id, banned: false, banned_at: nil, message: 'Conta reativada.' }
           else
+            reason = ban_reason_param
+            return render(json: { error: 'Escolha o motivo que a pessoa vai ler.' }, status: :unprocessable_entity) unless reason
+
             @user.ban!
-            audit!('ban_user', @user, email: @user.email)
-            render json: { id: @user.id, banned: true, banned_at: @user.banned_at.iso8601, message: 'Conta suspensa.' }
+            audit!('ban_user', @user, email: @user.email, reason: reason, saldo_cents: @user.ban_balance_cents,
+                                      prazo: (@user.ban_balance_cents.positive? ? @user.ban_withdraw_deadline.iso8601 : nil))
+            BanNoticeJob.perform_later(@user.id, reason)
+            render json: { id: @user.id, banned: true, banned_at: @user.banned_at.iso8601, message: 'Conta suspensa. A pessoa foi avisada.',
+                           ban: ban_json(@user) }
           end
         rescue ActiveRecord::RecordNotFound
           api_not_found('Usuário não encontrado.')

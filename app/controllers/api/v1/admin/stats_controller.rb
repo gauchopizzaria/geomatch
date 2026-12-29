@@ -6,6 +6,7 @@ module Api
       class StatsController < BaseController
         def show
           now = Time.current
+          @show_money = AdminRoles::MONEY_AREAS.any? { |area| can_area?(area) }
           paying = AdminMetrics.paying_users
 
           @stats = {
@@ -23,6 +24,7 @@ module Api
             pending_reports:          Report.pending.count,
             pending_kyc:              AdminMetrics.pending_kyc_scope.count,
             reported_stories:         0, # stories ainda não têm denúncia no app
+            pending_photos:           PhotoReview.available? ? PhotoReview.where(status: 'pending').count : 0, # filtro de fotos (item 11)
             pending_payouts:          WithdrawalRequest.where(status: 'pending').count,
             banned_users:             User.where.not(banned_at: nil).count,
             subscriptions_count:      paying.count,

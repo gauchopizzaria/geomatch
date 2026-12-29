@@ -150,7 +150,8 @@ function initializeStories() {
         });
 
         if (response.ok) {
-          alert("✅ Story publicado com sucesso!");
+          const data = await response.json().catch(() => ({}));
+          alert(data.held ? data.message : "✅ Story publicado com sucesso!"); // held: filtro de fotos
           closeModal();
           loadStories(); // Recarregar stories
         } else {

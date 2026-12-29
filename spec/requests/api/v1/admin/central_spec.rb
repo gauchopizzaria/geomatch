@@ -7,7 +7,7 @@ RSpec.describe "Admin · Central (API)", type: :request do
   let!(:free_plan) { create(:plan, :free, features: { "likes_right_limit" => 47 }) }
   let(:gold) { create(:plan, code: "gold", name: "Gold", price_cents: 4799, features: { "allow_invisible" => true, "unlimited_messages" => true }) }
   let(:admin) { create(:user, admin: true, plan: free_plan) }
-  let(:headers) { { "Authorization" => "Bearer #{JwtService.encode({ sub: admin.id })}", "Accept" => "application/json" } }
+  let(:headers) { { "Authorization" => "Bearer #{JwtService.encode({ sub: admin.id, scope: "admin", mfa: true })}", "Accept" => "application/json" } }
 
   # cidade/estado via update_columns: no create o Geocoder tentaria consultar a internet
   def person(city: nil, state: nil, **attrs)
@@ -366,7 +366,7 @@ RSpec.describe "Admin · Central (API)", type: :request do
   describe "equipe" do
     it "lista admins e dá acesso a uma conta que já existe" do
       colleague = create(:user, email: "ana@geomatch.test", plan: free_plan)
-      json_send(:post, "team", member: { email: "ANA@geomatch.test", role: "admin" })
+      json_send(:post, "team", member: { email: "ANA@geomatch.test", role: "support" })
       expect(response).to have_http_status(:created)
       expect(colleague.reload.admin?).to be(true)
 

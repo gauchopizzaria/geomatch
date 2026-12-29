@@ -10,7 +10,10 @@ RSpec.describe "Admin · Avisos", type: :request do
                       link_url: "/matches", link_label: "Abrir o chat", send_push: "1", show_in_app: "1", category: "service" } }
   end
 
-  before { sign_in admin, scope: :user }
+  before do
+    sign_in admin, scope: :user
+    pass_admin_mfa!(admin) # código do celular (item 8 do painel)
+  end
 
   it "só admin entra" do
     sign_in create(:user, onboarding_completed: true), scope: :user

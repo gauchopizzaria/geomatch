@@ -22,14 +22,18 @@ json.moderation do
   json.pending_reports  @stats[:pending_reports]
   json.pending_kyc      @stats[:pending_kyc]
   json.reported_stories @stats[:reported_stories]
+  json.pending_photos   @stats[:pending_photos]
 end
 
-json.wallet do
-  json.pending_payouts @stats[:pending_payouts]
-end
+# Papéis da equipe (item 9): dinheiro só para quem abre Receita/Carteira
+if @show_money
+  json.wallet do
+    json.pending_payouts @stats[:pending_payouts]
+  end
 
-json.revenue do
-  json.subscriptions_count @stats[:subscriptions_count]
-  json.mrr_cents           @stats[:mrr_cents]
-  json.mrr_brl             (@stats[:mrr_cents] / 100.0).round(2)
+  json.revenue do
+    json.subscriptions_count @stats[:subscriptions_count]
+    json.mrr_cents           @stats[:mrr_cents]
+    json.mrr_brl             (@stats[:mrr_cents] / 100.0).round(2)
+  end
 end

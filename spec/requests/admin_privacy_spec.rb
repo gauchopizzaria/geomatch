@@ -5,7 +5,7 @@ require "rails_helper"
 RSpec.describe "Painel admin: privacidade", type: :request do
   let!(:free_plan) { create(:plan, :free) }
   let(:admin) { create(:user, admin: true, plan: free_plan) }
-  let(:headers) { { "Authorization" => "Bearer #{JwtService.encode({ sub: admin.id })}", "Accept" => "application/json" } }
+  let(:headers) { { "Authorization" => "Bearer #{JwtService.encode({ sub: admin.id, scope: "admin", mfa: true })}", "Accept" => "application/json" } }
 
   describe "nuvem de palavras das conversas" do
     it "a rota não existe mais e os analisadores foram removidos" do

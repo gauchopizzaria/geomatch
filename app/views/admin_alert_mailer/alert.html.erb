@@ -1,0 +1,12 @@
+<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1C1C1E;">
+  <h1 style="font-size: 20px; margin: 0 0 18px; color: #8A6532;"><%= @title %></h1>
+  <% @lines.each_with_index do |line, i| %>
+    <p style="margin: 0 0 10px;<%= ' font-weight: bold;' if i.zero? %>"><%= line %></p>
+  <% end %>
+  <div style="margin: 28px 0;">
+    <a href="<%= ENV.fetch("APP_BASE_URL", "https://geomatchbr.com.br") %>/admin/index.html#logs"
+       style="background: #1C1C1E; color: #fff; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: bold;">
+      Abrir a Auditoria
+    </a>
+  </div>
+</div>

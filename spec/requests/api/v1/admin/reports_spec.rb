@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe "Api::V1::Admin::Reports", type: :request do
   let!(:admin) { create(:user, admin: true) }
   let(:auth_headers) do
-    { "Authorization" => "Bearer #{JwtService.encode({ sub: admin.id })}", "Accept" => "application/json" }
+    { "Authorization" => "Bearer #{JwtService.encode({ sub: admin.id, scope: "admin", mfa: true })}", "Accept" => "application/json" }
   end
 
   it "mostra quem foi denunciado (\"Sobre quem?\")" do

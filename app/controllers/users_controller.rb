@@ -455,7 +455,13 @@ class UsersController < ApplicationController
     new_photos = Array(params[:user][:album_photos]).compact_blank
     if new_photos.any?
       free_slots = User.album_photos_limit - @user.album_photos.count
-      @user.album_photos.attach(new_photos.first(free_slots)) if free_slots.positive?
+      # Filtro de fotos (PhotoGate): só entram no álbum as liberadas
+      held = []
+      new_photos.first([ free_slots, 0 ].max).each do |photo|
+        admission = PhotoGate.admit(user: @user, kind: "album", file: photo)
+        admission.pass? ? @user.album_photos.attach(admission.attachable) : held << admission.message
+      end
+      flash[:alert] = held.uniq.join(" ") if held.any?
       flash[:alert] = "Você pode ter até 6 fotos. Remova uma para adicionar outra." if new_photos.size > free_slots
     end
 
@@ -522,11 +528,19 @@ class UsersController < ApplicationController
       return
     end
 
+    # Filtro de fotos (PhotoGate, item 11 do painel): em análise ou barrada, a foto
+    # atual continua e a pessoa lê o aviso ao recarregar
+    admission = PhotoGate.admit(user: @user, kind: "avatar", file: file)
+    unless admission.pass?
+      flash[:alert] = admission.message
+      return render json: { ok: true, held: true, message: admission.message }
+    end
+
     # A anterior sai do perfil mas o arquivo fica guardado (detach não apaga) para o Desfazer.
     # O id fica na sessão (no servidor): o Desfazer só devolve a SUA foto anterior.
     previous = @user.avatar.attached? ? @user.avatar.blob : nil
     @user.avatar.detach if previous
-    @user.avatar.attach(file)
+    @user.avatar.attach(admission.attachable)
 
     if previous
       session[:avatar_undo] = { "blob_id" => previous.id, "until" => AVATAR_UNDO_WINDOW.from_now.to_i }

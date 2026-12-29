@@ -11,8 +11,11 @@ module Api
         # PATCH /api/v1/admin/settings/:id
         def update
           setting = Setting.find(params[:id])
+          before = setting.value
 
           if setting.update(value: params.require(:setting).require(:value))
+            audit!('settings_updated', setting, key: setting.key, de: before, para: setting.value)
+            alert_price_change!(setting.key, before, setting.value) if setting.key.to_s.include?('price')
             render json: {
               message: 'Configuração atualizada com sucesso.',
               setting: serialize(setting)

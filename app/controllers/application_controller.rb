@@ -4,6 +4,7 @@ class ApplicationController < ActionController::Base
   before_action :configure_permitted_parameters, if: :devise_controller?
   before_action :disable_cache_for_auth, if: :devise_controller?
   before_action :update_last_seen, if: :user_signed_in?
+  before_action :restrict_banned_account!, if: :user_signed_in?
   before_action :redirect_frozen_account!, if: :user_signed_in?
   before_action :require_current_legal_consent!, if: :user_signed_in?
   before_action :require_onboarding!, if: :user_signed_in?
@@ -64,8 +65,31 @@ class ApplicationController < ActionController::Base
   # User#hidden_from_map?).
   FROZEN_ACCOUNT_ACTIONS = %w[account_frozen account_frozen_return leave_frozen_account unfreeze_account].freeze
 
+  # Conta banida com saldo entra só para sacar, por 48 horas (item 10 do documento do
+  # painel; User#ban_withdraw_window?). Fora da lista: página vai para /conta/suspensa,
+  # pedido JSON recebe 403. Depois do prazo o Devise já não deixa entrar.
+  BANNED_ALLOWED = {
+    "banned_accounts" => :all, "users/sessions" => :all, "users/passwords" => :all,
+    "pages" => %w[mimo_withdraw mimo_wallet terms privacy],
+    "wallets" => %w[show withdraw update_pix_key transactions]
+  }.freeze
+
+  def restrict_banned_account!
+    return unless current_user.banned?
+
+    allowed = BANNED_ALLOWED[controller_path]
+    return if allowed == :all || (allowed && current_user.ban_withdraw_window? && allowed.include?(action_name))
+
+    if request.get? && request.format.html? && !request.xhr?
+      redirect_to banned_account_path
+    else
+      render json: { error: "Conta suspensa.", banned: true }, status: :forbidden
+    end
+  end
+
   def redirect_frozen_account!
     return unless request.get? && request.format.html?
+    return if current_user.banned?
     return if devise_controller?
     return if controller_name == "users" && action_name.in?(FROZEN_ACCOUNT_ACTIONS)
     return unless current_user.account_frozen?
@@ -84,6 +108,7 @@ class ApplicationController < ActionController::Base
     return if request.xhr? || turbo_frame_request?
     return if request.path.start_with?("/api/")
     return if devise_controller?
+    return if current_user.banned?
     return if LEGAL_CONSENT_OPEN.include?(controller_path)
     return if current_user.accepted_current_legal_terms? && !current_user.interested_in_consent_pending?
 
@@ -96,6 +121,7 @@ class ApplicationController < ActionController::Base
     return if request.format.json?
     return if request.path.start_with?('/api/')
     return if devise_controller?
+    return if current_user.banned?
     return if controller_name == 'users' && action_name.in?(%w[onboarding complete_onboarding onboarding_map])
     return if controller_name == 'pages'
 

@@ -19,6 +19,7 @@ module AuthenticatesForMobile
       token   = auth_header.split(" ", 2).last
       payload = JwtService.decode(token)
       @mobile_current_user = User.find(payload[:sub])
+      return banned_mobile! if banned_mobile_blocked?
     elsif user_signed_in?
       # user_signed_in? só consulta o warden, nunca redireciona — ao contrário de
       # authenticate_user!, que faz negociação de formato e devolveria um 302
@@ -33,5 +34,21 @@ module AuthenticatesForMobile
     render json: { error: "Token inválido" }, status: :unauthorized
   rescue ActiveRecord::RecordNotFound
     render json: { error: "Usuário não encontrado" }, status: :unauthorized
+  end
+
+  private
+
+  # Conta banida (item 10): pelo token só o saque das 48 horas
+  def banned_mobile_blocked?
+    user = @mobile_current_user
+    return false unless user&.banned?
+
+    !(controller_name == "wallets" && user.ban_withdraw_window? &&
+      action_name.in?(ApplicationController::BANNED_ALLOWED["wallets"]))
+  end
+
+  def banned_mobile!
+    @mobile_current_user = nil
+    render json: { error: "Conta suspensa.", banned: true }, status: :forbidden
   end
 end

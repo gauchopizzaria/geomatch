@@ -56,8 +56,9 @@ module Api
 
         private
 
+        # As chaves photo_filter_* ficam na tela Fotos (Api::V1::Admin::PhotosController)
         def settings_json
-          AppConfig.app_settings.except("free_likes_per_window").merge("free_likes_per_day" => free_likes)
+          AppConfig.app_settings.except("free_likes_per_window").reject { |k, _| k.start_with?("photo_filter_") }.merge("free_likes_per_day" => free_likes)
         end
 
         # Curtidas do Free: o limite que vale é o do plano (a cada 5 h)

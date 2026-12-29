@@ -1,0 +1,7 @@
+<%= @title %>
+
+<% @lines.each do |line| %>
+<%= line %>
+<% end %>
+
+Central: <%= ENV.fetch("APP_BASE_URL", "https://geomatchbr.com.br") %>/admin/index.html#logs

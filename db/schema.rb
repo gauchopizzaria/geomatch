@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -85,6 +85,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
     t.index ["admin_id"], name: "index_admin_logs_on_admin_id"
     t.index ["created_at"], name: "index_admin_logs_on_created_at"
     t.index ["target_type", "target_id"], name: "index_admin_logs_on_target_type_and_target_id"
+  end
+
+  create_table "admin_mfa_credentials", force: :cascade do |t|
+    t.jsonb "backup_code_digests", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "enabled_at"
+    t.bigint "last_used_step"
+    t.text "otp_secret"
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["user_id"], name: "index_admin_mfa_credentials_on_user_id", unique: true
   end
 
   create_table "announcement_views", force: :cascade do |t|
@@ -349,6 +360,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
     t.index ["state"], name: "index_payments_on_state"
     t.index ["subscription_id"], name: "index_payments_on_subscription_id"
     t.index ["user_id"], name: "index_payments_on_user_id"
+  end
+
+  create_table "photo_reviews", force: :cascade do |t|
+    t.datetime "appealed_at"
+    t.integer "attempts", default: 0, null: false
+    t.bigint "blob_id"
+    t.datetime "created_at", null: false
+    t.jsonb "details", default: {}, null: false
+    t.string "kind", null: false
+    t.jsonb "labels", default: [], null: false
+    t.datetime "reviewed_at"
+    t.bigint "reviewed_by_id"
+    t.datetime "scanned_at"
+    t.decimal "score", precision: 5, scale: 2
+    t.string "source", default: "upload", null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["blob_id"], name: "index_photo_reviews_on_blob_id"
+    t.index ["status", "created_at"], name: "index_photo_reviews_on_status_and_created_at"
+    t.index ["user_id"], name: "index_photo_reviews_on_user_id"
   end
 
   create_table "plans", force: :cascade do |t|
@@ -678,6 +710,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
   create_table "users", force: :cascade do |t|
     t.string "address"
     t.boolean "admin", default: false, null: false
+    t.string "admin_role"
     t.jsonb "ai_moderation_details"
     t.float "ai_moderation_score"
     t.string "ai_moderation_status"
@@ -815,6 +848,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "admin_mfa_credentials", "users", on_delete: :cascade
   add_foreign_key "announcement_views", "announcements", on_delete: :cascade
   add_foreign_key "announcement_views", "users", on_delete: :cascade
   add_foreign_key "announcements", "users", column: "sent_by_id", on_delete: :nullify
@@ -842,6 +876,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
   add_foreign_key "payments", "plans"
   add_foreign_key "payments", "subscriptions"
   add_foreign_key "payments", "users"
+  add_foreign_key "photo_reviews", "users", on_delete: :cascade
   add_foreign_key "profile_prompts", "users"
   add_foreign_key "profiles", "users"
   add_foreign_key "push_subscriptions", "users"

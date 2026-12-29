@@ -17,6 +17,18 @@ class UserMailer < ApplicationMailer
     mail(to: user.email, subject: "Seus documentos de verificação não foram aprovados — GeoMatch")
   end
 
+  # Conta banida (item 10 do documento do painel): motivo, saldo e prazo para sacar
+  def account_banned(user_id, reason = nil)
+    @user = User.find_by(id: user_id)
+    return unless @user
+
+    @reason   = reason.presence || @user.ban_reason.presence || "Descumprimento dos Termos de Uso"
+    @balance  = @user.ban_balance_cents
+    @deadline = @user.ban_withdraw_deadline
+    @can_withdraw = @user.ban_withdraw_window?
+    mail(to: @user.email, subject: "Sua conta no GeoMatch foi suspensa")
+  end
+
   # Motivo legível (tela de verificação e e-mail)
   def self.rejection_reason_text(details)
     return "Motivo não especificado." if details.blank?

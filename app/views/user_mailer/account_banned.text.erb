@@ -1,0 +1,18 @@
+Olá, <%= @user.display_name %>.
+
+Sua conta no GeoMatch foi suspensa.
+
+MOTIVO:
+<%= @reason %>
+<% if @balance.positive? %>
+
+SALDO NA CARTEIRA: <%= Money.new(@balance, "BRL").format %>
+<% if @can_withdraw %>
+Você pode entrar no app só para sacar esse valor até <%= l(@deadline, format: "%d/%m/%Y às %Hh%M") %>.
+Entre com seu e-mail e senha: a tela de saque abre direto.
+<% else %>
+O prazo para sacar terminou. O valor continua guardado: responda este e-mail para receber.
+<% end %>
+<% end %>
+
+Se achar que houve engano, responda este e-mail.

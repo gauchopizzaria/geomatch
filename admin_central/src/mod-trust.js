@@ -26,7 +26,7 @@ MODULES.kyc = {
       const b = e.target.closest('[data-a]'); if (!b) return; const id = b.dataset.id, a = b.dataset.a;
       let body = null;
       if (a === 'reject_photo') { const r = await confirmBox({ title: 'Recusar verificação?', text: 'A pessoa recebe o motivo e pode reenviar.', okLabel: 'Recusar', danger: true, input: { label: 'Motivo', options: Object.values(KYC_REASON).slice(0, 4).concat(['Documento ilegível', 'Outro']) } }); if (!r) return; body = { reason: r }; }
-      if (a === 'ban_user' && !await confirmBox({ title: 'Banir esta conta?', text: 'Use quando houver fraude clara (documento falso, foto de terceiro).', okLabel: 'Banir', danger: true })) return;
+      if (a === 'ban_user') { const reason = await banPrompt(); if (!reason) return; body = Object.assign({}, body || {}, { reason }); }
       const r = a === 'reanalyze' ? await send(`${ADMIN}/moderation/${id}/reanalyze`, 'POST', null, 'Enviado para nova análise da IA') : await send(`${ADMIN}/moderation/${id}/${a}`, 'PATCH', body, { verify_user: 'Perfil verificado', reject_photo: 'Verificação recusada', undo_rejection: 'Recusa desfeita: a pessoa pode reenviar', ban_user: 'Conta banida' }[a]);
       if (r && a !== 'reanalyze') { const card = $('#ky-' + id); if (card) card.remove(); ['pending', 'verified', 'rejected'].forEach(k => this.d[k] = this.d[k].filter(u => u.id != id)); refreshCounts(); if (!$('#ky-list .kyc')) this.paint(); }
     };
@@ -77,6 +77,42 @@ MODULES.reports = {
     $('#rd-res').onclick = async () => { const x = await send(`${ADMIN}/reports/${r.id}/resolve`, 'PATCH', null, r.resolved ? 'Denúncia reaberta' : 'Denúncia resolvida'); if (x) { closeLayers(); refreshCounts(); this.load(this.page); } };
     const bb = $('#rd-ban'); if (bb) bb.onclick = async () => { if (!await confirmBox({ title: `Banir ${r.reported.name}?`, text: 'A conta perde o acesso e a denúncia é marcada como resolvida.', okLabel: 'Banir e resolver', danger: true })) return; const a = await send(`${ADMIN}/users/${r.reported.id}/ban`, 'PATCH', null, 'Conta banida'); if (a && !r.resolved) await send(`${ADMIN}/reports/${r.id}/resolve`, 'PATCH', null, 'Denúncia resolvida'); closeLayers(); refreshCounts(); this.load(this.page); };
     const op = $('#rd-open'); if (op) op.onclick = () => { closeLayers(); setTimeout(() => openUser(r.reported), 240); };
+  }
+};
+
+/* Item 11: fila do filtro de fotos (Amazon Rekognition). Nota alta é barrada sozinha;
+   a média espera aqui. Foto nova só aparece no app depois de liberada. */
+MODULES.photos = {
+  f: 'pending',
+  async render(v) {
+    v.innerHTML = `${lede('Fotos', 'A Amazon dá uma nota de certeza de nudez. Nota média fica aqui para você decidir; a foto nova só aparece no app depois de liberada.', seg('ph-f', [['pending', 'Na fila'], ['waiting', 'Esperando a Amazon'], ['blocked', 'Barradas'], ['approved', 'Liberadas']], this.f))}<div id="ph-body">${skel(6)}</div>`;
+    bindSeg('ph-f', x => { this.f = x; this.load(); }); await this.load();
+  },
+  filterPanel(f) {
+    const state = f.enabled ? pill('Ligado', 'green') : !f.table ? pill('Falta o SQL da tabela', 'amber') : !f.configured ? pill('Faltam as chaves da Amazon', 'amber') : pill('Desligado', '');
+    const can = f.owner && f.table && f.configured;
+    return panel('Filtro de fotos', `<div class="stack" style="gap:10px">
+      <div class="row" style="gap:10px;flex-wrap:wrap">${state}<span class="small muted">Até ${f.review_min - 1}: aparece na hora · ${f.review_min} a ${f.block_min - 1}: vem para esta fila · ${f.block_min}+: barrada, e a pessoa recebe o motivo</span></div>
+      ${f.owner ? `<div class="row" style="gap:10px;flex-wrap:wrap;align-items:end"><label class="field" style="margin:0"><span>Fila a partir de</span><input id="ph-rmin" class="input sm" type="number" min="1" max="99" value="${f.review_min}"></label><label class="field" style="margin:0"><span>Barrar a partir de</span><input id="ph-bmin" class="input sm" type="number" min="2" max="100" value="${f.block_min}"></label><button class="btn sm" id="ph-save">Salvar notas</button><button class="btn sm ${f.switched_on ? 'danger' : 'primary'}" id="ph-toggle" ${can || f.switched_on ? '' : 'disabled'}>${f.switched_on ? 'Desligar o filtro' : 'Ligar o filtro'}</button></div>` : '<div class="small muted">Só o dono liga, desliga e muda as notas.</div>'}
+      ${f.enabled ? '' : `<div class="callout">${ic('info')}<div><b>Antes de ligar:</b> a Política de Privacidade precisa citar a Amazon como empresa que recebe as fotos para conferência.</div></div>`}
+    </div>`, { id: 'phf' });
+  },
+  async load() {
+    const d = await get(`${ADMIN}/photos?${qs({ status: this.f })}`); const b = $('#ph-body'); if (!d) { b.innerHTML = empty('Indisponível.'); return; }
+    const f = d.filter || {}, c = d.counts || {}, list = d.items || [];
+    const lbl = x => x.labels && x.labels.length ? x.labels.map(l => `${esc(l.name)} ${l.confidence}%`).join(' · ') : '';
+    b.innerHTML = `${this.filterPanel(f)}<div class="grid g4 mt">${kpi({ label: 'Na fila', value: fmt(c.pending || 0) })}${kpi({ label: 'Esperando a Amazon', value: fmt(c.waiting || 0) })}${kpi({ label: 'Barradas · 30 d', value: fmt(c.blocked || 0) })}${kpi({ label: 'Liberadas · 30 d', value: fmt(c.approved || 0) })}</div>
+      <div class="story-grid mt" id="phs">${list.map(x => `<div class="story" id="ph-${x.id}" style="background:#222">${x.image_url ? `<img src="${esc(x.image_url)}" alt="" style="filter:blur(${this.f === 'approved' ? 0 : 14}px)" data-unblur>` : x.video_url ? `<video src="${esc(x.video_url)}" muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(14px)" data-unblur></video>` : ''}<div class="who">${esc((x.user && x.user.name || '—').split(' ')[0])}<span style="margin-left:auto;opacity:.8;font-weight:500">${ago(x.created_at)}</span></div><div><div class="row small" style="margin-bottom:6px;gap:6px;flex-wrap:wrap"><span class="pill" style="background:rgba(0,0,0,.45);color:#fff;border:0">${esc(x.kind_label)}</span>${x.score != null ? `<span class="pill ${x.score >= f.block_min ? 'red' : x.score >= f.review_min ? 'amber' : 'green'}">Nota ${Math.round(x.score)}</span>` : ''}${x.appealed ? '<span class="pill gold">Pediu revisão</span>' : ''}${x.already_live ? '<span class="pill" style="background:rgba(0,0,0,.45);color:#fff;border:0">Já estava no ar</span>' : ''}</div><div class="small" style="margin-bottom:8px;text-shadow:0 1px 3px rgba(0,0,0,.6)">${lbl(x) || esc(x.note || '')}</div><div class="acts"><button class="btn sm" data-u="${x.user && x.user.id}">Conta</button>${x.status !== 'approved' ? `<button class="btn sm primary" data-ok="${x.id}">Liberar</button>` : ''}${x.status !== 'blocked' ? `<button class="btn sm danger" data-no="${x.id}">Barrar</button>` : ''}</div></div></div>`).join('') || empty(this.f === 'pending' ? 'Nenhuma foto na fila' : 'Nada por aqui')}</div>
+      <div class="small muted mt">As fotos aparecem borradas: toque na imagem para ver.</div>`;
+    b.onclick = async e => {
+      const img = e.target.closest('[data-unblur]'); if (img) { img.style.filter = img.style.filter.includes('blur(0') ? 'blur(14px)' : 'blur(0px)'; return; }
+      const u = e.target.closest('[data-u]'), ok = e.target.closest('[data-ok]'), no = e.target.closest('[data-no]');
+      if (u && u.dataset.u) { const x = list.find(y => y.user && y.user.id == u.dataset.u); if (x) openUser(x.user); return; }
+      if (ok) { if (await send(`${ADMIN}/photos/${ok.dataset.ok}/approve`, 'POST', {}, 'Foto liberada')) { $('#ph-' + ok.dataset.ok).remove(); refreshCounts(); } return; }
+      if (no) { if (!await confirmBox({ title: 'Barrar esta foto?', text: 'Ela sai do app (se já estava), o arquivo é apagado e a pessoa recebe o motivo. Não dá para desfazer.', okLabel: 'Barrar', danger: true })) return; if (await send(`${ADMIN}/photos/${no.dataset.no}/block`, 'POST', {}, 'Foto barrada')) { $('#ph-' + no.dataset.no).remove(); refreshCounts(); } }
+    };
+    const save = $('#ph-save'); if (save) save.onclick = async () => { if (await send(`${ADMIN}/photos/settings`, 'PATCH', { filter: { review_min: +$('#ph-rmin').value, block_min: +$('#ph-bmin').value } }, 'Notas salvas')) this.load(); };
+    const tg = $('#ph-toggle'); if (tg) tg.onclick = async () => { const on = !f.switched_on; if (on && !await confirmBox({ title: 'Ligar o filtro de fotos?', text: 'Toda foto nova passa pela Amazon antes de aparecer. Confirme que a Política de Privacidade já cita a Amazon.', okLabel: 'Ligar' })) return; if (await send(`${ADMIN}/photos/settings`, 'PATCH', { filter: { enabled: on } }, on ? 'Filtro ligado' : 'Filtro desligado')) this.load(); };
   }
 };
 

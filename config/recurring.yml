@@ -32,6 +32,15 @@ production:
     queue: default
     schedule: every day at 4am
   # Documento e selfie da verificação vencidos (KycDocuments.retention_days): PurgeKycDocumentsJob
+  # Filtro de fotos (item 11 do painel): só trabalha com o filtro ligado na Central
+  photo_filter_sweep:
+    class: PhotoFilterSweepJob
+    queue: default
+    schedule: every 10 minutes
+  photo_rescan:
+    class: PhotoRescanJob
+    queue: default
+    schedule: every day at 3:30am
   purge_kyc_documents:
     class: PurgeKycDocumentsJob
     queue: default

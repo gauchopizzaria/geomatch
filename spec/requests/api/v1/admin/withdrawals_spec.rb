@@ -5,7 +5,7 @@ RSpec.describe "Api::V1::Admin::Withdrawals", type: :request do
   let(:user)  { create(:user) }
 
   let(:auth_headers) do
-    { "Authorization" => "Bearer #{JwtService.encode(sub: admin.id)}", "ACCEPT" => "application/json" }
+    { "Authorization" => "Bearer #{JwtService.encode(sub: admin.id, scope: "admin", mfa: true)}", "ACCEPT" => "application/json" }
   end
 
   # Saldo suficiente + chave PIX salva para o pedido nascer válido.

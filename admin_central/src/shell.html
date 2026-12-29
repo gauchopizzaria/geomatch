@@ -58,8 +58,17 @@
         <label class="field"><span>Senha</span><input id="login-pass" class="input" type="password" autocomplete="current-password" required></label>
         <button id="login-btn" class="btn primary lg" type="submit">Entrar</button>
       </form>
-      <div class="divider">ou</div>
-      <button id="demo-btn" class="btn lg" type="button">Ver demonstração com dados de exemplo</button>
+      <!-- Item 8: código do aplicativo autenticador (e QR Code na primeira vez) -->
+      <form id="otp-form" class="hidden" novalidate>
+        <div id="otp-setup" class="otp-setup hidden"></div>
+        <label class="field"><span id="otp-label">Código do celular</span><input id="otp-code" class="input otp-input" inputmode="numeric" autocomplete="one-time-code" maxlength="11" placeholder="000000" required></label>
+        <p class="hint" id="otp-hint">Abra o aplicativo autenticador e digite os 6 números. Sem o celular, use um código de reserva.</p>
+        <button id="otp-btn" class="btn primary lg" type="submit">Confirmar código</button>
+        <button id="otp-back" class="btn ghost lg" type="button">Voltar</button>
+      </form>
+      <div id="otp-backup" class="hidden"></div>
+      <div id="demo-wrap"><div class="divider">ou</div>
+      <button id="demo-btn" class="btn lg" type="button">Ver demonstração com dados de exemplo</button></div>
     </div>
   </section>
 </div>

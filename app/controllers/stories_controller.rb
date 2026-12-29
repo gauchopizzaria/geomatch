@@ -46,6 +46,18 @@ class StoriesController < ApplicationController
     @story.latitude = current_user.latitude
     @story.longitude = current_user.longitude
 
+    # Filtro de fotos (PhotoGate, item 11 do painel): em análise ou barrado, o story
+    # não é publicado agora — fica guardado e sai quando for liberado
+    if @story.valid? && @story.media.attached?
+      admission = PhotoGate.admit(user: current_user, kind: "story", file: story_params[:media],
+                                  details: { caption: @story.caption, latitude: @story.latitude, longitude: @story.longitude })
+      unless admission.pass?
+        status = admission.status == :error ? :unprocessable_entity : :accepted
+        return render json: { held: admission.status != :error, message: admission.message, error: (admission.message if admission.status == :error) }, status: status
+      end
+      @story.media.attach(admission.attachable) if admission.review # reaproveita o arquivo já enviado
+    end
+
     if @story.save
       # 3. Responder com sucesso
       render json: { message: 'Story publicado com sucesso!', story: @story.as_json }, status: :created

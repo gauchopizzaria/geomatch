@@ -174,9 +174,9 @@ var GMDemo = (function () {
     { id: 12, title: 'Carnaval chegando 🎉', body: 'Ative o modo oculto do Gold e curta sem ser visto.', segment: { state: 'BA' }, status: 'scheduled', scheduled_at: iso(now + 3 * day), reach: 7100, opens: 0 }
   ];
   const team = [
-    { id: 1, name: 'Samuel Santiago', email: 'samuel@geomatch.app', role: 'owner', last_seen_at: iso(now - 120e3), mfa: true },
-    { id: 2, name: 'Equipe de moderação', email: 'moderacao@geomatch.app', role: 'moderator', last_seen_at: iso(now - 3 * 3600e3), mfa: true },
-    { id: 3, name: 'Financeiro', email: 'financeiro@geomatch.app', role: 'finance', last_seen_at: iso(now - 2 * day), mfa: false }
+    { id: 1, name: 'Samuel Santiago', email: 'samuel@geomatch.app', role: 'owner', role_label: 'Dono', last_seen_at: iso(now - 120e3), mfa: true },
+    { id: 2, name: 'Equipe de atendimento', email: 'atendimento@geomatch.app', role: 'support', role_label: 'Atendimento', last_seen_at: iso(now - 3 * 3600e3), mfa: true },
+    { id: 3, name: 'Financeiro', email: 'financeiro@geomatch.app', role: 'finance', role_label: 'Financeiro', last_seen_at: iso(now - 2 * day), mfa: false }
   ];
   const appSettings = { map_radius_m: 300, free_likes_per_day: 30, free_messages_per_day: 20, max_photos: 6, stories_enabled: true, stories_hours: 24, mimos_enabled: true, wallet_enabled: true, city_search_enabled: true, voice_messages_enabled: true, maintenance_mode: false, min_ios_version: '2.4.0', min_android_version: '2.4.0', support_whatsapp: '', kyc_ai_auto_approve_threshold: 0.9 };
   const logs = [];
@@ -276,10 +276,11 @@ var GMDemo = (function () {
     ['GET', /\/admin\/broadcasts/, () => ok({ broadcasts })],
     ['POST', /\/admin\/broadcasts$/, (m, b) => { const x = Object.assign({ id: broadcasts.length + 20, status: b.broadcast.scheduled_at ? 'scheduled' : 'sent', sent_at: b.broadcast.scheduled_at ? null : iso(Date.now()), opens: 0, reach: b.broadcast.reach || 0 }, b.broadcast); broadcasts.unshift(x); return ok({ broadcast: x }); }],
     ['GET', /\/admin\/market_report/, (m, b, q) => { const c = CITY_ROWS.find(x => x.city === q.get('city')) || CITY_ROWS[0]; const an = mimoAnalytics(30); return ok({ city: c.city, state: c.state, period_days: +(q.get('days') || 30), audience: { total: c.users, active_30d: Math.round(c.active_7d * 1.6), female_pct: c.female_pct, verified_pct: c.verified_pct }, age: { '18–24': 27, '25–34': 46, '35–44': 20, '45+': 7 }, peak_hours: [{ label: 'Sex · 20h–23h', idx: 100 }, { label: 'Sáb · 16h–22h', idx: 94 }, { label: 'Dom · 15h–19h', idx: 71 }, { label: 'Qui · 19h–22h', idx: 58 }], interests: [['Praia', 44], ['Música ao vivo', 39], ['Barzinho', 33], ['Academia', 29], ['Gastronomia', 24], ['Viagens', 21]], mimo_demand: an.by_category.slice(0, 6).map(x => ({ name: x.name, icon: x.icon, share: Math.round(x.count / an.kpis.count * 100) })), top_mimos: an.top_items.slice(0, 5).map(x => ({ name: x.name, icon: x.icon })), min_group_size: 50 }); }],
+    ['GET', /\/admin\/photos/, () => ok({ available: true, filter: { enabled: false, switched_on: false, configured: false, table: true, review_min: 50, block_min: 90, owner: true }, counts: {}, items: [] })],
     ['GET', /\/admin\/app_settings/, () => ok({ settings: appSettings })],
     ['PATCH', /\/admin\/app_settings/, (m, b) => { Object.assign(appSettings, b.settings); return ok({ settings: appSettings }); }],
-    ['GET', /\/admin\/team/, () => ok({ team, roles: { owner: 'Dono', admin: 'Administrador', moderator: 'Moderação', finance: 'Financeiro', analyst: 'Analista (só leitura)' } })],
-    ['POST', /\/admin\/team$/, (m, b) => { const t = Object.assign({ id: team.length + 1, last_seen_at: null, mfa: false }, b.member); team.push(t); return ok({ member: t }); }]
+    ['GET', /\/admin\/team/, () => ok({ team, roles: { finance: 'Financeiro', support: 'Atendimento', content: 'Conteúdo do site' }, roles_supported: true, mfa_available: true, me_owner: true })],
+    ['POST', /\/admin\/team$/, (m, b) => { const t = Object.assign({ id: team.length + 1, name: b.member.email, last_seen_at: null, mfa: false }, b.member); team.push(t); return ok({ member: t }); }]
   ];
 
   function handle(method, path, body) {

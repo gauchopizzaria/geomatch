@@ -110,9 +110,11 @@ module Api
           return render json: { error: 'Não é possível banir um administrador.' },
                         status: :unprocessable_entity if user.admin?
 
+          reason = ban_reason_param || "Perfil falso"
           user.ban!
           purge_kyc_documents(user)
-          audit!("ban_user", user, source: "moderation")
+          audit!("ban_user", user, source: "moderation", reason: reason, saldo_cents: user.ban_balance_cents)
+          BanNoticeJob.perform_later(user.id, reason)
           render json: { id: user.id, banned: true, message: 'Conta banida e documentos removidos.' }
         rescue ActiveRecord::RecordNotFound
           api_not_found('Usuário não encontrado.')

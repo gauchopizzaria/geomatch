@@ -60,6 +60,18 @@ textarea.input{height:auto;min-height:90px;padding:12px 14px;resize:vertical;lin
 .input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 22%,transparent)}
 .input.sm{height:36px;font-size:13.5px;padding:0 11px;border-radius:10px}
 .err{background:var(--red-soft);color:var(--red);padding:10px 14px;border-radius:12px;font-size:13px;margin-bottom:14px}
+/* Item 8: código do celular */
+.otp-input{font:600 24px var(--f-head);letter-spacing:.32em;text-align:center;height:54px}
+.otp-setup{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px;background:var(--surface-2)}
+.otp-setup ol{margin:0 0 12px;padding-left:18px;font-size:13px;color:var(--ink-2);display:grid;gap:4px}
+.otp-qr{display:grid;place-items:center;background:#fff;border-radius:12px;padding:10px;margin:0 auto 10px;width:190px}
+.otp-qr svg{width:170px;height:170px;display:block}
+.otp-secret{display:block;text-align:center;font:600 12.5px ui-monospace,monospace;letter-spacing:.06em;word-break:break-all;color:var(--muted)}
+.backup-codes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.backup-codes code{display:block;text-align:center;padding:9px;border:1px dashed var(--line);border-radius:10px;font:600 14px ui-monospace,monospace;background:var(--surface-2)}
+.mfa-bar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--amber-soft);color:var(--amber);font-size:13px}
+.ban-48{border:1px solid color-mix(in srgb,var(--amber) 35%,var(--line));background:var(--amber-soft);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;font-size:13px;margin-bottom:14px}
+.ban-48 svg{color:var(--amber);margin-top:2px}
 .divider{display:flex;align-items:center;gap:12px;color:var(--faint);font-size:12px;margin:18px 0}
 .divider::before,.divider::after{content:"";height:1px;background:var(--line);flex:1}
 

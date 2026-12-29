@@ -74,7 +74,7 @@ RSpec.describe "Documentos da verificação (KYC)", type: :request do
 
   describe "decisão da Central (Api::V1::Admin::ModerationController)" do
     let(:admin) { create(:user, admin: true, plan: free_plan) }
-    let(:headers) { { "Authorization" => "Bearer #{JwtService.encode({ sub: admin.id })}", "Accept" => "application/json" } }
+    let(:headers) { { "Authorization" => "Bearer #{JwtService.encode({ sub: admin.id, scope: "admin", mfa: true })}", "Accept" => "application/json" } }
 
     before { attach_documents(user) }
 

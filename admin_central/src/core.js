@@ -5,7 +5,7 @@
 const API = '/api/v1';
 const ADMIN = '/api/v1/admin';
 const REFRESH_SEC = 30;
-const S = { token: null, demo: false, name: 'Admin', previews: new Set(), counts: {}, route: 'overview', charts: {}, maps: {}, tick: REFRESH_SEC, cache: {} };
+const S = { token: null, demo: false, name: 'Admin', me: null, mfaOff: false, previews: new Set(), counts: {}, route: 'overview', charts: {}, maps: {}, tick: REFRESH_SEC, cache: {} };
 const MODULES = {};
 
 /* ───────── Ícones ───────── */
@@ -61,6 +61,7 @@ async function api(path, opts = {}) {
   try {
     const res = await fetch(path, { method, headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${S.token}` }, body: body ? JSON.stringify(body) : undefined });
     if (res.status === 401) { logout(); return { ok: false, status: 401, data: {} }; }
+    if (res.status === 403) { const d = await res.json().catch(() => ({})); if (d.forbidden_area) return { ok: false, status: 403, data: { error: 'Seu papel na equipe não abre esta área.' } }; return { ok: false, status: 403, data: d }; }
     if ((res.status === 404 || res.status === 501) && method === 'GET') {
       const mock = GMDemo.handle(method, path, null);
       if (mock.ok) { S.previews.add(S.route); markPreview(); return Object.assign(mock, { preview: true }); }
@@ -120,6 +121,18 @@ function confirmBox({ title, text = '', okLabel = 'Confirmar', danger = false, i
     m.querySelector('[data-ok]').onclick = () => { const v = input ? $('#cb-in').value : true; m._cancel = null; closeModal(); resolve(v === '' && input ? ' ' : v); };
   });
 }
+/* Item 10: banir pede o motivo, que a pessoa lê no aviso (app e e-mail) */
+const BAN_REASONS = ['Assédio ou ofensa', 'Perfil falso', 'Golpe', 'Conteúdo impróprio', 'Menor de idade'];
+async function banPrompt() {
+  const r = await confirmBox({ title: 'Banir esta conta?', text: 'A pessoa recebe um aviso no app e por e-mail, com o motivo. Se tiver saldo na carteira, por 48 horas ela entra só para sacar. O mapa, o chat e o resto ficam bloqueados na hora.', okLabel: 'Banir e avisar', danger: true, input: { label: 'Motivo que a pessoa vai ler', options: BAN_REASONS } });
+  return r && String(r).trim() ? String(r).trim() : null;
+}
+async function banUser(id, okMsg = 'Conta banida. A pessoa foi avisada.') { const reason = await banPrompt(); if (!reason) return null; return send(`${ADMIN}/users/${id}/ban`, 'PATCH', { reason }, okMsg); }
+function banCallout(b) {
+  if (!b) return '';
+  const money = b.balance_cents > 0;
+  return `<div class="ban-48" id="ud-48">${ic('lock')}<div><b>Conta banida${b.reason ? ': ' + esc(b.reason) : ''}.</b> ${money ? (b.can_withdraw ? `Faltam ${b.hours_left} h para sacar ${brl(b.balance_cents)}. A pessoa entra só na tela de saque.` : `O prazo de 48 horas acabou. ${brl(b.balance_cents)} continuam guardados na carteira e saem pelo suporte.`) : 'Sem saldo na carteira.'}</div></div>`;
+}
 function closeTop() { const m = $('#modal'), d = $('#drawer'); if (!m.classList.contains('hidden') && !d.classList.contains('hidden')) closeModal(); else closeLayers(); }
 document.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target.id === 'scrim') closeTop(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#cmd').classList.contains('hidden')) closeCmd(); else closeTop(); } if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); } });
@@ -176,20 +189,25 @@ const NAV = [
   ['Comando', [['overview', 'Visão geral', 'home'], ['map', 'Mapa ao vivo', 'map'], ['users', 'Usuários', 'users'], ['cities', 'Cidades', 'city', 'novo']]],
   ['Crescimento', [['growth', 'Crescimento', 'trend'], ['engagement', 'Engajamento', 'heart']]],
   ['Receita', [['revenue', 'Receita', 'money', 'novo'], ['mimos', 'Mimos', 'gift', 'novo'], ['wallet', 'Carteira e saques', 'wallet', 'novo'], ['plans', 'Planos', 'tag']]],
-  ['Confiança', [['kyc', 'Verificação', 'shield'], ['reports', 'Denúncias', 'flag'], ['stories', 'Stories', 'story', 'novo'], ['safety', 'Segurança', 'life', 'novo']]],
+  ['Confiança', [['kyc', 'Verificação', 'shield'], ['reports', 'Denúncias', 'flag'], ['photos', 'Fotos', 'eye', 'novo'], ['stories', 'Stories', 'story', 'novo'], ['safety', 'Segurança', 'life', 'novo']]],
   ['Inteligência', [['market', 'Mercado e parceiros', 'chart', 'novo']]],
   ['Operação', [['broadcast', 'Comunicação', 'mega', 'novo'], ['prompts', 'Perfil e prompts', 'msg', 'novo'], ['settings', 'Configurações', 'sliders'], ['logs', 'Auditoria', 'list'], ['system', 'Sistema', 'pulse']]]
 ];
 /* Telas do admin em Rails que continuam valendo (abrem fora da Central) */
-const RAILS_LINKS = [['/admin/avisos', 'Avisos de atualização', 'mega'], ['/admin/saques', 'Saques (detalhado)', 'pix'], ['/admin/coupons', 'Cupons', 'tag'], ['/admin/blog_posts', 'Blog', 'file'], ['/admin/settings', 'Valores avulsos', 'sliders']];
-const BADGE_OF = { kyc: 'pending_kyc', reports: 'pending_reports', wallet: 'pending_payouts', stories: 'reported_stories' };
-const routeInfo = r => { for (const [g, items] of NAV) for (const it of items) if (it[0] === r) return { group: g, id: it[0], label: it[1], icon: it[2] }; return null; };
+const RAILS_LINKS = [['/admin/avisos', 'Avisos de atualização', 'mega', 'broadcast'], ['/admin/saques', 'Saques (detalhado)', 'pix', 'wallet'], ['/admin/coupons', 'Cupons', 'tag', 'plans'], ['/admin/blog_posts', 'Blog', 'file', 'siteedit'], ['/admin/settings', 'Valores avulsos', 'sliders', 'plans']];
+/* Item 9: cada papel da equipe vê só as suas telas (lista vem de /api/v1/admin/me) */
+const canSee = id => S.demo || !S.me || !Array.isArray(S.me.areas) || S.me.areas.includes(id);
+const navItems = () => NAV.map(([g, items]) => [g, items.filter(it => canSee(it[0]))]).filter(([, items]) => items.length);
+const firstRoute = () => { const n = navItems(); return n.length ? n[0][1][0][0] : null; };
+const BADGE_OF = { kyc: 'pending_kyc', reports: 'pending_reports', wallet: 'pending_payouts', stories: 'reported_stories', photos: 'pending_photos' };
+const routeInfo = r => { for (const [g, items] of NAV) for (const it of items) if (it[0] === r) return { group: g, id: it[0], label: it[1], icon: it[2] }; return { group: 'Central', id: r, label: 'Sem telas', icon: 'lock' }; };
 function renderNav() {
-  $('#nav').innerHTML = NAV.map(([g, items]) => `<div class="nav-group"><span>${g}</span>${items.map(([id, label, icon, tag]) => { const c = S.counts[BADGE_OF[id]]; return `<a class="nav-item${S.route === id ? ' on' : ''}" href="#${id}" data-r="${id}">${ic(icon)}<span>${label}</span>${c ? `<span class="badge${id === 'wallet' ? ' gold' : ''}">${c > 99 ? '99+' : c}</span>` : tag ? `<span class="new">${tag}</span>` : ''}</a>`; }).join('')}</div>`).join('')
-    + `<div class="nav-group"><span>Outras telas do admin</span>${RAILS_LINKS.map(([href, label, icon]) => `<a class="nav-item" href="${href}">${ic(icon)}<span>${label}</span>${ic('ext', 'ext')}</a>`).join('')}</div>`;
+  $('#nav').innerHTML = navItems().map(([g, items]) => `<div class="nav-group"><span>${g}</span>${items.map(([id, label, icon, tag]) => { const c = S.counts[BADGE_OF[id]]; return `<a class="nav-item${S.route === id ? ' on' : ''}" href="#${id}" data-r="${id}">${ic(icon)}<span>${label}</span>${c ? `<span class="badge${id === 'wallet' ? ' gold' : ''}">${c > 99 ? '99+' : c}</span>` : tag ? `<span class="new">${tag}</span>` : ''}</a>`; }).join('')}</div>`).join('')
+    + (RAILS_LINKS.some(l => canSee(l[3])) ? `<div class="nav-group"><span>Outras telas do admin</span>${RAILS_LINKS.filter(l => canSee(l[3])).map(([href, label, icon]) => `<a class="nav-item" href="${href}">${ic(icon)}<span>${label}</span>${ic('ext', 'ext')}</a>`).join('')}</div>` : '');
 }
 async function go(route) {
   if (!MODULES[route]) route = 'overview';
+  if (!canSee(route)) { const f = firstRoute(); if (!f) { renderNav(); $('#view').innerHTML = empty('Seu papel ainda não tem telas abertas.', ' Fale com o dono da Central.'); return; } route = f; }
   if (!$('#drawer').classList.contains('hidden') || !$('#modal').classList.contains('hidden')) closeLayers();
   S.route = route; Object.values(S.charts).forEach(c => c.destroy()); S.charts = {}; Object.values(S.maps).forEach(m => m.remove()); S.maps = {};
   const info = routeInfo(route); $('#title').textContent = info.label; $('#crumb').textContent = info.group; document.title = info.label + ' · GeoMatch Central';
@@ -211,6 +229,7 @@ async function refreshCounts() {
   S.counts.pending_reports = d.moderation && d.moderation.pending_reports || 0;
   S.counts.pending_kyc = d.moderation && d.moderation.pending_kyc;
   S.counts.reported_stories = d.moderation && d.moderation.reported_stories;
+  S.counts.pending_photos = d.moderation && d.moderation.pending_photos;
   S.counts.pending_payouts = d.wallet && d.wallet.pending_payouts;
   paintOnline(d.users && d.users.active_now);
   if (S.counts.pending_kyc == null) { const m = await get(`${ADMIN}/moderation`); if (m) S.counts.pending_kyc = (m.pagination && m.pagination.total_count) != null ? m.pagination.total_count : (m.pending || []).length; }
@@ -230,9 +249,9 @@ function closeCmd() { $('#cmd').classList.add('hidden'); const sc = $('#scrim');
 $('#scrim') && $('#scrim').addEventListener('click', closeCmd);
 async function renderCmd(q) {
   const t = q.trim().toLowerCase();
-  const nav = NAV.flatMap(([g, items]) => items.map(([id, label, icon]) => ({ label, icon, hint: g, run: () => { closeCmd(); location.hash = id; } }))).filter(x => !t || x.label.toLowerCase().includes(t));
+  const nav = navItems().flatMap(([g, items]) => items.map(([id, label, icon]) => ({ label, icon, hint: g, run: () => { closeCmd(); location.hash = id; } }))).filter(x => !t || x.label.toLowerCase().includes(t));
   cmdItems = nav; cmdIdx = 0; paintCmd();
-  if (t.length >= 2) {
+  if (t.length >= 2 && canSee('users')) {
     const d = await get(`${ADMIN}/users?page=1&q=${encodeURIComponent(t)}`);
     const us = (d && d.users || []).slice(0, 6).map(u => ({ label: u.name + ' · ' + (u.email || ''), icon: 'users', hint: (u.city || '') + ' · ' + (u.plan || 'Free'), run: () => { closeCmd(); openUser(u); } }));
     cmdItems = nav.concat(us); paintCmd();
@@ -244,13 +263,14 @@ function paintCmd() { $('#cmd-list').innerHTML = cmdItems.length ? cmdItems.map(
 function showApp() {
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#me-name').textContent = (S.name || 'Admin').split(' ')[0]; $('#me-name').title = S.name; $('#me-avatar').textContent = initials(S.name).charAt(0);
-  $('#me-role').textContent = S.demo ? 'Demonstração' : 'Administrador';
-  const db = $('#demo-bar'); db.classList.toggle('hidden', !S.demo);
-  db.innerHTML = `${ic('info')}<span><b>Modo demonstração.</b> Números e pessoas são exemplos gerados; nenhuma alteração vai para o servidor.</span><button id="demo-exit">Sair da demonstração</button>`;
+  $('#me-role').textContent = S.demo ? 'Demonstração' : (S.me && S.me.role_label) || 'Administrador';
+  const db = $('#demo-bar'); db.classList.toggle('hidden', !S.demo && !S.mfaOff);
+  db.innerHTML = S.demo ? `${ic('info')}<span><b>Modo demonstração.</b> Números e pessoas são exemplos gerados; nenhuma alteração vai para o servidor.</span><button id="demo-exit">Sair da demonstração</button>`
+    : `${ic('lock')}<span><b>Código no celular desligado.</b> Rode o SQL da migration 20261229120000 no banco para a Central pedir o código ao entrar.</span>`;
   const ex = $('#demo-exit'); if (ex) ex.onclick = logout;
   refreshCounts(); go(location.hash.slice(1) || 'overview'); startTick();
 }
-function logout() { S.token = null; S.demo = false; store.set('gm_admin_token', null); store.set('gm_admin_name', null); try { sessionStorage.removeItem('gm_demo'); } catch (e) { } clearInterval(S.timer); $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); }
+function logout() { S.token = null; S.demo = false; S.me = null; store.set('gm_admin_token', null); store.set('gm_admin_name', null); store.set('gm_admin_me', null); resetLogin(); try { sessionStorage.removeItem('gm_demo'); } catch (e) { } clearInterval(S.timer); $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); }
 function startTick() { clearInterval(S.timer); S.tick = REFRESH_SEC; S.timer = setInterval(() => { S.tick--; if (S.tick <= 0) { S.tick = REFRESH_SEC; refreshCounts(); const m = MODULES[S.route]; if (m && m.live) m.live(); } const t = $('#tick'); if (t) t.textContent = S.tick; }, 1000); }
 
 function boot() {
@@ -264,19 +284,70 @@ function boot() {
   $('#theme-btn').onclick = () => { const r = document.documentElement; const nx = r.dataset.theme === 'dark' ? 'light' : 'dark'; r.dataset.theme = nx; store.set('gm_admin_theme', nx); $('#theme-btn').innerHTML = ic(nx === 'dark' ? 'sun' : 'moon'); go(S.route); };
   $('#demo-btn').onclick = () => { S.demo = true; S.name = 'Samuel Santiago'; try { sessionStorage.setItem('gm_demo', '1'); } catch (e) { } showApp(); };
   $('#login-form').addEventListener('submit', async e => {
-    e.preventDefault(); const btn = $('#login-btn'), err = $('#login-err'); err.classList.add('hidden'); btn.disabled = true; btn.textContent = 'Verificando…';
+    e.preventDefault(); const btn = $('#login-btn'); loginErr(''); btn.disabled = true; btn.textContent = 'Verificando…';
     try {
-      const res = await fetch(`${API}/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('#login-email').value, password: $('#login-pass').value }) });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'E-mail ou senha incorretos.');
-      if (!data.user || !data.user.admin) throw new Error('Esta conta não tem permissão de administrador.');
-      S.token = data.token; S.name = data.user.name || 'Admin'; S.demo = false; store.set('gm_admin_token', S.token); store.set('gm_admin_name', S.name); showApp();
-    } catch (ex) { err.textContent = ex.message === 'Failed to fetch' ? 'Sem conexão com o servidor.' : ex.message; err.classList.remove('hidden'); }
+      const data = await postAuth(`${ADMIN}/session`, { email: $('#login-email').value, password: $('#login-pass').value, device_id: deviceId() });
+      $('#login-pass').value = '';
+      if (data.token) return finishLogin(data);
+      S.challenge = data.challenge; showOtp(data);
+    } catch (ex) { loginErr(ex.message); }
     finally { btn.disabled = false; btn.textContent = 'Entrar'; }
   });
+  $('#otp-form').addEventListener('submit', async e => {
+    e.preventDefault(); const btn = $('#otp-btn'); loginErr(''); btn.disabled = true; btn.textContent = 'Confirmando…';
+    try {
+      const data = await postAuth(`${ADMIN}/session/otp`, { challenge: S.challenge, code: $('#otp-code').value, device_id: deviceId() });
+      if (data.backup_codes && data.backup_codes.length) return showBackupCodes(data);
+      if (data.used_backup_code) toast(`Código de reserva usado. Restam ${data.backup_codes_left}.`, 'warn');
+      finishLogin(data);
+    } catch (ex) { if (ex.restart) resetLogin(); loginErr(ex.message); }
+    finally { btn.disabled = false; btn.textContent = 'Confirmar código'; }
+  });
+  $('#otp-back').onclick = () => { resetLogin(); loginErr(''); };
   let demo = false; try { demo = sessionStorage.getItem('gm_demo') === '1'; } catch (e) { }
   const tok = store.get('gm_admin_token');
   if (demo || window.GM_SHOWCASE) { S.demo = true; S.name = 'Samuel Santiago'; showApp(); }
-  else if (tok) { S.token = tok; S.name = store.get('gm_admin_name') || 'Admin'; showApp(); }
+  else if (tok) {
+    S.token = tok; S.name = store.get('gm_admin_name') || 'Admin'; try { S.me = JSON.parse(store.get('gm_admin_me') || 'null'); } catch (e) { S.me = null; }
+    showApp();
+    get(`${ADMIN}/me`).then(d => { if (!d || !d.user) return; S.me = d.user; S.mfaOff = !!d.mfa_unavailable; store.set('gm_admin_me', JSON.stringify(d.user)); showApp(); });
+  }
   else $('#login').classList.remove('hidden');
+}
+
+/* ───────── Entrada (item 8): senha → código do celular → acesso de 12 horas ───────── */
+function loginErr(msg) { const err = $('#login-err'); err.textContent = msg || ''; err.classList.toggle('hidden', !msg); }
+function deviceId() { let id = store.get('gm_admin_device'); if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)); store.set('gm_admin_device', id); } return id; }
+async function postAuth(url, body) {
+  let res; try { res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) }); } catch (e) { throw new Error('Sem conexão com o servidor.'); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const er = new Error(data.error || 'Não foi possível entrar. Tente de novo.'); er.restart = !!data.restart; throw er; }
+  return data;
+}
+function showOtp(data) {
+  $('#login-form').classList.add('hidden'); $('#demo-wrap').classList.add('hidden'); $('#otp-form').classList.remove('hidden');
+  const setup = data.step === 'otp_setup', box = $('#otp-setup');
+  box.classList.toggle('hidden', !setup);
+  $('.login-card h2').textContent = setup ? 'Ative o código no celular' : 'Código do celular';
+  $('.login-card .sub').textContent = setup ? 'É obrigatório para entrar na Central. Leva um minuto, e só na primeira vez.' : 'A senha está certa. Falta o código que aparece no aplicativo autenticador.';
+  if (setup) box.innerHTML = `<ol><li>Instale um aplicativo autenticador (Google Authenticator, Microsoft Authenticator ou Authy).</li><li>No aplicativo, toque em adicionar e aponte a câmera para o QR Code.</li><li>Digite abaixo os 6 números que aparecem.</li></ol>${data.qr_svg ? `<div class="otp-qr">${data.qr_svg}</div>` : ''}<span class="otp-secret" title="Sem câmera? Digite esta chave no aplicativo">${esc(data.secret || '')}</span>`;
+  $('#otp-hint').classList.toggle('hidden', setup);
+  $('#otp-code').value = ''; setTimeout(() => $('#otp-code').focus(), 30);
+}
+function showBackupCodes(data) {
+  $('#otp-form').classList.add('hidden'); const b = $('#otp-backup'); b.classList.remove('hidden');
+  $('.login-card h2').textContent = 'Guarde os códigos de reserva'; $('.login-card .sub').textContent = 'Se perder o celular, cada código abre a Central uma vez. Eles não aparecem de novo.';
+  b.innerHTML = `<div class="backup-codes">${data.backup_codes.map(c => `<code>${esc(c)}</code>`).join('')}</div><button class="btn lg" id="bk-copy" type="button">${ic('copy')} Copiar os códigos</button><button class="btn primary lg" id="bk-ok" type="button" style="margin-top:10px">Já guardei, entrar</button>`;
+  $('#bk-copy').onclick = async () => { try { await navigator.clipboard.writeText(data.backup_codes.join('\n')); toast('Códigos copiados'); } catch (e) { toast('Não deu para copiar. Anote os códigos.', 'warn'); } };
+  $('#bk-ok').onclick = () => finishLogin(data);
+}
+function finishLogin(data) {
+  S.token = data.token; S.me = data.user || null; S.name = (data.user && data.user.name) || 'Admin'; S.demo = false; S.mfaOff = !!data.mfa_unavailable;
+  store.set('gm_admin_token', S.token); store.set('gm_admin_name', S.name); store.set('gm_admin_me', JSON.stringify(S.me));
+  resetLogin(); showApp();
+}
+function resetLogin() {
+  S.challenge = null; const q = s => document.querySelector(s); if (!q('#login-form')) return;
+  q('#login-form').classList.remove('hidden'); q('#demo-wrap').classList.remove('hidden'); q('#otp-form').classList.add('hidden'); q('#otp-backup').classList.add('hidden');
+  q('.login-card h2').textContent = 'Entrar na Central'; q('.login-card .sub').textContent = 'Use sua conta de administrador do GeoMatch.';
 }

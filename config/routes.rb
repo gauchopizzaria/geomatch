@@ -157,6 +157,11 @@ Rails.application.routes.draw do
   # Congelar conta (folha "Encerrar conta" de Meu Perfil)
   post "/conta/congelar",          to: "users#freeze_account",        as: :freeze_account
   get  "/conta/congelada",         to: "users#account_frozen",        as: :account_frozen
+  # Conta banida: motivo, saldo e as 48 horas para sacar (item 10 do painel)
+  get  "/conta/suspensa",          to: "banned_accounts#show",        as: :banned_account
+  # Filtro de fotos (item 11 do painel): fotos em análise/barradas e pedido de revisão
+  get  "/fotos/analise",              to: "photo_reviews#index",  as: :photo_reviews
+  post "/fotos/analise/:id/revisao",  to: "photo_reviews#appeal", as: :appeal_photo_review
   get  "/conta/de-volta",          to: "users#account_frozen_return", as: :account_frozen_return
   post "/conta/congelada/sair",    to: "users#leave_frozen_account",  as: :leave_frozen_account
   post "/conta/descongelar",       to: "users#unfreeze_account",      as: :unfreeze_account
@@ -254,6 +259,9 @@ Rails.application.routes.draw do
   namespace :admin do
     # /admin abre a Central (public/admin/index.html); as telas Rails continuam em /admin/...
     root to: redirect('/admin/index.html')
+    # Código do celular para abrir as telas antigas do admin (item 8 do painel)
+    get  'verificar', to: 'mfa#show',   as: :mfa
+    post 'verificar', to: 'mfa#create'
     resources :settings, only: [:index, :edit, :update]
     resources :blog_posts, only: [:index, :new, :create, :edit, :update, :destroy]
     resources :coupons
@@ -307,6 +315,9 @@ Rails.application.routes.draw do
     # =============================================================
     namespace :v1 do
       post   :login,    to: 'auth#login'
+      # Entrada da Central: senha + código do celular, acesso de 12 horas (item 8 do painel)
+      post   'admin/session',     to: 'admin_sessions#create', as: :admin_session
+      post   'admin/session/otp', to: 'admin_sessions#verify', as: :admin_session_otp
       get    :matches,  to: 'matches#index'
       get    :messages, to: 'messages#index'
 
@@ -314,6 +325,11 @@ Rails.application.routes.draw do
       # Admin Dashboard — requer admin: true + JWT válido
       # -------------------------------------------------------
       namespace :admin do
+        # Filtro de fotos (item 11): fila, Liberar/Barrar e liga/desliga
+        get   'photos',             to: 'photos#index'
+        patch 'photos/settings',    to: 'photos#settings'
+        post  'photos/:id/approve', to: 'photos#approve', as: :photo_approve
+        post  'photos/:id/block',   to: 'photos#block',   as: :photo_block
         get :stats,       to: 'stats#show'
         get :live_map,    to: 'live_map#index'
         get :analytics,   to: 'analytics#show'
@@ -342,7 +358,8 @@ Rails.application.routes.draw do
         get :market_report,    to: 'market_report#show'
         get   :app_settings,   to: 'app_settings#show'
         patch :app_settings,   to: 'app_settings#update'
-        resources :team, only: [:index, :create]
+        get :me, to: 'me#show'
+        resources :team, only: [:index, :create, :update, :destroy]
 
         scope :mimos, controller: :mimos, as: :mimos do
           get    :catalog
@@ -361,6 +378,7 @@ Rails.application.routes.draw do
 
         get :wallet_summary, path: 'wallet/summary', to: 'wallet#summary'
         get :wallet_ledger,  path: 'wallet/ledger',  to: 'wallet#ledger'
+        get :wallet_banned,  path: 'wallet/banned',  to: 'wallet#banned'
         resources :payouts, only: [:index] do
           member do
             patch :approve

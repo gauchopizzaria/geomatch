@@ -5,7 +5,7 @@ RSpec.describe "Api::V1::Admin::Plans", type: :request do
   # before any expect { }.not_to change(Plan, :count) block captures the baseline.
   let!(:admin) { create(:user, admin: true) }
   let(:auth_headers) do
-    { "Authorization" => "Bearer #{JwtService.encode({ sub: admin.id })}",
+    { "Authorization" => "Bearer #{JwtService.encode({ sub: admin.id, scope: "admin", mfa: true })}",
       "Content-Type"  => "application/json" }
   end
 

@@ -26,7 +26,7 @@ MODULES.growth = {
     donut('g-plans', Object.keys(bp), Object.values(bp), Object.keys(bp).map(k => k === 'Gold' ? cssv('--gold') : k === 'Plus' ? cssv('--blue') : cssv('--line')));
     const bots = an.bot_alerts || [];
     $('#g-bots').innerHTML = table([{ label: 'Conta', render: a => `<b>${esc(a.name || '—')}</b><div class="small muted">${esc(a.email || '')}</div>` }, { label: 'Curtidas/hora', num: true, render: a => `<b style="color:var(--red)">${fmt(a.like_count_1h)}</b>` }, { label: '', render: a => `<button class="btn sm danger" data-ban="${a.user_id}">Banir</button>` }], bots, { emptyText: 'Nenhum alerta agora.' });
-    $('#g-bots').onclick = async e => { const id = e.target.closest('[data-ban]'); if (!id) return; if (await confirmBox({ title: 'Banir esta conta?', text: 'Ela perde o acesso na hora.', okLabel: 'Banir', danger: true })) send(`${ADMIN}/users/${id.dataset.ban}/ban`, 'PATCH', null, 'Conta banida'); };
+    $('#g-bots').onclick = async e => { const id = e.target.closest('[data-ban]'); if (!id) return; banUser(id.dataset.ban); };
   }
 };
 

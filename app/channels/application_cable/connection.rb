@@ -11,7 +11,11 @@ module ApplicationCable
 
     def find_verified_user
       # se estiver usando Devise:
-      env['warden'].user || reject_unauthorized_connection
+      user = env['warden'].user
+      # Conta banida não recebe nada em tempo real (item 10 do documento do painel)
+      return reject_unauthorized_connection if user.nil? || user.banned?
+
+      user
 
       # se usa token na query string:
       # User.find_by(api_token: request.params[:token]) || reject_unauthorized_connection

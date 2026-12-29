@@ -1,0 +1,35 @@
+<%# Conta banida (item 10 do documento do painel). Estilos .ba-* em banned_account.scss %>
+<div class="ba-page">
+  <div class="ba-card">
+    <span class="ba-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    </span>
+    <h1 class="ba-title">Sua conta foi suspensa</h1>
+    <p class="ba-text">O mapa, as conversas e o resto do app estão bloqueados para esta conta.</p>
+
+    <div class="ba-reason">
+      <span>Motivo</span>
+      <b><%= @reason.presence || "Descumprimento dos Termos de Uso" %></b>
+    </div>
+
+    <% if @balance.positive? %>
+      <div class="ba-money">
+        <span>Saldo na carteira</span>
+        <b><%= Money.new(@balance, "BRL").format %></b>
+        <% if @can_withdraw %>
+          <small>Você pode sacar até <%= l(@deadline, format: "%d/%m às %Hh%M") %>.</small>
+        <% else %>
+          <small>O prazo de 48 horas terminou. O valor continua guardado: fale com o suporte para receber.</small>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="ba-actions">
+    <% if @can_withdraw %>
+      <%= link_to "Sacar meu saldo", mimo_withdraw_page_path, class: "ba-primary", data: { turbo: false } %>
+    <% end %>
+    <a class="ba-secondary" href="mailto:suporte@geomatchbr.com">Falar com o suporte</a>
+    <%= button_to "Sair", destroy_user_session_path, method: :delete, class: "ba-link", form: { data: { turbo: false } } %>
+  </div>
+</div>

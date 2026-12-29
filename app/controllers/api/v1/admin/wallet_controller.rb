@@ -61,6 +61,18 @@ module Api
           render json: { entries: entries.sort_by { |e| e[:created_at].to_s }.reverse.first(limit) }
         end
 
+        # GET /api/v1/admin/wallet/banned — contas banidas que ainda têm dinheiro na
+        # carteira (item 10): motivo, saldo e o prazo de 48 horas para sacar. Depois do
+        # prazo o valor continua guardado e sai pelo suporte.
+        def banned
+          users = User.where.not(banned_at: nil).joins(:wallet).where("user_wallets.balance_cents > 0")
+                      .includes(:wallet).order(banned_at: :desc).limit(200)
+          render json: {
+            accounts: users.map { |user| user_lite(user).merge(ban: ban_json(user)) },
+            total_cents: users.sum { |user| user.ban_balance_cents }
+          }
+        end
+
         private
 
         def deposits

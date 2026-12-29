@@ -14,6 +14,7 @@ RSpec.describe "Admin · Saques", type: :request do
   before do
     allow(MpTransferService).to receive(:call)
     sign_in admin, scope: :user
+    pass_admin_mfa!(admin) # código do celular (item 8 do painel)
   end
 
   it "só admin entra" do

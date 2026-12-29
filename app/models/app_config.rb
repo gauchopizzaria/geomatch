@@ -42,7 +42,13 @@ class AppConfig < ApplicationRecord
     "kyc_ai_auto_approve_threshold" => 0.9,
     # Prazo máximo (dias) para apagar documento e selfie da verificação (KycDocuments).
     # É o número mostrado na autorização da tela de verificação.
-    "kyc_documents_retention_days"  => 30
+    "kyc_documents_retention_days"  => 30,
+    # Filtro de fotos (PhotoFilter, item 11 do painel). Desligado até o dono ligar na
+    # tela Fotos da Central — e só funciona com as chaves da Amazon no ambiente.
+    "photo_filter_enabled"          => false,
+    "photo_filter_review_min"       => 50,  # nota de nudez a partir da qual vai para a fila
+    "photo_filter_block_min"        => 90,  # a partir daqui é barrada
+    "photo_filter_rescan_batch"     => 300  # fotos antigas conferidas por madrugada
   }.freeze
 
   def self.available?

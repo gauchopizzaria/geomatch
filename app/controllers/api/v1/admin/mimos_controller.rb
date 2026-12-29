@@ -107,6 +107,7 @@ module Api
             end
           end
           audit!("mimo_bulk_price", 0, percent: percent, category_id: params[:category_id], changed: changed, skipped: skipped)
+          alert_price_change!("Preços dos mimos (#{changed} mimos)", "preço antigo", "#{percent.positive? ? '+' : ''}#{percent}%") if changed.positive?
           render json: catalog_json.merge(changed: changed, skipped: skipped)
         end
 
@@ -146,6 +147,9 @@ module Api
 
           AppConfig.update_mimo_settings!(changes)
           audit!("mimo_settings_updated", 0, changes: changes)
+          if changes.key?("service_fee_bp")
+            alert_price_change!("Taxa dos mimos", "#{current['service_fee_bp'] / 100.0}%", "#{changes['service_fee_bp'] / 100.0}%")
+          end
           render json: { settings: settings_json }
         end
 
@@ -256,6 +260,11 @@ module Api
           before = item.attributes.slice("name", "active", "tiers", "category")
           if item.update(attrs)
             audit!(created ? "mimo_item_created" : "mimo_item_updated", item, name: item.name, before: before, after: item.attributes.slice("name", "active", "tiers", "category"))
+            if !created && attrs.key?(:tiers)
+              old_prices = Array(before["tiers"]).map { |t| money_label(t["price_cents"]) }.join(" / ")
+              new_prices = item.tier_list.map { |t| money_label(t[:price_cents]) }.join(" / ")
+              alert_price_change!("Mimo #{item.name}", old_prices, new_prices)
+            end
             render json: { item: item_json(item) }, status: (created ? :created : :ok)
           else
             render_errors(item)

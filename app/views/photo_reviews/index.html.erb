@@ -1,0 +1,35 @@
+<%# Fotos em análise (item 11 do painel). Estilos .ba-* (banned_account.scss) e .prv-* %>
+<div class="ba-page">
+  <div class="ba-card">
+    <h1 class="ba-title">Fotos em análise</h1>
+    <p class="ba-text">Toda foto nova é conferida antes de aparecer. Aqui ficam as que estão esperando a conferência ou que não foram publicadas.</p>
+
+    <% if @reviews.empty? %>
+      <p class="ba-text">Nenhuma foto por aqui.</p>
+    <% end %>
+
+    <% @reviews.each do |review| %>
+      <div class="ba-reason prv-item">
+        <span><%= review.kind_label %> · <%= l(review.created_at, format: "%d/%m %Hh%M") %></span>
+        <% case review.status %>
+        <% when "pending", "waiting" %>
+          <b><%= review.appealed_at ? "Revisão pedida: a equipe está conferindo" : "Em análise" %></b>
+        <% when "approved" %>
+          <b>Liberada</b>
+          <% if review.details["not_published"] == "album_full" %><small>Seu álbum estava cheio: remova uma foto e envie de novo.</small><% end %>
+          <% if review.details["not_published"] == "chat_resend" %><small>Pode enviar de novo na conversa.</small><% end %>
+        <% when "blocked" %>
+          <b>Não publicada</b>
+          <small><%= review.reviewed_by_id ? "A equipe conferiu e manteve a decisão: a foto tem nudez, o que não é permitido no GeoMatch." : "Ela parece ter nudez, o que não é permitido no GeoMatch." %></small>
+          <% if review.appealable? %>
+            <%= button_to "Pedir revisão", appeal_photo_review_path(review), method: :post, class: "ba-secondary prv-appeal", form: { data: { turbo: false } } %>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="ba-actions">
+    <%= link_to "Voltar ao perfil", edit_profile_path, class: "ba-primary" %>
+  </div>
+</div>

@@ -6,11 +6,20 @@ module Api
       skip_before_action :verify_authenticity_token
 
       def login
-        user = User.find_by(email: params[:email].to_s.downcase.strip)
+        email = params[:email].to_s.downcase.strip
+        # 5 erros seguidos travam por 15 minutos (LoginThrottle, item 8 do painel)
+        if LoginThrottle.locked?(email)
+          return render json: { error: LoginThrottle::LOCKED_MESSAGE, locked: true }, status: :too_many_requests
+        end
+
+        user = User.find_by(email: email)
 
         unless user&.valid_password?(params[:password].to_s)
+          LoginThrottle.failure!(email, ip: request.remote_ip, where: "app")
           return render json: { error: 'Email ou senha incorretos.' }, status: :unauthorized
         end
+
+        LoginThrottle.reset!(email)
 
         if user.banned?
           return render json: { error: 'Conta suspensa. Entre em contato com o suporte.' }, status: :forbidden

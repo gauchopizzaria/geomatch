@@ -242,12 +242,26 @@ MODULES.wallet = {
     v.innerHTML = `${lede(s ? `${fmt(s.pending_payouts_count)} saques esperando aprovação, somando ${brl(s.pending_payouts_cents)}.` : 'Carteira e saques', 'Dinheiro de usuário é sagrado: aprove rápido o que é legítimo e segure o que tem cara de golpe. Cada decisão fica na auditoria.')}
       <div class="grid g4">${kpi({ label: 'Saldo em custódia', value: brlK(s && s.custody_cents), foot: 'Soma das carteiras dos usuários', hero: true })}${kpi({ label: 'Saques pendentes', value: brl(s && s.pending_payouts_cents), foot: s ? `${fmt(s.pending_payouts_count)} pedidos · média ${fmt1(s.avg_payout_hours)} h para pagar` : '' })}${kpi({ label: 'Entrou · 30 dias', value: brlK(s && s.deposits_30d_cents), foot: 'Depósitos via Mercado Pago' })}${kpi({ label: 'Saiu · 30 dias', value: brlK(s && s.withdrawals_30d_cents), foot: 'Saques via Pix' })}</div>
       <div class="callout ${rec.divergences ? 'warn' : 'ok'} mt">${ic(rec.divergences ? 'alert' : 'check')}<div><b>Conciliação com o Mercado Pago: ${rec.divergences ? fmt(rec.divergences) + ' divergência(s)' : 'tudo bate'}.</b> Última checagem ${ago(rec.last_run_at)}${rec.pending_deposits ? ` · ${fmt(rec.pending_deposits)} depósito(s) Pix aguardando compensação` : ''}.</div></div>
-      <div class="tabs mt2" id="wl-tabs">${[['queue', 'Fila de saques'], ['done', 'Saques processados'], ['ledger', 'Extrato geral'], ['flow', 'Entradas e saídas']].map(([k, l]) => `<button data-t="${k}" class="${this.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="wl-body"></div>`;
+      <div class="tabs mt2" id="wl-tabs">${[['queue', 'Fila de saques'], ['done', 'Saques processados'], ['ledger', 'Extrato geral'], ['flow', 'Entradas e saídas'], ['banned', 'Banidos com saldo']].map(([k, l]) => `<button data-t="${k}" class="${this.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="wl-body"></div>`;
     $('#wl-tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; this.tab = b.dataset.t; $$('#wl-tabs button').forEach(x => x.classList.toggle('on', x === b)); this.show(s); };
     this.show(s);
   },
   async show(s) {
     const b = $('#wl-body'); b.innerHTML = skel(6);
+    // Item 10: banidos que ainda têm dinheiro. Nada é zerado: depois das 48 horas o valor fica guardado e sai pelo suporte
+    if (this.tab === 'banned') {
+      const d = await get(`${ADMIN}/wallet/banned`); const rows = d && d.accounts || [];
+      b.innerHTML = panel('Contas banidas que ainda têm dinheiro', table([
+        { label: 'Pessoa', render: a => `<div class="cell-user">${avatar(a, 28)}<div><b>${esc(a.name)}</b><small>${esc(a.email || '')}</small></div></div>` },
+        { label: 'Motivo', render: a => esc(a.ban.reason || '—') },
+        { label: 'Banida em', render: a => `<span class="small">${fdt(a.ban.banned_at)}</span>` },
+        { label: 'Saldo', num: true, render: a => `<b>${brl(a.ban.balance_cents)}</b>` },
+        { label: 'Aviso', render: () => pill('App e e-mail enviados', 'green') },
+        { label: 'Prazo para sacar', render: a => a.ban.can_withdraw ? pill('Faltam ' + a.ban.hours_left + ' h', a.ban.hours_left < 24 ? 'amber' : 'blue') : pill('Venceu: valor guardado, sai pelo suporte') }
+      ], rows, { stack: true, emptyText: 'Nenhuma conta banida com saldo.', onRow: true }), { flush: true, id: 'ban', sub: `Os Termos prometem aviso e 48 horas para retirar o saldo.${d && d.total_cents ? ' Total guardado: ' + brl(d.total_cents) + '.' : ''}` });
+      bindRows($('#wl-body'), rows, a => openUser(a));
+      return;
+    }
     if (this.tab === 'flow') { b.innerHTML = panel('Depósitos × saques por dia', '<div class="fig lg"><canvas id="wl-flow"></canvas></div>'); const d = s && s.daily || []; barChart('wl-flow', d.map(x => shortDate(x.date)), [{ label: 'Depósitos', data: d.map(x => x.deposits_cents), color: cssv('--green') }, { label: 'Saques', data: d.map(x => x.withdrawals_cents), color: cssv('--gold') }], { money: true }); return; }
     if (this.tab === 'ledger') { const d = await get(`${ADMIN}/wallet/ledger`); const T = { deposit: 'Depósito', withdrawal: 'Saque Pix', mimo_sent: 'Mimo enviado', mimo_received: 'Mimo recebido', fee: 'Taxa GeoMatch', refund: 'Estorno', plan: 'Plano pago com saldo' }; b.innerHTML = panel('', table([{ label: 'Quando', render: e => `<span class="small">${fdt(e.created_at)}</span>` }, { label: 'Tipo', render: e => esc(T[e.type] || e.type) }, { label: 'Usuário', render: e => esc(e.user.name) }, { label: 'Referência', render: e => `<code class="small">${esc(e.reference)}</code>` }, { label: 'Valor', num: true, render: e => `<span style="color:${e.amount_cents >= 0 ? 'var(--green)' : 'var(--ink)'}">${e.amount_cents >= 0 ? '+' : '−'} ${brl(Math.abs(e.amount_cents))}</span>` }, { label: 'Saldo depois', num: true, render: e => brl(e.balance_after_cents) }], d && d.entries || [], { stack: true }), { flush: true }); return; }
     const d = await get(`${ADMIN}/payouts`); const mode = d && d.mode || 'manual'; let rows = d && d.payouts || []; const pv = d && d.provider || {}; const bank = pv.label || 'banco'; this.bank = bank;

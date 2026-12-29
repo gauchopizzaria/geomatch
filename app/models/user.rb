@@ -69,6 +69,8 @@ class User < ApplicationRecord
   # ser cancelada no Mercado Pago antes (ver Users::RegistrationsController#destroy).
   has_many :subscriptions, dependent: :destroy
   before_destroy :cancel_card_subscriptions, prepend: true
+  # Fotos seguradas pelo filtro (PhotoReview, item 11) não estão anexadas a nada: apaga os arquivos
+  before_destroy :purge_held_photos
   
   # Matches
   has_many :matches_as_user, class_name: 'Match', foreign_key: 'user_id', dependent: :destroy
@@ -795,22 +797,70 @@ class User < ApplicationRecord
     banned_at.present?
   end
 
+  # Conta banida com saldo (item 10 do documento do painel; Termos: aviso e 48 horas
+  # para retirar o saldo). Nesse prazo a pessoa entra só para sacar
+  # (ApplicationController#restrict_banned_account!). Depois o login fecha e o saldo
+  # continua guardado na carteira — sai pelo suporte. Nada é zerado aqui.
+  BAN_WITHDRAW_WINDOW = 48.hours
+  BAN_REASONS = [ "Assédio ou ofensa", "Perfil falso", "Golpe", "Conteúdo impróprio", "Menor de idade" ].freeze
+
   def ban!
     update!(banned_at: Time.current)
     cancel_card_subscriptions(by: "banned")
+    leave_map_after_ban!
   end
 
   def unban!
     update!(banned_at: nil)
   end
 
-  # Impede login via Devise se o usuário estiver banido
+  def purge_held_photos
+    return unless PhotoReview.available?
+
+    PhotoReview.where(user_id: id).where.not(blob_id: nil).find_each do |review|
+      review.blob&.purge_later unless review.attached_anywhere?
+    end
+  rescue StandardError => e
+    Rails.logger.error "[User#purge_held_photos] user=#{id}: #{e.class}: #{e.message}"
+  end
+
+  def ban_withdraw_deadline
+    banned_at && banned_at + BAN_WITHDRAW_WINDOW
+  end
+
+  def ban_balance_cents
+    wallet&.balance_cents.to_i
+  end
+
+  # Dentro das 48 horas e com dinheiro na carteira
+  def ban_withdraw_window?
+    banned? && ban_withdraw_deadline > Time.current && ban_balance_cents.positive?
+  end
+
+  # O motivo fica na Auditoria (admin_logs, ação ban_user), escolhido por quem baniu
+  def ban_reason
+    return nil unless banned?
+
+    AdminLog.where(action: "ban_user", target_type: "User", target_id: id)
+            .where("created_at >= ?", banned_at - 1.minute)
+            .order(created_at: :desc).pick(Arel.sql("details->>'reason'"))
+  end
+
+  # Impede login via Devise se o usuário estiver banido — menos nas 48 horas para
+  # sacar o saldo (item 10)
   def active_for_authentication?
-    super && !banned?
+    super && (!banned? || ban_withdraw_window?)
   end
 
   def inactive_message
     banned? ? :banned : super
+  end
+
+  private def leave_map_after_ban!
+    update_columns(latitude: nil, longitude: nil, last_location_updated_at: nil)
+    ActionCable.server.broadcast("map_updates", { action: "leave", user_id: id })
+  rescue StandardError => e
+    Rails.logger.warn "[User#ban!] não tirou do mapa: #{e.class}: #{e.message}"
   end
 
   # =========================================================
