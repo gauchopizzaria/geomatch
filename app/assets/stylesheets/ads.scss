@@ -147,6 +147,9 @@
 
 .ad-skip:disabled { cursor: default; opacity: 0.75; }
 .ad-skip .lead-btn-label { min-width: 74px; text-align: center; }
+.ad-skip-count { display: none; font-size: 22px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.ad-skip.is-counting .lead-btn-ic svg { display: none; }
+.ad-skip.is-counting .ad-skip-count { display: block; }
 
 .ad-gold {
   text-decoration: none;

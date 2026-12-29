@@ -84,7 +84,8 @@ module Api
 
         def ad_attrs
           raw = params.require(:ad)
-          attrs = raw.permit(*FIELDS, plan_codes: []).to_h.symbolize_keys
+          fields = Ad.column_names.include?("share_button") ? FIELDS + [ :share_button ] : FIELDS
+          attrs = raw.permit(*fields, plan_codes: []).to_h.symbolize_keys
           attrs[:plan_codes] = raw[:plan_codes].to_s.split(",") if raw[:plan_codes].is_a?(String)
           %i[min_age max_age video_seconds].each { |k| attrs[k] = attrs[k].presence&.to_i if attrs.key?(k) }
           %i[starts_at ends_at].each { |k| attrs[k] = attrs[k].presence if attrs.key?(k) }
@@ -108,7 +109,7 @@ module Api
             min_age: ad.min_age, max_age: ad.max_age, starts_at: ad.starts_at, ends_at: ad.ends_at,
             active: ad.active, status: ad.status, media_kind: ad.media_kind, video_seconds: ad.video_seconds,
             media_url: (rails_blob_path(ad.media, only_path: true) if ad.media.attached?),
-            buttons: ad.buttons, impressions: ad.impressions_count, clicks: ad.clicks,
+            buttons: ad.buttons, share_button: ad.offers_share?, impressions: ad.impressions_count, clicks: ad.clicks,
             created_at: ad.created_at
           }
         end

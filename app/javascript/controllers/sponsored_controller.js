@@ -4,13 +4,14 @@ import { Controller } from "@hotwired/stimulus"
 // - Conta que apareceu quando a imagem/vídeo carrega (POST /anuncios/:id/visto).
 // - Se não carregar (erro ou demora), tira o anúncio na hora: no Início aparece a pessoa
 //   seguinte, nos Mimos a seção some. Nunca fica um espaço vazio.
-// - Início: "Pular" só libera depois de skipSeconds, com a contagem no botão (sem X).
+// - Início: "Pular" só libera depois de skipSeconds; até lá o número da contagem fica no lugar
+//   da seta (documento "Lógica dos anúncios", item 1).
 // - Toques nos botões: só contam (POST /anuncios/:id/toque); o link abre fora do app.
 // - "Mandar p/ Fulano" (Mimos): manda o anúncio na conversa (POST /anuncios/:id/mandar).
 const LOAD_TIMEOUT_MS = 8000
 
 export default class extends Controller {
-  static targets = ["media", "skip", "skipLabel"]
+  static targets = ["media", "skip", "skipLabel", "skipCount"]
   static values = { seenUrl: String, clickUrl: String, shareUrl: String, receiverId: String,
                     skipSeconds: { type: Number, default: 5 }, hasMedia: Boolean }
 
@@ -50,12 +51,16 @@ export default class extends Controller {
     const paint = () => {
       if (left <= 0) {
         clearInterval(this.countdown)
+        this.skipTarget.removeAttribute("aria-label")
         this.skipTarget.disabled = false
+        this.skipTarget.classList.remove("is-counting")
         this.skipLabelTarget.textContent = "Pular"
         return
       }
       this.skipTarget.disabled = true
-      this.skipLabelTarget.textContent = `Pular em ${left}`
+      this.skipTarget.classList.add("is-counting")
+      if (this.hasSkipCountTarget) this.skipCountTarget.textContent = left
+      this.skipTarget.setAttribute("aria-label", `Pular em ${left} segundos`)
       left -= 1
     }
     paint()

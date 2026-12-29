@@ -60,11 +60,12 @@ RSpec.describe "Anúncios (ADM 2, item 17)", type: :request do
       expect(only_insta.buttons).to eq([ { key: "instagram", label: "Instagram", url: "https://instagram.com/bardoporto" } ])
     end
 
-    it "confere site com https, nome do Instagram, WhatsApp com DDD e vídeo até 15 s" do
+    it "confere site com https, nome do Instagram, WhatsApp com DDD e vídeo até 90 s" do
       expect { make_ad(site_url: "http://bar.com") }.to raise_error(ActiveRecord::RecordInvalid, /https/)
       expect { make_ad(instagram: "bar do porto!") }.to raise_error(ActiveRecord::RecordInvalid, /Instagram/)
       expect { make_ad(whatsapp: "9999-0000") }.to raise_error(ActiveRecord::RecordInvalid, /DDD/)
-      expect { make_ad(media_kind: "video", video_seconds: 20) }.to raise_error(ActiveRecord::RecordInvalid, /15 segundos/)
+      expect { make_ad(media_kind: "video", video_seconds: 91) }.to raise_error(ActiveRecord::RecordInvalid, /90 segundos/)
+      expect(make_ad(media_kind: "video", video_seconds: 90)).to be_persisted
     end
   end
 
@@ -150,7 +151,7 @@ RSpec.describe "Anúncios (ADM 2, item 17)", type: :request do
 
   describe "Mimos: 1 anúncio fixo no topo" do
     it "aparece sempre, com 'Mandar p/' só para quem já está conectado" do
-      make_ad(placement: "mimos", site_url: "https://bar.com.br")
+      make_ad(placement: "mimos", site_url: "https://bar.com.br", share_button: true)
       friend = person
       Match.create!(user_id: [ me.id, friend.id ].min, matched_user_id: [ me.id, friend.id ].max, status: "matched")
       sign_in me, scope: :user
@@ -172,7 +173,7 @@ RSpec.describe "Anúncios (ADM 2, item 17)", type: :request do
 
   describe "contadores e Mandar p/ Fulano" do
     it "conta vezes que apareceu e toques por botão, e manda o anúncio na conversa" do
-      ad = make_ad(placement: "mimos", site_url: "https://bar.com.br")
+      ad = make_ad(placement: "mimos", site_url: "https://bar.com.br", share_button: true)
       friend = person
       match = Match.create!(user_id: [ me.id, friend.id ].min, matched_user_id: [ me.id, friend.id ].max, status: "matched")
       allow(MatchChannel).to receive(:broadcast_to)
@@ -193,6 +194,31 @@ RSpec.describe "Anúncios (ADM 2, item 17)", type: :request do
 
       post "/anuncios/#{ad.id}/mandar", params: { receiver_id: person.id }, as: :json
       expect(response).to have_http_status(:unprocessable_entity)
+    end
+  end
+
+  describe "Mandar para a pessoa é opcional (Lógica dos anúncios, item 5)" do
+    it "só aparece nos Mimos quando marcado na Central; no Início nunca" do
+      friend = person
+      Match.create!(user_id: [ me.id, friend.id ].min, matched_user_id: [ me.id, friend.id ].max, status: "matched")
+      ad = make_ad(placement: "mimos", site_url: "https://bar.com.br")
+      expect(ad.share_button).to be(false) # anúncio novo nasce sem o botão
+      sign_in me, scope: :user
+
+      get "/mimos/catalogo", params: { receiver_id: friend.id }
+      expect(response.body).to include("Parceiro GeoMatch")
+      expect(response.body).not_to include("Mandar p/")
+      post "/anuncios/#{ad.id}/mandar", params: { receiver_id: friend.id }, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+
+      expect(make_ad(placement: "home", share_button: true).offers_share?).to be(false)
+    end
+
+    it "a Central liga e desliga o botão" do
+      ad = make_ad(placement: "mimos")
+      patch "/api/v1/admin/ads/#{ad.id}", params: { ad: { share_button: true } }, headers: headers, as: :json
+      expect(response.parsed_body.dig("ad", "share_button")).to be(true)
+      expect(ad.reload.offers_share?).to be(true)
     end
   end
 

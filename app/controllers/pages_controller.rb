@@ -75,9 +75,10 @@ class PagesController < ApplicationController
     @catalog      = MimoItem.catalog
     @balance      = current_user.wallet&.available_balance_cents.to_i
     @back_path    = mimo_back_path
-    # Anúncio fixo no topo (AdSlot, item 17 do painel). "Mandar p/ Fulano" só com conexão.
+    # Anúncio fixo no topo (AdSlot, item 17 do painel). "Mandar p/ Fulano" só se marcado no
+    # anúncio (Ad#offers_share?) e só com conexão.
     @ad           = AdSlot.mimos_ad_for(current_user)
-    @ad_can_share = @ad && @receiver && @ad.highlight_button &&
+    @ad_can_share = @ad && @receiver && @ad.offers_share? && @ad.highlight_button &&
                     Match.where("(user_id = :a AND matched_user_id = :b) OR (user_id = :b AND matched_user_id = :a)",
                                 a: current_user.id, b: @receiver.id).exists?
   end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -118,6 +118,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_190000) do
     t.string "phrase"
     t.string "placement", default: "home", null: false
     t.jsonb "plan_codes", default: ["free", "plus", "gold"], null: false
+    t.boolean "share_button", default: false, null: false
     t.integer "share_clicks", default: 0, null: false
     t.integer "site_clicks", default: 0, null: false
     t.string "site_label"

@@ -1,5 +1,5 @@
 <%# Anúncio no Início, no lugar de uma pessoa (item 17 do painel do ADM 2 — AdSlot).
-    Não gasta oi. "Pular" libera depois de AdSlot.skip_seconds, com a contagem na tela (sem X).
+    Não gasta oi. "Pular" libera depois de AdSlot.skip_seconds; até lá o número fica no lugar da seta.
     O botão dourado redondo abre o mesmo link do botão em destaque; sem botão, ele some.
     Estilos .ad-* em ads.scss. %>
 <% buttons = ad.buttons %>
@@ -41,7 +41,7 @@
 
     <button type="button" class="lead-btn lead-btn--reject ad-skip" disabled aria-live="polite"
             data-sponsored-target="skip" data-action="sponsored#skip">
-      <span class="lead-btn-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg></span>
+      <span class="lead-btn-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg><b class="ad-skip-count" data-sponsored-target="skipCount" aria-hidden="true"></b></span>
       <span class="lead-btn-label" data-sponsored-target="skipLabel">Pular</span>
     </button>
 

@@ -2858,7 +2858,7 @@ MODULES.ads = {
     w.document.write(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Relatório ${esc(a.brand)}</title><style>body{font-family:system-ui,sans-serif;padding:40px;color:#15110c;max-width:640px}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:20px}td{padding:10px;border-bottom:1px solid #ddd}td:last-child{text-align:right;font-weight:700}small{color:#666}</style><h1>${esc(a.brand)} na GeoMatch</h1><p>${esc(a.title)} · ${esc(a.placement_label)}</p><p><small>${a.starts_at ? 'De ' + fdate(a.starts_at) : 'Desde ' + fdate(a.created_at)}${a.ends_at ? ' até ' + fdate(a.ends_at) : ''}</small></p><table><tr><td>Vezes que o anúncio apareceu</td><td>${fmt(a.impressions || 0)}</td></tr>${rows}</table><p><small>Só números somados. A GeoMatch não passa dados de quem viu ou tocou.</small></p><script>setTimeout(()=>print(),300)<\/script></html>`); w.document.close();
   },
   edit(a = null) {
-    const d = this.d || {}; const places = d.placements || { home: 'Início', mimos: 'Mimos' }; const plans = d.plans || ['free', 'plus', 'gold']; const maxSec = d.max_video_seconds || 15;
+    const d = this.d || {}; const places = d.placements || { home: 'Início', mimos: 'Mimos' }; const plans = d.plans || ['free', 'plus', 'gold']; const maxSec = d.max_video_seconds || 90;
     const val = k => esc(a && a[k] != null ? a[k] : '');
     let secs = a ? a.video_seconds : null;
     drawer(a ? 'Editar anúncio' : 'Novo anúncio', `<form id="ad-form"><div class="form-grid">
@@ -2881,8 +2881,11 @@ MODULES.ads = {
       <label class="field"><span>Termina em</span><input class="input" name="ends_at" type="datetime-local" value="${adLocal(a && a.ends_at)}"></label>
     </div>
     <div class="field mt"><span>Planos que veem</span><div class="row" style="gap:14px;flex-wrap:wrap">${plans.map(p => `<label class="row" style="gap:6px"><input type="checkbox" name="plan_codes" value="${p}" ${!a || (a.plan_codes || []).includes(p) ? 'checked' : ''}> ${p[0].toUpperCase() + p.slice(1)}</label>`).join('')}</div><div class="hint">Gold que ocultou os anúncios no app não vê, mesmo marcado aqui.</div></div>
+    <label class="check mt" id="ad-share-row"><span>Botão “Mandar para a pessoa”<small>Só nos Mimos: manda o anúncio na conversa com a conexão</small></span>${sw('ad-share', a ? !!a.share_button : false)}</label>
     <label class="check mt"><span>Selo +18<small>Aparece no canto do anúncio</small></span>${sw('ad-adult', a ? !!a.adult : false)}</label></form>`,
       `<button class="btn" data-close>Cancelar</button><button class="btn primary" id="ad-save">${a ? 'Salvar' : 'Criar'}</button>`);
+    const place = $('#ad-form [name=placement]'); const shareRow = () => { $('#ad-share-row').style.display = place.value === 'mimos' ? '' : 'none'; };
+    place.onchange = shareRow; shareRow();
     $('#ad-file').onchange = e => {
       const f = e.target.files[0]; secs = null; if (!f) return;
       if (!f.type.startsWith('video/')) { $('#ad-file-hint').textContent = `Imagem: ${f.name}`; return; }
@@ -2900,6 +2903,7 @@ MODULES.ads = {
       ['brand', 'title', 'phrase', 'highlight', 'site_url', 'site_label', 'instagram', 'whatsapp', 'footer_notice', 'placement', 'city', 'min_age', 'max_age'].forEach(k => fd.append(`ad[${k}]`, (src.get(k) || '').trim()));
       fd.append('ad[starts_at]', iso(src.get('starts_at'))); fd.append('ad[ends_at]', iso(src.get('ends_at')));
       fd.append('ad[adult]', $('#ad-adult').checked ? 'true' : 'false');
+      fd.append('ad[share_button]', src.get('placement') === 'mimos' && $('#ad-share').checked ? 'true' : 'false');
       plansOn.forEach(p => fd.append('ad[plan_codes][]', p));
       if (file) { fd.append('ad[media]', file); if (file.type.startsWith('video/')) fd.append('ad[video_seconds]', String(secs)); }
       const r = await api(a ? `${ADMIN}/ads/${a.id}` : `${ADMIN}/ads`, { method: a ? 'PATCH' : 'POST', form: fd });

@@ -6,16 +6,19 @@
 #   placement "mimos" → topo do catálogo de Mimos (fixo, não conta nos 3 do Início)
 #
 # Botões: só os preenchidos aparecem. O primeiro da ordem site → Instagram → WhatsApp fica
-# em destaque (e é o link do botão dourado redondo do Início). A marca só recebe números
+# em destaque (e é o link do botão dourado redondo do Início). "Mandar para a pessoa" só
+# existe nos Mimos e só quando marcado na Central (share_button).
+# Mídia: imagem ou vídeo curto de até 90 segundos (documento "Lógica dos anúncios", item 4). A marca só recebe números
 # (vezes que apareceu e toques por botão), nunca dados de quem viu.
 class Ad < ApplicationRecord
   PLACEMENTS = { "home" => "Início", "mimos" => "Mimos" }.freeze
   PLAN_CODES = %w[free plus gold].freeze
   BUTTONS = %w[site instagram whatsapp].freeze
   CLICK_KEYS = %w[site instagram whatsapp share].freeze
-  MAX_VIDEO_SECONDS = 15
+  MAX_VIDEO_SECONDS = 90
   MAX_IMAGE_BYTES = 8.megabytes
-  MAX_VIDEO_BYTES = 40.megabytes
+  # Cloudinary grátis aceita vídeo até 100 MB; 90 s em 720p ficam bem abaixo disso
+  MAX_VIDEO_BYTES = 95.megabytes
 
   has_one_attached :media
 
@@ -78,6 +81,14 @@ class Ad < ApplicationRecord
   end
 
   def highlight_button = buttons.first
+
+  # "Mandar p/ Fulano": só nos Mimos e só se marcado. Sem a coluna (SQL de 20261229200000
+  # ainda não rodado), fica como era antes: aparece nos Mimos.
+  def offers_share?
+    return false unless placement == "mimos"
+
+    has_attribute?(:share_button) ? self[:share_button] == true : true
+  end
 
   def video? = media_kind == "video"
 

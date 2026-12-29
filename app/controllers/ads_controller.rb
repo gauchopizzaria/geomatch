@@ -24,6 +24,7 @@ class AdsController < ApplicationController
     receiver = User.find_by(id: params[:receiver_id])
     match = receiver && Match.where("(user_id = :a AND matched_user_id = :b) OR (user_id = :b AND matched_user_id = :a)",
                                      a: current_user.id, b: receiver.id).first
+    return render(json: { error: "Este anúncio não tem o botão de mandar." }, status: :unprocessable_entity) unless @ad.offers_share?
     return render(json: { error: "Vocês ainda não estão conectados." }, status: :unprocessable_entity) unless match
     return render(json: { error: "Este anúncio não tem link para mandar." }, status: :unprocessable_entity) unless @ad.highlight_button
 
