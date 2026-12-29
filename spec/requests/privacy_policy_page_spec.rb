@@ -17,6 +17,14 @@ RSpec.describe "Política de privacidade", type: :request do
     expect(page_html.at_css("a.prv-full-policy")["href"]).to eq("/politica-de-privacidade")
   end
 
+  it "conta que o site conta as visitas, sem cookies, sem guardar o IP e sem passar a ninguém" do
+    get "/politica-de-privacidade"
+    item = page_html.css("#p-3 li").find { |li| li.text.start_with?("Visitas ao site") }.text.squish
+
+    expect(item).to include("de onde as pessoas vêm", "tipo de aparelho", "cidade aproximada", "o que foi tocado")
+    expect(item).to include("não usa cookies", "não guarda o endereço IP", "não são passados a ninguém")
+  end
+
   it "logado: sem navegação, 16 seções com sumário, razão social, e o voltar leva a Privacidade e localização" do
     sign_in user, scope: :user
     get "/politica-de-privacidade"
