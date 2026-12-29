@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -611,6 +611,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_180000) do
     t.index ["key"], name: "index_settings_on_key", unique: true
   end
 
+  create_table "site_assets", force: :cascade do |t|
+    t.bigint "byte_size"
+    t.datetime "created_at", null: false
+    t.bigint "created_by_id"
+    t.integer "height"
+    t.string "kind", null: false
+    t.string "original_filename"
+    t.datetime "updated_at", null: false
+    t.integer "width"
+    t.index ["kind"], name: "index_site_assets_on_kind"
+  end
+
   create_table "site_links", force: :cascade do |t|
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
@@ -621,6 +633,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_180000) do
     t.string "slug", null: false
     t.datetime "updated_at", null: false
     t.index ["slug"], name: "index_site_links_on_slug", unique: true
+  end
+
+  create_table "site_versions", force: :cascade do |t|
+    t.jsonb "content", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.bigint "created_by_id"
+    t.string "note"
+    t.datetime "published_at"
+    t.bigint "published_by_id"
+    t.bigint "restored_from_id"
+    t.string "status", default: "draft", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "updated_by_id"
+    t.index ["status", "published_at"], name: "index_site_versions_on_status_and_published_at"
+    t.index ["status"], name: "index_site_versions_one_draft", unique: true, where: "((status)::text = 'draft'::text)"
+    t.index ["status"], name: "index_site_versions_one_published", unique: true, where: "((status)::text = 'published'::text)"
   end
 
   create_table "solid_cable_messages", force: :cascade do |t|

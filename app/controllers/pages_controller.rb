@@ -6,7 +6,13 @@ class PagesController < ApplicationController
   ]
 
   def landing
-    redirect_to discover_3d_path if user_signed_in?
+    # Prévia do rascunho (Central › Editar site): link assinado, abre mesmo com conta logada,
+    # fora do Google e da contagem de visitas
+    if params[:site_preview].present? && (@site_content = SiteContent.preview_page(params[:site_preview]))
+      response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    elsif user_signed_in?
+      return redirect_to discover_3d_path
+    end
     @hide_layout_footer = true
     @skip_map_libraries = true # a página inicial não tem mapa: sem Mapbox/Turf (layout)
     # Preços e recursos dos cards Plus e Gold vêm do banco (mesmos números de /plans)

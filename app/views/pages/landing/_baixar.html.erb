@@ -1,0 +1,23 @@
+<%# Seção "baixar" da página inicial. Textos e fotos vêm de SiteContent (Central › Editar site);
+    sem nada publicado, valem os padrões de config/site_content.json (os textos de antes). Local: s %>
+<!-- ============ 8 · CTA FINAL ============ -->
+<section class="sec sec--final" id="baixar" data-screen-label="CTA Final">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="kicker"><%= s.t("baixar.kicker", hl: "hl-ink") %></span>
+      <h2 class="display"><%= s.t("baixar.title", hl: "hl-ink") %></h2>
+      <p><%= s.t("baixar.text", hl: "hl-ink") %></p>
+    </div>
+
+    <p class="final-incl rv"><%= s.t("baixar.inclusion", hl: "hl-ink") %></p>
+
+    <div class="final-card rv">
+      <h3><%= s.t("baixar.card_title") %></h3>
+      <p><%= s.t("baixar.card_text", hl: "hl-ink") %></p>
+      <div class="cta-row center">
+        <a class="btn btn--gold" href="<%= testflight_guide_path %>"><span class="btn-ic">&#63743;</span><span class="btn-label"><span>Baixar para iPhone</span><span class="btn-sub">App Store — Grátis</span></span></a>
+        <a class="btn btn--dark" href="https://play.google.com/store/apps/details?id=com.geomatch.app&hl=pt_BR" target="_blank" rel="noopener noreferrer"><span class="btn-ic">▶</span><span class="btn-label"><span>Baixar para Android</span><span class="btn-sub">Google Play — Grátis</span></span></a>
+      </div>
+    </div>
+  </div>
+</section>

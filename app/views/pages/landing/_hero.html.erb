@@ -1,0 +1,30 @@
+<%# Seção "hero" da página inicial. Textos e fotos vêm de SiteContent (Central › Editar site);
+    sem nada publicado, valem os padrões de config/site_content.json (os textos de antes). Local: s %>
+<!-- ============ 1 · HERO ============ -->
+<section class="hero" data-screen-label="Hero">
+  <div class="wrap">
+    <div class="hero-copy">
+      <span class="hero-badge"><span class="dot"></span> <%= s.t("hero.badge") %></span>
+      <h1 class="display">Veja quem está <span class="hl">aqui agora.</span></h1>
+      <p class="hero-sub"><%= s.t("hero.sub") %></p>
+      <p class="hero-support"><%= s.t("hero.support") %></p>
+      <div class="cta-row">
+        <a class="btn btn--gold" href="<%= testflight_guide_path %>"><span class="btn-ic">&#63743;</span><span class="btn-label"><span>Baixar para iPhone</span><span class="btn-sub">App Store</span></span></a>
+        <a class="btn btn--dark" href="https://play.google.com/store/apps/details?id=com.geomatch.app&hl=pt_BR" target="_blank" rel="noopener noreferrer"><span class="btn-ic">▶</span><span class="btn-label"><span>Baixar para Android</span><span class="btn-sub">Google Play</span></span></a>
+      </div>
+      <p class="hero-proof"><%= safe_join(s.list("hero.proof").map { |item| s.format(item) }, raw(' <span class="sep">•</span> ')) %></p>
+    </div>
+    <div class="hero-phone">
+      <div class="phone">
+        <div class="phone-notch"></div>
+        <div class="phone-screen live"><img src="<%= asset_path('geomatch/site-hero-mapa.jpg') %>" alt="Mapa do GeoMatch com pessoas a até 300 metros"><span class="rad" aria-hidden="true"><i></i><i></i><i></i></span><span class="you" aria-hidden="true"><img src="<%= asset_path('logo-geomatch.svg') %>" alt=""></span><span aria-hidden="true"><span class="hp" style="left:32.8%;top:53.6%;--i:0"><img src="<%= asset_path('geomatch/site-pessoa-1.jpg') %>" alt=""></span><span class="hp" style="left:68.2%;top:54.7%;--i:1"><img src="<%= asset_path('geomatch/site-pessoa-2.jpg') %>" alt=""></span><span class="hp" style="left:62.6%;top:68.5%;--i:2"><img src="<%= asset_path('geomatch/site-pessoa-3.jpg') %>" alt=""></span><span class="hp" style="left:31.3%;top:67.8%;--i:3"><img src="<%= asset_path('geomatch/site-pessoa-4.jpg') %>" alt=""></span></span></div>
+      </div>
+      <div class="float-chip float-chip--a"><span class="chip-av">L</span><span>Luana<small>a menos de 300 m</small></span></div>
+      <div class="float-chip float-chip--b"><span class="chip-av">F</span><span>Felipe<small>online agora</small></span></div>
+    </div>
+  </div>
+</section>
+
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track"><% s.list("hero.marquee").each do |word| %><span><%= word %></span><% end %></div>
+</div>

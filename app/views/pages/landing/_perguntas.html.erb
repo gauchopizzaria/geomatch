@@ -1,0 +1,6 @@
+<%# Seção "perguntas" da página inicial. Textos e fotos vêm de SiteContent (Central › Editar site);
+    sem nada publicado, valem os padrões de config/site_content.json (os textos de antes). Local: s %>
+<section class="sec sec--cream-2" id="perguntas"><div class="wrap">
+  <div class="sec-head rv"><span class="kicker"><%= s.t("perguntas.kicker", hl: "hl-ink") %></span><h2 class="display"><%= s.t("perguntas.title", hl: "hl-ink") %></h2></div>
+  <div class="faq rv"><% s.visible_items("perguntas.items").each do |item| %><details<%= " open" if item["open"] %>><summary><%= s.format(item["question"], hl: "hl-ink") %></summary><p><%= s.format(item["answer"], hl: "hl-ink") %></p></details><% end %></div>
+</div></section>

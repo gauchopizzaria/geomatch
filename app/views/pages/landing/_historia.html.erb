@@ -1,0 +1,35 @@
+<%# Seção "historia" da página inicial. Textos e fotos vêm de SiteContent (Central › Editar site);
+    sem nada publicado, valem os padrões de config/site_content.json (os textos de antes). Local: s %>
+<!-- ============ 10 · NOSSA HISTÓRIA ============ -->
+<section class="sec sec--dark" data-screen-label="Nossa história">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="kicker"><%= s.t("historia.kicker") %></span>
+      <h2 class="display"><%= s.t("historia.title") %></h2>
+    </div>
+
+    <div class="story-cols rv">
+      <p><%= s.t("historia.paragraphs.0") %></p>
+      <p><%= s.t("historia.paragraphs.1") %></p>
+      <p><%= s.t("historia.paragraphs.2") %></p>
+    </div>
+
+    <blockquote class="story-quote rv">
+      “<%= s.t("historia.quote") %>”
+      <footer>GeoMatch</footer>
+    </blockquote>
+
+    <div class="story-stats">
+      <article class="stat-card rv"><div class="stat-emoji"><%= s.t("historia.stats.0.icon") %></div><h3><%= s.t("historia.stats.0.title") %></h3><p><%= s.t("historia.stats.0.text") %></p></article>
+      <article class="stat-card rv rv-d1"><div class="stat-emoji"><%= s.t("historia.stats.1.icon") %></div><h3><%= s.t("historia.stats.1.title") %></h3><p><%= s.t("historia.stats.1.text") %></p></article>
+      <article class="stat-card rv rv-d2"><div class="stat-emoji"><%= s.t("historia.stats.2.icon") %></div><h3><%= s.t("historia.stats.2.title") %></h3><p><%= s.t("historia.stats.2.text") %></p></article>
+      <article class="stat-card rv rv-d3"><div class="stat-emoji"><%= s.t("historia.stats.3.icon") %></div><h3><%= s.t("historia.stats.3.title") %></h3><p><%= s.t("historia.stats.3.text") %></p></article>
+    </div>
+
+    <div class="mvv-grid">
+      <article class="mvv-card rv"><h3><%= s.t("historia.values.0.title") %></h3><p><%= s.t("historia.values.0.text") %></p></article>
+      <article class="mvv-card rv rv-d1"><h3><%= s.t("historia.values.1.title") %></h3><p><%= s.t("historia.values.1.text") %></p></article>
+      <article class="mvv-card rv rv-d2"><h3><%= s.t("historia.values.2.title") %></h3><p><%= s.t("historia.values.2.text") %></p></article>
+    </div>
+  </div>
+</section>

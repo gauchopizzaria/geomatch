@@ -10,9 +10,10 @@ module TracksSiteVisits
   extend ActiveSupport::Concern
 
   class_methods do
-    # Só conta quem não entrou na conta: quem já usa o app não é visita do site
+    # Só conta quem não entrou na conta: quem já usa o app não é visita do site. A prévia
+    # do Editar site (?site_preview=) também não conta.
     def tracks_site_visits(**options)
-      before_action :track_site_visit, **options, unless: :user_signed_in?
+      before_action :track_site_visit, **options, unless: -> { user_signed_in? || params[:site_preview].present? }
     end
   end
 

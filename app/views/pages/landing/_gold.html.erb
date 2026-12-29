@@ -1,0 +1,54 @@
+<%# Seção "gold" da página inicial. Textos e fotos vêm de SiteContent (Central › Editar site);
+    sem nada publicado, valem os padrões de config/site_content.json (os textos de antes). Local: s %>
+<!-- ============ 7 · GOLD ============ -->
+<section class="sec sec--black sec--gold-mode" data-screen-label="GeoMatch Gold">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="gold-badge"><%= s.t("gold.badge") %></span>
+      <h2 class="display"><%= s.t("gold.title") %></h2>
+      <p><%= s.t("gold.text") %></p>
+    </div>
+
+    <div class="gold-features">
+      <div class="gold-invisible rv">
+        <span class="feat-ic"><%= s.t("gold.features.0.icon") %></span>
+        <h3><%= s.t("gold.features.0.title") %></h3>
+        <p><%= s.t("gold.features.0.text") %></p>
+      </div>
+      <div class="gold-invisible rv rv-d1">
+        <span class="feat-ic"><%= s.t("gold.features.1.icon") %></span>
+        <h3><%= s.t("gold.features.1.title") %></h3>
+        <p><%= s.t("gold.features.1.text") %></p>
+      </div>
+      <div class="gold-invisible rv rv-d2">
+        <span class="feat-ic"><%= s.t("gold.features.2.icon") %></span>
+        <h3><%= s.t("gold.features.2.title") %></h3>
+        <p><%= s.t("gold.features.2.text") %></p>
+      </div>
+    </div>
+    <%# Plus e Gold: preço, frase e recursos do banco (PagesController#landing carrega só planos
+        ativos). Sem o plano no banco, o card do Plus some e o Gold fica sem preço — nunca um
+        valor inventado. Cada recurso do Plus só aparece se o plano tiver a chave no banco (LANDING_PLUS_PERKS). %>
+    <div class="two<%= ' two--single' unless @plus_plan %>">
+      <% if @plus_plan %>
+      <div class="gold-panel plus rv" id="plano-plus-landing"><h3 class="pn"><%= @plus_plan.name %></h3>
+        <% if (tagline = plan_tagline(@plus_plan)).present? %><p class="pt"><%= tagline %></p><% end %>
+        <ul><% landing_plus_perks(@plus_plan).each do |label| %><li><%= label %></li><% end %></ul>
+        <div class="gold-price"><p class="price-value"><%= plan_price_label(@plus_plan) %><span style="font-size:22px">/mês</span></p><p class="price-period">Cancele quando quiser</p><%= link_to "Assinar #{@plus_plan.name}", plans_path(anchor: "plano-#{@plus_plan.code}"), class: "btn btn--dark" %></div></div>
+      <% end %>
+      <div class="gold-panel rv"><h3 class="pn"><%= @gold_plan&.name || "Gold" %></h3><p class="pt"><%= @gold_plan ? plan_tagline(@gold_plan) : PlansHelper::PLAN_TAGLINES["gold"] %></p>
+        <ul>
+        <li>Interação no mapa ilimitada</li>
+        <li>Mensagens ilimitadas</li>
+        <li>Ver quem te deu oi</li>
+        <li>Ver os ois que você enviou</li>
+        <li>Modo oculto — interaja sem aparecer no mapa</li>
+        <li>Não exibe sua idade no perfil</li>
+        <li>Explorar outras cidades</li>
+        <li>Voltar ao perfil anterior</li>
+        <li>Sem anúncios — experiência limpa e premium</li>
+      </ul>
+        <div class="gold-price"><% if @gold_plan %><p class="price-value"><%= plan_price_label(@gold_plan) %><span style="font-size:22px">/mês</span></p><% end %><p class="price-period">Cancele quando quiser</p><%= link_to "Seja Gold — Assine agora", plans_path(anchor: "plano-gold"), class: "btn btn--gold" %></div></div>
+    </div>
+  </div>
+</section>

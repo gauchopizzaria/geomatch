@@ -1,0 +1,565 @@
+{
+  "hero": {
+    "badge": "Pessoas reais perto de você",
+    "sub": "GeoMatch mostra pessoas reais a até **300 metros** de você — em tempo real.",
+    "support": "Conecte-se, converse e marque algo. Quem está mais perto aparece primeiro. Só conexões reais.",
+    "proof": [
+      "🇧🇷 Feito no Brasil",
+      "Disponível agora",
+      "100% gratuito para começar"
+    ],
+    "marquee": [
+      "300 metros",
+      "Tempo real",
+      "Quem está perto primeiro",
+      "Perfis verificados",
+      "100% brasileiro",
+      "Conexões reais"
+    ]
+  },
+  "como_funciona": {
+    "kicker": "Como funciona",
+    "title": "Simples *assim.*",
+    "text": "Em menos de 1 minuto você já está no mapa.",
+    "steps": [
+      {
+        "title": "Abra o mapa",
+        "text": "Permita a localização e você já aparece no mapa. O GeoMatch mostra os perfis de pessoas que estão a até 300 metros de você agora."
+      },
+      {
+        "title": "Dê um oi",
+        "text": "Gostou de alguém? Dê um oi, que vale por 24 horas. Se quiser ir direto ao assunto, abra o perfil e mande uma mensagem."
+      },
+      {
+        "title": "Conecte de verdade",
+        "text": "Se os dois derem oi, vocês se conectam e a conversa abre. Marque algo, faça uma amizade. Ou só desligue o mapa quando quiser parar — o controle é sempre seu."
+      }
+    ]
+  },
+  "onde_usar": {
+    "kicker": "Onde você pode usar",
+    "title": "Em qualquer lugar, com *qualquer pessoa.*",
+    "text": "O GeoMatch funciona onde você está. Veja alguns exemplos:",
+    "cards": [
+      {
+        "title": "Na festa ou balada",
+        "text": "Tá numa festa e quer conhecer alguém sem precisar ir até todo mundo? Abre o mapa e vê quem está lá."
+      },
+      {
+        "title": "No show ou festival",
+        "text": "Curtindo um show? Tem gente interessante do seu lado que você nem imagina. O mapa mostra quem está ali."
+      },
+      {
+        "title": "Na faculdade",
+        "text": "Primeiro semestre? Novo na cidade? Conecte-se com quem está no mesmo campus agora."
+      },
+      {
+        "title": "Viajando",
+        "text": "Vai para uma cidade nova? Com o Gold, você vê quem mora lá e já começa a conversar antes mesmo de desembarcar."
+      },
+      {
+        "title": "Na academia",
+        "text": "Treinar é melhor com companhia. Veja quem está na sua academia agora e troque uma ideia."
+      },
+      {
+        "title": "Em eventos e feiras",
+        "text": "Conferência, feira de negócios, evento corporativo — conecte-se com quem tem os mesmos interesses."
+      }
+    ],
+    "closing": "Se tem pessoas ao seu redor, o GeoMatch está funcionando.",
+    "marquee": [
+      "Abra o mapa",
+      "Veja quem está perto",
+      "Mande mensagem",
+      "Ou dê um oi",
+      "Conexão real"
+    ]
+  },
+  "conheca_app": {
+    "kicker": "Conheça o app",
+    "title": "Um app pensado em *cada detalhe.*",
+    "text": "Conheça as telas que fazem o GeoMatch diferente.",
+    "rows": [
+      {
+        "image_alt": "Mapa em tempo real do GeoMatch",
+        "image": null,
+        "tag": "O mapa em tempo real",
+        "icon": "🗺️",
+        "title": "O mapa que conecta de verdade",
+        "text": "Veja em tempo real quem está a até **300 metros** de você. Cada pin é uma pessoa real, disponível para conversar agora.",
+        "text2": "Toque em um pin para ver a pessoa. Dali você dá um oi, manda uma mensagem ou abre o perfil completo."
+      },
+      {
+        "image_alt": "Tela de início do GeoMatch, com os botões Voltar, Pular, Mimo e Dar um oi",
+        "image": null,
+        "tag": "Dar um oi",
+        "icon": "👋",
+        "title": "Um oi que vale por 24 horas",
+        "text": "Na tela de início, **quem está mais perto aparece primeiro.** Gostou? Dê um oi. Não é a hora? É só pular, e a pessoa não fica sabendo.",
+        "text2": "O oi vale por 24 horas. Se a pessoa também der oi nesse tempo, vocês se conectam. E, se quiser caprichar, mande um Mimo."
+      },
+      {
+        "image_alt": "Aviso Vocês se conectaram, com a informação de que estão a menos de 300 metros",
+        "image": null,
+        "tag": "Conexões",
+        "icon": "📍",
+        "title": "Vocês se conectaram. E o app diz onde.",
+        "text": "Quando os dois dão oi, a conversa abre e o app mostra o que aproxima vocês:",
+        "text2": "É sempre um lugar aproximado. Sua localização exata nunca aparece."
+      },
+      {
+        "image_alt": "Tela de conversa do GeoMatch, com nome e mensagens de exemplo",
+        "image": null,
+        "tag": "Chat instantâneo",
+        "icon": "💬",
+        "title": "Ou vá direto para a conversa.",
+        "text": "Não quer esperar o oi de volta? Abra o perfil e mande uma mensagem. **A outra pessoa decide se responde,** e pode bloquear quando quiser.",
+        "text2": "Conexão real começa com uma mensagem real."
+      },
+      {
+        "image_alt": "Tela de bloqueio do GeoMatch",
+        "image": null,
+        "tag": "Bloqueio e controle",
+        "icon": "🚫",
+        "title": "O controle é sempre seu.",
+        "text": "A conexão não deu certo? Bloqueie com um toque. A pessoa some do seu mapa e do filtro por cidade — **para sempre.**",
+        "text2": "Você define com quem quer se conectar. Sempre."
+      },
+      {
+        "image_alt": "Tela Explorar cidades do GeoMatch, recurso do Gold",
+        "image": null,
+        "tag": "Explorar cidades · Gold",
+        "icon": "🖼️",
+        "title": "Conheça quem está em outra cidade.",
+        "text": "Escolha o estado e a cidade e veja os perfis de quem está lá, em uma galeria. Dê um oi ou mande uma mensagem dali mesmo.",
+        "text2": "Vai viajar? **Chegue já conectado.**"
+      },
+      {
+        "image_alt": "Perfil verificado do GeoMatch",
+        "image": null,
+        "tag": "Perfil verificado",
+        "icon": "✅",
+        "title": "Pessoas reais. Perfis verificados.",
+        "text": "Cada pessoa pode confirmar a identidade com documento e selfie. O **selo de verificado** mostra quem já passou por essa análise.",
+        "text2": "Viu algo estranho? Denuncie no próprio perfil. Nossa equipe analisa."
+      },
+      {
+        "image_alt": "Central de Segurança do GeoMatch",
+        "image": null,
+        "tag": "Central de Segurança",
+        "icon": "🛡️",
+        "title": "Segurança a um toque de distância.",
+        "text": "Modo Pânico, compartilhamento de localização, denúncia rápida e ligação direta para a polícia — tudo dentro do app, disponível a qualquer momento.",
+        "text2": "Porque conexão real só acontece quando você **se sente seguro.**"
+      }
+    ]
+  },
+  "seguranca": {
+    "kicker": "O mapa mais seguro do Brasil",
+    "title": "Pensamos em sua *segurança* antes de qualquer outra coisa.",
+    "text": "Enquanto outros apps lançaram mapas e foram criticados por expor seus usuários, o GeoMatch foi construído com segurança desde o primeiro dia. Veja o que nos diferencia:",
+    "cards": [
+      {
+        "icon": "🔵",
+        "title": "No mapa, só quem está perto te vê",
+        "text": "Você aparece no mapa apenas para pessoas que estão a até 300 metros de você agora. Fora do mapa, seu perfil ainda pode aparecer nas sugestões, com distância aproximada, e na busca por cidade."
+      },
+      {
+        "icon": "📍",
+        "title": "Localização aproximada e oscilante",
+        "text": "Sua posição no mapa nunca é exata. O GeoMatch oscila sua localização automaticamente — e a cada 5 minutos ela muda. Ninguém consegue rastrear seu caminho."
+      },
+      {
+        "icon": "⚡",
+        "title": "Desligue na hora",
+        "text": "O botão para sair do mapa está sempre visível, dentro do próprio mapa. Sentiu desconforto? Um toque e você sai — sem precisar fechar o app."
+      },
+      {
+        "icon": "🚫",
+        "title": "Bloqueio total e definitivo",
+        "text": "Bloqueou alguém? Essa pessoa desaparece do seu mapa, do filtro por cidade e de qualquer parte do app. Sem exceção."
+      }
+    ],
+    "closing": "No GeoMatch, você se conecta. *A segurança fica com a gente.*"
+  },
+  "filtro": {
+    "kicker": "Explorar cidades · Gold",
+    "title": "Conheça *antes de chegar.*",
+    "text": "Com o Gold, você vê e conversa com pessoas de qualquer cidade ou estado — antes mesmo de estar lá.",
+    "how": "Na tela de filtro, escolha qualquer cidade ou estado do Brasil. Os perfis daquela região aparecem para você. Mande mensagem, converse e programe algo — depois é só chegar e aproveitar.",
+    "cards": [
+      {
+        "icon": "✈️",
+        "title": "Viajando para o Rio amanhã?",
+        "text": "Você está em São Paulo hoje. Abre o filtro, escolhe o Rio de Janeiro, vê os perfis de quem mora lá e já começa a conversar. Quando chegar, já tem alguém para te mostrar a cidade."
+      },
+      {
+        "icon": "🎓",
+        "title": "Indo estudar em outra cidade?",
+        "text": "Antes de se mudar, use o filtro para conhecer estudantes da cidade nova. Chegue com amizades já feitas — e o primeiro semestre fica muito mais fácil."
+      },
+      {
+        "icon": "🎵",
+        "title": "Vai num festival em outro estado?",
+        "text": "Filtre pela cidade do evento, ache quem também vai, combine transporte, hospedagem ou só um grupo para curtir junto. Tudo antes de sair de casa."
+      },
+      {
+        "icon": "💼",
+        "title": "Viagem de negócios?",
+        "text": "Filtre pela cidade destino, conecte-se com profissionais da área, marque um café ou reunião. Networking antes de pousar."
+      }
+    ],
+    "closing": "O Brasil inteiro ao alcance de um filtro."
+  },
+  "gold": {
+    "badge": "★ Gold ★",
+    "title": "GeoMatch *Gold.*",
+    "text": "Para quem quer uma experiência completa — e uma camada extra de privacidade.",
+    "features": [
+      {
+        "icon": "👁️",
+        "title": "Você vê. *Ninguém te vê.*",
+        "text": "O Modo Gold permite que você navegue no mapa completamente invisível. Você vê todos os perfis ao redor — mas ninguém consegue te ver. Perfeito para quem é mais reservado, ou para figuras públicas que querem interagir com discrição."
+      },
+      {
+        "icon": "⚡",
+        "title": "Interação *ilimitada.*",
+        "text": "Dê oi, converse e conecte sem limites. No Gold, não há teto de ois nem de mensagens — você interage com quem quiser, quantas vezes quiser."
+      },
+      {
+        "icon": "🎂",
+        "title": "Sua idade, *em sigilo.*",
+        "text": "Oculte sua idade no perfil com um toque. Conecte-se por quem você é — não por quando nasceu."
+      }
+    ]
+  },
+  "mimos": {
+    "kicker": "Mimos",
+    "title": "Um jeito carinhoso de *chamar atenção.*",
+    "text": "Envie um presente virtual para quem chamou sua atenção.",
+    "image_alt": "Tela Enviar um Mimo, com rosa, coração, café e outros presentes",
+    "image": null,
+    "image2_alt": "Tela Você ganhou um mimo, com um cappuccino de exemplo",
+    "image2": null,
+    "steps": [
+      {
+        "title": "Escolha o Mimo",
+        "text": "Tem opções prontas ou do seu jeito: você escreve o que quer dar e escolhe o valor."
+      },
+      {
+        "title": "A pessoa recebe",
+        "text": "O valor cai na carteira dela. De cada Mimo, {pessoa_fica}% ficam com ela e {taxa_geomatch} com o GeoMatch."
+      },
+      {
+        "title": "Ela usa ou saca",
+        "text": "O saldo serve para enviar Mimos e assinar planos, ou para sacar via Pix a partir de {saque_minimo}, {dias_para_sacar} dias após o recebimento."
+      }
+    ],
+    "fine": "Quem recebe um Mimo ganha o valor na carteira, não o produto do desenho. É um carinho: a pessoa responde só se quiser."
+  },
+  "depoimentos": {
+    "kicker": "Conexões reais",
+    "title": "O que dizem quem *já se conectou.*",
+    "text": "Amizades, romances, encontros e histórias que começaram a 300 metros de distância.",
+    "items": [
+      {
+        "id": "d1",
+        "badge": "🤝 Amizade",
+        "quote": "Tava num show sozinha e resolvi abrir o GeoMatch por curiosidade. Encontrei duas meninas a 80 metros de mim. A gente se encontrou na hora e ficamos juntas o show todo. Hoje somos amigas de verdade.",
+        "name": "Camila R., 24 anos",
+        "place": "Salvador, BA",
+        "wide": false,
+        "visible": true
+      },
+      {
+        "id": "d2",
+        "badge": "❤️ Relacionamento",
+        "quote": "Conheci meu namorado num domingo no parque. Ele apareceu no mapa a 120 metros. A gente trocou mensagem, se encontrou 20 minutos depois no mesmo banco. Hoje faz 8 meses juntos.",
+        "name": "Luana M., 27 anos",
+        "place": "São Paulo, SP",
+        "wide": false,
+        "visible": true
+      },
+      {
+        "id": "d3",
+        "badge": "💼 Networking",
+        "quote": "Antes de uma viagem a trabalho, abri o filtro por cidade e fui olhando as bios. Encontrei dois perfis que mencionavam tecnologia e startups. Mandei mensagem, a conversa fluiu e quando cheguei já tinha encontro marcado.",
+        "name": "Rafael S., 31 anos",
+        "place": "Belo Horizonte, MG",
+        "wide": false,
+        "visible": true
+      },
+      {
+        "id": "d4",
+        "badge": "✈️ Viagem",
+        "quote": "Viajei sozinho para o Nordeste pela primeira vez. Antes de embarcar, abri o filtro por cidade, encontrei um cara de Fortaleza que me deu dicas, me levou nos melhores lugares e ainda virou meu parceiro de trilha.",
+        "name": "Diego P., 29 anos",
+        "place": "Curitiba, PR",
+        "wide": false,
+        "visible": true
+      },
+      {
+        "id": "d5",
+        "badge": "🏳️‍🌈 Comunidade",
+        "quote": "Como pessoa trans, sempre tive medo de apps de relacionamento. No GeoMatch me senti segura desde o primeiro uso. O controle é seu o tempo todo. Fiz amizades incríveis e hoje sou embaixadora do app na minha cidade.",
+        "name": "Isabela T., 23 anos",
+        "place": "Porto Alegre, RS",
+        "wide": false,
+        "visible": true
+      },
+      {
+        "id": "d6",
+        "badge": "🎉 Evento",
+        "quote": "Fui no carnaval de Recife sem conhecer ninguém. Abri o mapa no primeiro bloco e tinha 40 perfis ao redor. Saí com um grupo que se formou ali mesmo. O melhor carnaval da minha vida começou a 200 metros de onde eu estava.",
+        "name": "Thiago A., 26 anos",
+        "place": "Rio de Janeiro, RJ",
+        "wide": false,
+        "visible": true
+      },
+      {
+        "id": "d7",
+        "badge": "🌎 Conexão pelo Brasil",
+        "quote": "Moro numa cidade pequena no interior e sempre achei que apps assim eram só para São Paulo e Rio. O GeoMatch me provou o contrário. Tem gente aqui, tem conexão aqui, tem história acontecendo aqui. Finalmente um app que lembrou que o Brasil é enorme.",
+        "name": "Fernanda G., 32 anos",
+        "place": "Uberlândia, MG",
+        "wide": true,
+        "visible": true
+      },
+      {
+        "id": "d8",
+        "badge": "⭐ Modo Gold",
+        "quote": "Usei o Modo Gold num evento que fui como palestrante. Quis ver quem estava na plateia sem aparecer. Identifiquei pessoas da minha área, escolhi com quem queria me conectar e fui até elas na hora certa. Foi a abordagem mais estratégica que já fiz na vida.",
+        "name": "Marcelo V., 38 anos",
+        "place": "São Paulo, SP",
+        "wide": true,
+        "visible": true
+      }
+    ],
+    "closing": "Cada conexão começa com uma distância.\nA sua pode estar a *300 metros agora.*"
+  },
+  "historia": {
+    "kicker": "Quem somos",
+    "title": "Nascemos no Brasil para *conectar o Brasil.*",
+    "paragraphs": [
+      "O GeoMatch nasceu de uma observação simples: o mundo ficou mais conectado digitalmente, mas as **conexões humanas reais ficaram mais raras.** Vimos pessoas cercadas de outras pessoas interessantes — nos parques, nos shows, nos cafés, nas universidades — sem nunca se falar. Vimos oportunidades se perderem toda vez que alguém passou pelo lado de outra pessoa e simplesmente foi embora.",
+      "Criamos o GeoMatch para mudar isso. Um app construído do zero no Brasil, para o brasileiro — com a energia, a espontaneidade e o calor que só a gente tem. Nossa tecnologia de mapa em tempo real transforma o mundo físico em um espaço de descoberta social. **A rua, o evento, a viagem: tudo vira uma oportunidade de conexão real.**",
+      "Somos uma empresa brasileira de tecnologia com foco em inovação social. Investimos em segurança, em design e em uma experiência que respeita cada usuário. Lançamos recentemente — mas chegamos para ficar. Nossa missão é clara: ser a maior plataforma de conexões humanas espontâneas do Brasil, e levar essa experiência para o mundo."
+    ],
+    "quote": "Não construímos um app. *Construímos pontes* entre pessoas.",
+    "stats": [
+      {
+        "icon": "🇧🇷",
+        "title": "100% Brasileiro",
+        "text": "Nascido e desenvolvido no Brasil"
+      },
+      {
+        "icon": "📍",
+        "title": "300 Metros",
+        "text": "O raio que muda tudo"
+      },
+      {
+        "icon": "🛡️",
+        "title": "Segurança Primeiro",
+        "text": "Construída desde o primeiro código"
+      },
+      {
+        "icon": "🌎",
+        "title": "Visão Global",
+        "text": "Começa no Brasil. Vai para o mundo."
+      }
+    ],
+    "values": [
+      {
+        "title": "🎯 Nossa Missão",
+        "text": "Facilitar conexões humanas reais, espontâneas e seguras em qualquer lugar do Brasil."
+      },
+      {
+        "title": "🔭 Nossa Visão",
+        "text": "Ser a maior plataforma de conexão social baseada em localização do Brasil e referência global em inovação humana."
+      },
+      {
+        "title": "💛 Nossos Valores",
+        "text": "Autenticidade. Segurança. Inclusão. Inovação. E muito orgulho de ser brasileiro."
+      }
+    ]
+  },
+  "perguntas": {
+    "kicker": "Perguntas frequentes",
+    "title": "Ficou com *dúvida?*",
+    "items": [
+      {
+        "id": "p1",
+        "question": "Preciso pagar para usar?",
+        "answer": "Não. Dá para usar de graça, com limites diários. Os planos Plus e Gold liberam mais recursos.",
+        "open": true,
+        "visible": true
+      },
+      {
+        "id": "p2",
+        "question": "Quem pode me ver?",
+        "answer": "No mapa, só quem está a até 300 metros. Seu perfil também pode aparecer nas sugestões e na busca por cidade.",
+        "open": false,
+        "visible": true
+      },
+      {
+        "id": "p3",
+        "question": "Minha localização exata aparece no mapa?",
+        "answer": "Não. O mapa mostra um ponto aproximado, que muda de tempos em tempos.",
+        "open": false,
+        "visible": true
+      },
+      {
+        "id": "p4",
+        "question": "Posso sair do mapa?",
+        "answer": "Sim, quando quiser, em Privacidade e localização.",
+        "open": false,
+        "visible": true
+      },
+      {
+        "id": "p5",
+        "question": "Como começo uma conversa?",
+        "answer": "De dois jeitos. Dê um oi: se a pessoa também der oi em 24 horas, vocês se conectam e a conversa abre. Ou abra o perfil e mande uma mensagem direto. No plano grátis, são {mensagens_gratis} por dia.",
+        "open": true,
+        "visible": true
+      },
+      {
+        "id": "p6",
+        "question": "O que acontece se o meu oi vencer?",
+        "answer": "Ele some depois de 24 horas. A pessoa pode voltar a aparecer para você, e você pode dar outro oi.",
+        "open": false,
+        "visible": true
+      },
+      {
+        "id": "p7",
+        "question": "A pessoa sabe que eu dei oi?",
+        "answer": "Ela vê que recebeu um oi. Quem usa o Plus ou o Gold vê de quem foi. No plano grátis, a foto aparece borrada.",
+        "open": false,
+        "visible": true
+      },
+      {
+        "id": "p8",
+        "question": "Quem aparece primeiro para mim?",
+        "answer": "Quem está mais perto. Depois, o app vai abrindo a distância até a sua cidade e o seu estado.",
+        "open": false,
+        "visible": true
+      },
+      {
+        "id": "p9",
+        "question": "Qual é a idade mínima?",
+        "answer": "18 anos. O GeoMatch é proibido para menores.",
+        "open": false,
+        "visible": true
+      },
+      {
+        "id": "p10",
+        "question": "O que é o selo de verificado?",
+        "answer": "Ele indica que a pessoa enviou documento e selfie e que eles foram analisados.",
+        "open": false,
+        "visible": true
+      },
+      {
+        "id": "p11",
+        "question": "Como denuncio ou bloqueio alguém?",
+        "answer": "Abra o perfil da pessoa e toque em Denunciar ou Bloquear. Em perigo, ligue 190.",
+        "open": false,
+        "visible": true
+      },
+      {
+        "id": "p12",
+        "question": "Tem para iPhone e Android?",
+        "answer": "Sim. No Android, pelo Google Play. No iPhone, a versão atual é um teste, instalado pelo TestFlight.",
+        "open": false,
+        "visible": true
+      },
+      {
+        "id": "p13",
+        "question": "Como excluo minha conta?",
+        "answer": "No app, em Perfil › Configurações › Encerrar conta, ou na página de exclusão de conta do site.",
+        "open": false,
+        "visible": true
+      }
+    ]
+  },
+  "empresas": {
+    "kicker": "Empresas e imprensa",
+    "title": "Quer o GeoMatch no seu *evento?*",
+    "lead": "Seu evento já reúne muita gente. A gente conecta essas pessoas.",
+    "lead2": "Bares, festas, academias, faculdades, marcas e imprensa: fale com a gente.",
+    "kinds": [
+      "🎵 Festivais",
+      "🍻 Bares",
+      "🎭 Camarotes",
+      "🎓 Faculdades",
+      "💼 Congressos"
+    ],
+    "button": "Falar com a equipe"
+  },
+  "baixar": {
+    "kicker": "Para todo mundo",
+    "title": "Feito para *todo brasileiro.*",
+    "text": "Não importa quem você é, onde você está ou com quem você quer se conectar. O GeoMatch é pra você.",
+    "inclusion": "O GeoMatch é um espaço seguro e acolhedor para todos — pessoas hetero, LGBTQIA+, de qualquer região do Brasil e qualquer perfil social, **para maiores de 18 anos (18+)**. Do interior ao litoral, do rolê no parque à festa de gala: onde tem pessoas, tem GeoMatch.",
+    "card_title": "Baixe agora e comece a *se conectar.*",
+    "card_text": "Gratuito. Sem complicação. Só conexões reais."
+  },
+  "sections": [
+    {
+      "key": "como_funciona",
+      "visible": true
+    },
+    {
+      "key": "onde_usar",
+      "visible": true
+    },
+    {
+      "key": "conheca_app",
+      "visible": true
+    },
+    {
+      "key": "seguranca",
+      "visible": true
+    },
+    {
+      "key": "filtro",
+      "visible": true
+    },
+    {
+      "key": "gold",
+      "visible": true
+    },
+    {
+      "key": "mimos",
+      "visible": true
+    },
+    {
+      "key": "depoimentos",
+      "visible": true
+    },
+    {
+      "key": "historia",
+      "visible": true
+    },
+    {
+      "key": "perguntas",
+      "visible": true
+    },
+    {
+      "key": "empresas",
+      "visible": true
+    }
+  ],
+  "banner": {
+    "enabled": false,
+    "text": "",
+    "link_label": "",
+    "link_url": "",
+    "ends_at": null
+  },
+  "video": {
+    "asset_id": null,
+    "after": "conheca_app",
+    "kicker": "",
+    "title": "",
+    "text": ""
+  }
+}

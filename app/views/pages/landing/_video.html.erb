@@ -1,0 +1,20 @@
+<%# Vídeo da página inicial (Central › Editar site), depois da seção escolhida. Só baixa quando
+    a pessoa aperta o play (preload="none"); até lá aparece a capa. Local: s %>
+<% if (video = s.video) %>
+<section class="sec sec--cream site-video" data-screen-label="Vídeo">
+  <div class="wrap">
+    <% if video[:kicker].present? || video[:title].present? || video[:text].present? %>
+    <div class="sec-head rv">
+      <% if video[:kicker].present? %><span class="kicker"><%= s.format(video[:kicker]) %></span><% end %>
+      <% if video[:title].present? %><h2 class="display"><%= s.format(video[:title], hl: "hl-ink") %></h2><% end %>
+      <% if video[:text].present? %><p><%= s.format(video[:text]) %></p><% end %>
+    </div>
+    <% end %>
+    <div class="site-video-frame rv">
+      <video controls playsinline preload="none"<% if video[:poster] %> poster="<%= video[:poster] %>"<% end %> data-video-name="video-do-site">
+        <source src="<%= video[:url] %>" type="video/mp4">
+      </video>
+    </div>
+  </div>
+</section>
+<% end %>

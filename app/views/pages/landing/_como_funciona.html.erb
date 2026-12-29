@@ -1,0 +1,29 @@
+<%# Seção "como_funciona" da página inicial. Textos e fotos vêm de SiteContent (Central › Editar site);
+    sem nada publicado, valem os padrões de config/site_content.json (os textos de antes). Local: s %>
+<!-- ============ 2 · COMO FUNCIONA ============ -->
+<section class="sec sec--cream" data-screen-label="Como funciona">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="kicker"><%= s.t("como_funciona.kicker", hl: "hl-ink") %></span>
+      <h2 class="display"><%= s.t("como_funciona.title", hl: "hl-ink") %></h2>
+      <p><%= s.t("como_funciona.text", hl: "hl-ink") %></p>
+    </div>
+    <div class="steps">
+      <article class="step-card rv">
+        <span class="sticker-num">01</span>
+        <h3><%= s.t("como_funciona.steps.0.title", hl: "hl-ink") %></h3>
+        <p><%= s.t("como_funciona.steps.0.text", hl: "hl-ink") %></p>
+      </article>
+      <article class="step-card rv rv-d1">
+        <span class="sticker-num">02</span>
+        <h3><%= s.t("como_funciona.steps.1.title", hl: "hl-ink") %></h3>
+        <p><%= s.t("como_funciona.steps.1.text", hl: "hl-ink") %></p>
+      </article>
+      <article class="step-card rv rv-d2">
+        <span class="sticker-num">03</span>
+        <h3><%= s.t("como_funciona.steps.2.title", hl: "hl-ink") %></h3>
+        <p><%= s.t("como_funciona.steps.2.text", hl: "hl-ink") %></p>
+      </article>
+    </div>
+  </div>
+</section>

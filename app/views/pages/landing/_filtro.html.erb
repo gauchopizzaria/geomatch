@@ -1,0 +1,23 @@
+<%# Seção "filtro" da página inicial. Textos e fotos vêm de SiteContent (Central › Editar site);
+    sem nada publicado, valem os padrões de config/site_content.json (os textos de antes). Local: s %>
+<!-- ============ 6 · FILTRO POR CIDADE ============ -->
+<section class="sec sec--cream" data-screen-label="Filtro por cidade">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="kicker"><%= s.t("filtro.kicker", hl: "hl-ink") %></span>
+      <h2 class="display"><%= s.t("filtro.title", hl: "hl-ink") %></h2>
+      <p><%= s.t("filtro.text", hl: "hl-ink") %></p>
+    </div>
+
+    <p class="filter-how rv"><%= s.t("filtro.how", hl: "hl-ink") %></p>
+
+    <div class="filter-grid">
+      <article class="filter-card rv"><span class="use-emoji"><%= s.t("filtro.cards.0.icon", hl: "hl-ink") %></span><h3><%= s.t("filtro.cards.0.title", hl: "hl-ink") %></h3><p><%= s.t("filtro.cards.0.text", hl: "hl-ink") %></p></article>
+      <article class="filter-card rv rv-d1"><span class="use-emoji"><%= s.t("filtro.cards.1.icon", hl: "hl-ink") %></span><h3><%= s.t("filtro.cards.1.title", hl: "hl-ink") %></h3><p><%= s.t("filtro.cards.1.text", hl: "hl-ink") %></p></article>
+      <article class="filter-card rv"><span class="use-emoji"><%= s.t("filtro.cards.2.icon", hl: "hl-ink") %></span><h3><%= s.t("filtro.cards.2.title", hl: "hl-ink") %></h3><p><%= s.t("filtro.cards.2.text", hl: "hl-ink") %></p></article>
+      <article class="filter-card rv rv-d1"><span class="use-emoji"><%= s.t("filtro.cards.3.icon", hl: "hl-ink") %></span><h3><%= s.t("filtro.cards.3.title", hl: "hl-ink") %></h3><p><%= s.t("filtro.cards.3.text", hl: "hl-ink") %></p></article>
+    </div>
+
+    <div class="sec-closing rv"><span><%= s.t("filtro.closing", hl: "hl-ink") %></span></div>
+  </div>
+</section>

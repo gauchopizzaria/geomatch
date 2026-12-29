@@ -1458,3 +1458,12 @@
 
 /* Laços de lugar da conexão (bloco "Conexões" da página inicial) */
 .ties{list-style:none;margin:18px 0;padding:0;display:grid;gap:10px}.ties li{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.07)}.ties b{font-size:17px;color:#F4DFC4}.ties span{font-size:15px;opacity:.85}
+
+/* Editar site (Central): faixa no topo, vídeo e aviso de prévia */
+.gm-site .site-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;padding:11px 18px;background:#0A0805;color:#F4DFC4;font-size:15px;line-height:1.35;text-align:center}
+.gm-site .site-banner strong{color:#fff}
+.gm-site .site-banner .hl{color:#0A0805;background:#EBCF9E;padding:0 .2em;border-radius:4px}
+.gm-site .site-banner-link{color:#EBCF9E;font-weight:700;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.gm-site .site-video-frame{max-width:960px;margin:0 auto;border-radius:24px;overflow:hidden;background:#0A0805;box-shadow:0 24px 60px rgba(10,8,5,.18)}
+.gm-site .site-video-frame video{display:block;width:100%;height:auto;max-height:78vh;background:#0A0805}
+.gm-site .site-preview-bar{position:sticky;top:0;z-index:60;padding:8px 14px;background:#7c4dff;color:#fff;font:600 13px/1.3 system-ui,sans-serif;text-align:center;letter-spacing:.02em}

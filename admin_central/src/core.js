@@ -193,7 +193,7 @@ const NAV = [
   ['Receita', [['revenue', 'Receita', 'money', 'novo'], ['mimos', 'Mimos', 'gift', 'novo'], ['wallet', 'Carteira e saques', 'wallet', 'novo'], ['tiers', 'Free, Plus e Gold', 'sliders', 'novo'], ['coupons', 'Cupons e parcerias', 'tag', 'novo'], ['ads', 'Anúncios', 'mega', 'novo'], ['vouchers', 'Parceiros e vouchers', 'gift', 'novo'], ['plans', 'Planos', 'tag']]],
   ['Confiança', [['kyc', 'Verificação', 'shield'], ['reports', 'Denúncias', 'flag'], ['photos', 'Fotos', 'eye', 'novo'], ['stories', 'Stories', 'story', 'novo'], ['safety', 'Segurança', 'life', 'novo']]],
   ['Inteligência', [['market', 'Mercado e parceiros', 'chart', 'novo']]],
-  ['Site', [['visits', 'Visitas', 'eye', 'novo']]],
+  ['Site', [['visits', 'Visitas', 'eye', 'novo'], ['siteedit', 'Editar site', 'edit', 'novo']]],
   ['Operação', [['broadcast', 'Comunicação', 'mega', 'novo'], ['prompts', 'Perfil e prompts', 'msg', 'novo'], ['settings', 'Configurações', 'sliders'], ['logs', 'Auditoria', 'list'], ['system', 'Sistema', 'pulse']]]
 ];
 /* Telas do admin em Rails que continuam valendo (abrem fora da Central) */
@@ -212,6 +212,7 @@ async function go(route) {
   if (!MODULES[route]) route = 'overview';
   if (!canSee(route)) { const f = firstRoute(); if (!f) { renderNav(); $('#view').innerHTML = empty('Seu papel ainda não tem telas abertas.', ' Fale com o dono da Central.'); return; } route = f; }
   if (!$('#drawer').classList.contains('hidden') || !$('#modal').classList.contains('hidden')) closeLayers();
+  const leaving = MODULES[S.route]; if (leaving && leaving.leave && S.route !== route) leaving.leave(); // ex.: Editar site salva o rascunho
   S.route = route; Object.values(S.charts).forEach(c => c.destroy()); S.charts = {}; Object.values(S.maps).forEach(m => m.remove()); S.maps = {};
   const info = routeInfo(route); $('#title').textContent = info.label; $('#crumb').textContent = info.group; document.title = info.label + ' · GeoMatch Central';
   renderNav(); $('#side').classList.remove('open');

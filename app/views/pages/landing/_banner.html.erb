@@ -1,0 +1,7 @@
+<%# Faixa no topo da página inicial (Central › Editar site): liga/desliga, texto, link e data de fim. Local: s %>
+<% if (banner = s.banner) %>
+<div class="site-banner" role="note">
+  <span class="site-banner-text"><%= s.format(banner[:text]) %></span>
+  <% if banner[:link_url] %><a class="site-banner-link" href="<%= banner[:link_url] %>"<%= raw(' target="_blank" rel="noopener noreferrer"') if banner[:link_url].start_with?("http") %>><%= banner[:link_label] || "Saiba mais" %> →</a><% end %>
+</div>
+<% end %>

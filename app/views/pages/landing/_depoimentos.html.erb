@@ -1,0 +1,29 @@
+<%# Seção "depoimentos" da página inicial. Textos e fotos vêm de SiteContent (Central › Editar site);
+    sem nada publicado, valem os padrões de config/site_content.json (os textos de antes). Local: s %>
+<!-- ============ 9 · DEPOIMENTOS ============ -->
+<section class="sec sec--cream-2" data-screen-label="Depoimentos">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="kicker"><%= s.t("depoimentos.kicker", hl: "hl-ink") %></span>
+      <h2 class="display"><%= s.t("depoimentos.title", hl: "hl-ink") %></h2>
+      <p><%= s.t("depoimentos.text", hl: "hl-ink") %></p>
+    </div>
+
+    <%# Depoimentos editáveis na Central (Editar site): os 6 primeiros visíveis na grade, os "largos" embaixo %>
+    <% grid, wide = s.visible_items("depoimentos.items").partition { |item| !item["wide"] } %>
+    <% [ [ grid, "testi-grid" ], [ wide, "testi-wide" ] ].each do |list, css| %>
+    <% next if list.empty? %>
+    <div class="<%= css %>">
+      <% list.each_with_index do |item, i| %>
+      <article class="testi-card rv<%= [ "", " rv-d1", " rv-d2" ][i % 3] %>">
+        <span class="testi-badge"><%= s.format(item["badge"], hl: "hl-ink") %></span>
+        <blockquote><%= s.format(item["quote"], hl: "hl-ink") %></blockquote>
+        <div class="testi-who"><span class="testi-av"><%= item["name"].to_s.strip.first.to_s.upcase %></span><div><strong><%= s.format(item["name"]) %></strong><small><%= s.format(item["place"]) %></small></div></div>
+      </article>
+      <% end %>
+    </div>
+    <% end %>
+
+    <p class="testi-closing rv"><%= s.t("depoimentos.closing", hl: "hl-ink") %></p>
+  </div>
+</section>
